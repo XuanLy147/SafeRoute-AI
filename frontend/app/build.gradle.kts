@@ -6,10 +6,6 @@ val localConfig = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-val mapsKey = providers.environmentVariable("MAPS_API_KEY")
-    .orElse(providers.gradleProperty("MAPS_API_KEY"))
-    .orElse(localConfig.getProperty("MAPS_API_KEY", ""))
-
 // Debug origin can be configured locally without committing per-device settings.
 val debugApiBaseUrl = providers.gradleProperty("API_BASE_URL")
     .orElse(providers.environmentVariable("API_BASE_URL"))
@@ -25,7 +21,6 @@ android {
         versionCode = 1
         versionName = "0.1-tv1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders["MAPS_API_KEY"] = mapsKey.get()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -71,7 +66,7 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7")
     implementation("androidx.lifecycle:lifecycle-livedata:2.8.7")
-    implementation("com.google.android.gms:play-services-maps:19.0.0")
+    implementation("org.maplibre.gl:android-sdk:11.8.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     androidTestImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     androidTestImplementation("androidx.test:runner:1.6.2")

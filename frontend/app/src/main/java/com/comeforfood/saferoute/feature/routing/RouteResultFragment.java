@@ -16,12 +16,12 @@ import com.comeforfood.saferoute.feature.shared.MapsSupport;
 import com.comeforfood.saferoute.feature.shared.Point;
 import com.comeforfood.saferoute.feature.shared.MapRoutingDataSource;
 import com.comeforfood.saferoute.feature.shared.MapRoutingViewModel;
-import com.google.android.gms.maps.GoogleMap;
+import org.maplibre.android.maps.MapLibreMap;
 
 public class RouteResultFragment extends Fragment {
     private FragmentRouteResultBinding binding;
     private MapRoutingViewModel model;
-    private GoogleMap map;
+    private MapLibreMap map;
     private final RoutePolylineRenderer renderer = new RoutePolylineRenderer();
     private final com.comeforfood.saferoute.feature.map.HazardMarkerRenderer hazardMarkers = new com.comeforfood.saferoute.feature.map.HazardMarkerRenderer();
     private RouteComparison comparison;
@@ -79,13 +79,14 @@ public class RouteResultFragment extends Fragment {
                 MapsSupport.attach(this, R.id.map, ready -> {
                     map = ready;
                     map.setOnInfoWindowClickListener(marker -> {
-                        if (marker.getTag() instanceof com.comeforfood.saferoute.feature.map.Hazard) {
-                            com.comeforfood.saferoute.feature.map.Hazard h = (com.comeforfood.saferoute.feature.map.Hazard) marker.getTag();
+                        if (hazardMarkers.hazard(marker) instanceof com.comeforfood.saferoute.feature.map.Hazard) {
+                            com.comeforfood.saferoute.feature.map.Hazard h = (com.comeforfood.saferoute.feature.map.Hazard) hazardMarkers.hazard(marker);
                             ((com.comeforfood.saferoute.MainActivity)requireActivity()).openFeatureFragment(
                                 com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(h.id));
                         }
+                        return true;
                     });
-                    map.setOnMapLoadedCallback(() -> { if (binding != null) binding.mapStatus.setVisibility(View.GONE); });
+                    if (binding != null) binding.mapStatus.setVisibility(View.GONE);
                     drawRoute();
                 });
             } else drawRoute();

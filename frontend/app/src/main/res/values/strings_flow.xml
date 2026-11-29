@@ -28,7 +28,7 @@
 <string name="report_change_image">Chọn ảnh khác</string>
 <string name="report_image_note">Ảnh cần rõ mặt đường. Tránh thông tin cá nhân không cần thiết.</string>
 <string name="report_gps_title">Xác nhận vị trí</string>
-<string name="report_gps_note">Bấm lên bản đồ hoặc kéo ghim để chọn vị trí. Bạn cũng có thể lấy vị trí hiện tại; không lấy GPS từ ảnh.</string>
+<string name="report_gps_note">Chạm hoặc nhấn giữ trên bản đồ để chọn vị trí. Bạn cũng có thể lấy vị trí hiện tại; không lấy GPS từ ảnh.</string>
 <string name="report_manual_location_hint">Nhập số nhà, tên đường</string>
 <string name="report_location_or">Hoặc</string>
 <string name="report_analyze">Xác nhận</string>

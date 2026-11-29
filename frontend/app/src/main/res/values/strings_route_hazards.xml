@@ -5,4 +5,5 @@
 <string name="route_recommended_time">Đề xuất theo thời gian di chuyển</string>
 <string name="route_recommended_risk">Đề xuất theo nguy cơ và thời gian</string>
 <string name="route_only_option">Tuyến duy nhất tìm được</string>
+<string name="routing_provider_note">Tuyến ô tô tham khảo · Không dành riêng cho xe máy. OSRM không có dữ liệu giao thông trực tiếp.</string>
 </resources>

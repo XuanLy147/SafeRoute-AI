@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SafeRoute AI Backend",
-    "description": "SafeRoute AI Backend API — Hackathon 24H COME FOR FOOD.\nHỗ trợ báo cáo nguy cơ đường bộ (YOLOv12s RDD2022) và tìm kiếm tuyến đường an toàn ít nguy cơ (Google Routes + PostGIS).",
+    "description": "SafeRoute AI Backend API — Hackathon 24H COME FOR FOOD.\nHỗ trợ báo cáo nguy cơ đường bộ (YOLOv12s RDD2022) và tìm kiếm tuyến đường an toàn ít nguy cơ (OSRM + PostGIS).",
     "version": "1.0.0"
   },
   "paths": {
@@ -1585,7 +1585,7 @@
           "Routing"
         ],
         "summary": "So sánh các tuyến đường và tích hợp rủi ro mặt đường",
-        "description": "Nhận tọa độ điểm đi (origin) và điểm đến (destination), gọi Google Routes API v2 (TV5), giải mã polyline, đối soát không gian với các nguy cơ mặt đường đã ghi nhận trong PostGIS (TV4) và đề xuất tuyến có ít nguy cơ đã ghi nhận hơn.",
+        "description": "Nhận tọa độ điểm đi (origin) và điểm đến (destination), gọi nhà cung cấp tuyến (mặc định OSRM), giải mã polyline, đối soát không gian với các nguy cơ mặt đường đã ghi nhận trong PostGIS (TV4) và đề xuất tuyến có ít nguy cơ đã ghi nhận hơn.",
         "operationId": "compare_routes_api_v1_routes_compare_post",
         "requestBody": {
           "content": {
@@ -3506,8 +3506,8 @@
           },
           "travel_mode": {
             "$ref": "#/components/schemas/TravelMode",
-            "description": "Travel mode: TWO_WHEELER (default for Vietnam), DRIVE, BICYCLE, or WALK",
-            "default": "TWO_WHEELER"
+            "description": "Travel mode: DRIVE (default), BICYCLE, WALK; TWO_WHEELER requires a compatible provider",
+            "default": "DRIVE"
           }
         },
         "type": "object",
@@ -3849,7 +3849,7 @@
           "WALK"
         ],
         "title": "TravelMode",
-        "description": "Supported travel modes for Google Routes API."
+        "description": "Travel modes; available profiles depend on the configured routing provider."
       },
       "UserProfileResponse": {
         "properties": {

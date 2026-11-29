@@ -18,8 +18,7 @@ class Settings(BaseSettings):
     ENABLE_DEMO_ACCOUNTS: bool = False
     PERSISTENT_UPLOADS: bool = False
 
-    # Google Routes API
-    GOOGLE_ROUTES_API_KEY: str | None = os.getenv("GOOGLE_ROUTES_API_KEY")
+    # Zero-cost policy: no paid API keys. Routing uses free OSRM (see AGENTS.md).
 
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:postgres@localhost:5432/saferoute")

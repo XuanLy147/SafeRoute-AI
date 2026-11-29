@@ -16,10 +16,10 @@ SafeRoute AI — Hackathon SGU 2026–2027, nhóm COME FOR FOOD (5 thành viên)
 
 ## 3. Stack đã khóa
 - Android: **Java 17 + Android XML Views**, một project trong `frontend/`. Không dùng Kotlin, Compose, Flutter, React Native, WebView thay UI native.
-- Maps: Google Maps SDK for Android; routing backend dùng Google Routes API.
+- Maps: MapLibre Native Android + OpenFreeMap; routing mặc định OSRM (chuyển theo yêu cầu chủ dự án 18/11/2026). Google Routes đã bị gỡ khỏi runtime (chính sách 0 đồng, mục 11). Public OSRM dành cho demo nhỏ, không có profile xe máy hoặc giao thông trực tiếp.
 - Backend: Python FastAPI; database PostgreSQL + PostGIS.
 - AI: YOLOv12s SafeRoute AI v1.1, các class `D00`, `D10`, `D20`, `D40`, `Repair`.
-- Hạ tầng: Docker, Google Cloud Run, GitHub Actions (khi được triển khai, không coi file khung là CI/CD hoạt động).
+- Hạ tầng: Docker local + GitHub Actions (repo public, runner miễn phí). Không deploy cloud tính phí (mục 11).
 - Không tự nâng AGP/Gradle/Python/PyTorch/Ultralytics hay thay mô hình mà chưa kiểm tra compatibility và trao đổi.
 
 ## 4. Module owners
@@ -29,7 +29,7 @@ SafeRoute AI — Hackathon SGU 2026–2027, nhóm COME FOR FOOD (5 thành viên)
 | TV2 | Auth, báo cáo ảnh/AI preview/manual correction, report detail, vote, review UI, shared Retrofit/DTO | `frontend/` → `feature/{auth,report,reports,review,profile}/`, `core/network/`, `core/model/` |
 | TV3 | FastAPI, PostgreSQL/PostGIS, RBAC, reports, migrations, OpenAPI | `backend/` (API + DB) |
 | TV4 | Inference YOLO, class mapping, model manifest, evaluation, AI service | `model ai/`, `backend/app/modules/ai/` |
-| TV5 | Google Routes adapter, risk scoring, Cloud Run, Docker/CI/CD, integration | `backend/app/modules/routing/`, `infra/`, `.github/workflows/` |
+| TV5 | OSRM routing, risk scoring, Docker/CI/CD, integration | `backend/app/modules/routing/`, `infra/`, `.github/workflows/` |
 
 **Shared contract:** TV3 giữ chuẩn OpenAPI và DB migrations; TV1 giữ Android app shell/navigation; TV2 giữ Android network/DTO; TV4/TV5 thống nhất AI/route schemas với TV3 và Android. Không tạo bản trùng của MainActivity, Retrofit client, API DTO hay database schema.
 
@@ -47,7 +47,7 @@ SafeRoute AI — Hackathon SGU 2026–2027, nhóm COME FOR FOOD (5 thành viên)
 - `Repair` là class của AI, **không** phải trạng thái `RESOLVED`.
 - `confidence` AI ≠ mức độ nguy hiểm (`severity`).
 - Pending có thể hiển thị nếu **gắn nhãn chưa xác minh**; rejected không dùng để cảnh báo như report hợp lệ.
-- Routing chỉ dùng tuyến Google Routes thực sự trả về; 1 tuyến thì hiển thị đúng 1; không dựng tuyến giả. Đề xuất là **ít nguy cơ đã ghi nhận hơn**, không chắc chắn an toàn.
+- Routing chỉ dùng tuyến nhà cung cấp thực sự trả về; 1 tuyến thì hiển thị đúng 1; không dựng tuyến giả. Đề xuất là **ít nguy cơ đã ghi nhận hơn**, không chắc chắn an toàn.
 - GPS có thể bị từ chối; ảnh thiếu metadata, mất mạng/AI lỗi, timeout, no-hazard, empty list đều cần fallback.
 - Tọa độ PostGIS/GeoJSON: chú ý (longitude, latitude) khi lưu; Android LatLng thường (latitude, longitude).
 
@@ -67,7 +67,7 @@ Trạng thái task trong `AI_TRACKER.md`: `TODO`, `IN_PROGRESS`, `BLOCKED`, `DON
 - Trình bày ngắn: mục tiêu, thay đổi file, kết quả test (PASS/FAIL/NOT_RUN), blockers, bước tiếp theo, impact lên team.
 - Chủ động thực thi task được giao trong phạm vi được phép, không chỉ viết pseudocode.
 - Nếu thiếu SDK, secrets, backend hoặc quyền truy cập: báo giới hạn rõ ràng, không tuyên bố đã chạy.
-- Ưu tiên luồng P0 chạy thật: (A) ảnh→AI→user sửa→report PENDING→review→map; (B) A/B→Google Routes→risk scoring→UI, trước tính năng trình diễn phụ.
+- Ưu tiên luồng P0 chạy thật: (A) ảnh→AI→user sửa→report PENDING→review→map; (B) A/B→OSRM→risk scoring→UI, trước tính năng trình diễn phụ.
 
 ## 10. Full-release integration — 2026-11-07
 
@@ -77,3 +77,15 @@ main chỉ khi toàn bộ mandatory gates, CI và review requirements PASS. Khô
 bypass branch protection. Xem docs/release thay vì coi evidence backend lịch sử
 là bằng chứng Android E2E. Contract tv345-contract-2026-11-07 vẫn là nguồn thật.
 Giữ mọi thay đổi chưa commit trong worktree TV4 gốc. Không deploy cloud tính phí.
+
+## 11. Chính sách chi phí 0 đồng — 2026-11-29 (bắt buộc, vô thời hạn)
+
+Chủ dự án duy trì project một mình và yêu cầu **không bao giờ phát sinh chi phí**.
+- Chỉ dùng dịch vụ miễn phí, không cần API key trả phí: MapLibre + OpenFreeMap, OSRM
+  (public cho demo nhỏ hoặc tự host), PostGIS/AI chạy local trong Docker.
+- Cấm thêm: Google Maps/Routes/Places/Cloud, Mapbox, MapTiler, Firebase, AWS/Azure,
+  API AI trả phí, workflow deploy cloud, GitHub runner lớn/GPU, gói free yêu cầu gắn thẻ.
+- `ROUTING_PROVIDER` chỉ nhận `osrm`; mọi giá trị khác trả 503 và không gọi mạng.
+- Cổng `python scripts/qa/verify_zero_cost.py` chạy trên mọi push/PR
+  (`.github/workflows/zero-cost.yml`); không được nới pattern để lách cổng.
+- Muốn dùng dịch vụ mới: xác nhận miễn phí, không gắn thẻ, ghi vào `infra/README.md`.

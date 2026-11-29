@@ -6,10 +6,10 @@ Keep existing AGP 9.0.1 / Gradle 9.1.0. Java source/target remains 17; the Gradl
 runtime needs a compatible modern JDK (CI uses 21; local Studio JBR is 25).
 Install SDK 35, build tools and platform-tools. Do not commit local.properties.
 
-Put `sdk.dir` and `MAPS_API_KEY` in frontend/local.properties or use MAPS_API_KEY
-environment variable. Restrict the Android Maps key by package/signing certificate
-and Maps SDK. Configure the separate server Routes key in backend/.env; never
-embed it in the APK. Owner must enable authorized APIs/billing.
+Put `sdk.dir` in frontend/local.properties. Since 2026-11-18, maps use MapLibre
+Native/OpenFreeMap and routing defaults to OSRM; Google Maps/Routes keys are not
+needed. Existing ignored keys are not packaged in the APK. See
+[free map migration](../qa/FREE_MAP_MIGRATION_2026-11-18.md) for limits and setup.
 
 Default debug origin is http://10.0.2.2:8000/ (emulator). For a physical device use
 `-PAPI_BASE_URL=http://YOUR_BACKEND_LAN_HOST:8000/` with an intentionally accessible
@@ -37,7 +37,9 @@ and performs real UI/HTTP/persistence. Synthetic gray image is not accuracy data
 The special E2E APK points to an ephemeral port; rebuild normal debug afterward.
 No cloud resources are created. Normal registered accounts always start USER.
 
-## Local provider diagnostic — 2026-11-07
+## Historical Google provider diagnostic — 2026-11-07
+
+The notes below describe the previous Google implementation, not the current free default.
 
 The supplied Downloads/local.properties was applied to this release worktree's
 frontend/local.properties, with SDK path corrected to the installed Android SDK.

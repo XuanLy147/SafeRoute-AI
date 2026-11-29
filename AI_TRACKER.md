@@ -242,3 +242,10 @@ Kết quả sửa các phát hiện ở mục 10: triển khai trên `local/main
 - Đổi android → frontend, ai → model ai; đổi tên class/file TV1/TV2 theo chức năng như chủ dự án xác nhận.
 - Chỉ đổi identifier và đường dẫn; đã đối chiếu nội dung source với commit trước. Giữ API/package, logic, dữ liệu, checksum model và cấu hình local riêng tư.
 - Cập nhật CI, Docker, QA scripts và tài liệu. Kết quả kiểm chứng: [báo cáo chuẩn hóa tên](docs/integration/NAMING_STANDARDIZATION_2026-11-08.md).
+
+
+## 23. MapLibre / OpenFreeMap / OSRM — 19/11/2026
+
+- Build, JVM, lint, 244 backend tests + 12 subtests, Ruff, OpenAPI PASS.
+- APK installed via USB; backend health/ready 200; live OSRM comparison 200 (2 routes).
+- Device visual/E2E verification pending; see [migration report](docs/qa/FREE_MAP_MIGRATION_2026-11-18.md).

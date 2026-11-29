@@ -1,6 +1,6 @@
 """Routing Service (TV5).
 
-Orchestrates Google Routes API candidate fetching, interfaces with
+Orchestrates free OSRM candidate fetching, interfaces with
 TV4 Risk Scorer (PostGIS hazard analysis), and constructs the final
 RouteCompareResponse for TV3 API endpoint and TV1 Android client.
 """
@@ -11,8 +11,8 @@ from typing import Protocol
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from .adapter import GoogleRoutesAdapter
 from .exceptions import NoRouteFoundError
+from .osrm_adapter import OsrmRoutesAdapter
 from .schemas import (
     EvaluatedRoute,
     LatLng,
@@ -47,6 +47,14 @@ class RecommendationBasis(str, Enum):
     SINGLE_ROUTE = "SINGLE_ROUTE"
 
 
+class RouteProvider(Protocol):
+    """Any free route provider returning real candidates (OSRM by default)."""
+
+    def compute_routes(
+        self, origin: LatLng, destination: LatLng, travel_mode: TravelMode = TravelMode.DRIVE
+    ) -> list[RouteCandidate]: ...
+
+
 class RiskScorerProtocol(Protocol):
     """Protocol for TV4 Risk Scorer integration.
 
@@ -64,16 +72,16 @@ class RoutingService:
 
     def __init__(
         self,
-        adapter: GoogleRoutesAdapter | None = None,
+        adapter: RouteProvider | None = None,
         risk_scorer: RiskScorerProtocol | None = None,
     ):
         """Initialize RoutingService.
 
         Args:
-            adapter: GoogleRoutesAdapter instance.
+            adapter: Route provider; defaults to the free OSRM adapter.
             risk_scorer: Optional TV4 risk scorer implementation.
         """
-        self.adapter = adapter or GoogleRoutesAdapter()
+        self.adapter = adapter or OsrmRoutesAdapter()
         self.risk_scorer = risk_scorer
 
     def compare_routes(
@@ -85,14 +93,14 @@ class RoutingService:
         """Fetch candidate routes and evaluate risks against recorded hazards.
 
         Business rules strictly applied:
-        - Exactly the number of routes returned by Google is passed through (0 -> 404, 1 -> 1, N -> N).
+        - Exactly the number of routes returned by the provider is passed through (0 -> 404, 1 -> 1, N -> N).
         - No invented routes or fake hazards.
         - Preserves all candidate IDs, counts, and exact ordering.
         - No sentinel 999.0; explicit risk availability semantics.
         - Recommended route is selected by lowest risk score only when all routes are assessed.
         - Legal disclaimer always included.
         """
-        # 1. Fetch real candidates from Google Routes API
+        # 1. Fetch real candidates from the configured free provider (OSRM)
         candidates: list[RouteCandidate] = self.adapter.compute_routes(
             origin=origin,
             destination=destination,

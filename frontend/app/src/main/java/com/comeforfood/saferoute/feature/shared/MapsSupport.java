@@ -1,50 +1,48 @@
 package com.comeforfood.saferoute.feature.shared;
 
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
+import android.view.View;
 import androidx.fragment.app.Fragment;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.LatLng;
+import org.maplibre.android.MapLibre;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.SupportMapFragment;
 import java.util.function.Consumer;
 
+/** Shared, key-free map initialization. The fragment owns the native map lifecycle. */
 public final class MapsSupport {
+    private static final String STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+
     private MapsSupport() {}
-    public static LatLng latLng(Point point) { return new LatLng(point.latitude, point.longitude); }
+
+    public static LatLng latLng(Point point) {
+        return new LatLng(point.latitude, point.longitude);
+    }
+
     public static boolean configured(Context context) {
-        try {
-            ApplicationInfo app = context.getPackageManager().getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA);
-            String key = app.metaData == null ? null : app.metaData.getString("com.google.android.geo.API_KEY");
-            return com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)==com.google.android.gms.common.ConnectionResult.SUCCESS && key != null && !key.trim().isEmpty() && !key.contains("YOUR_API_KEY");
-        } catch (PackageManager.NameNotFoundException | RuntimeException error) { return false; }
+        return true; // No Maps API key required. JVM UI tests shadow this boundary.
     }
-    public static void attach(Fragment owner, int containerId, Consumer<GoogleMap> ready) {
-        try {
-            Fragment existing = owner.getChildFragmentManager().findFragmentById(containerId);
-            SupportMapFragment fragment = existing instanceof SupportMapFragment ? (SupportMapFragment) existing : SupportMapFragment.newInstance();
-            if (existing == null) owner.getChildFragmentManager().beginTransaction().replace(containerId, fragment).commitNow();
-            android.view.View ownerView = owner.requireView();
-            fragment.getMapAsync(map -> {
-                if (owner.getView() == ownerView) {
-                    configureMapUi(map);
-                    ready.accept(map);
-                }
-            });
-        } catch(RuntimeException error) { /* Keep the coordinate/list fallback when Maps cannot initialize. */ }
+
+    public static void attach(Fragment owner, int id, Consumer<MapLibreMap> ready) {
+        MapLibre.getInstance(owner.requireContext());
+        Fragment old = owner.getChildFragmentManager().findFragmentById(id);
+        SupportMapFragment fragment = old instanceof SupportMapFragment
+                ? (SupportMapFragment) old : SupportMapFragment.newInstance();
+        if (!(old instanceof SupportMapFragment)) {
+            owner.getChildFragmentManager().beginTransaction().replace(id, fragment).commitNow();
+        }
+        View view = owner.requireView();
+        fragment.getMapAsync(map -> map.setStyle(STYLE_URL, style -> {
+            // Ignore callbacks from a view that was destroyed/replaced during download.
+            if (owner.getView() == view) {
+                configureMapUi(map);
+                ready.accept(map);
+            }
+        }));
     }
-    public static void configureMapUi(GoogleMap map) {
-        if (map == null) return;
-        try {
-            com.google.android.gms.maps.UiSettings ui = map.getUiSettings();
-            ui.setZoomControlsEnabled(true);
-            ui.setCompassEnabled(true);
-            ui.setScrollGesturesEnabled(true);
-            ui.setZoomGesturesEnabled(true);
-            ui.setRotateGesturesEnabled(true);
-            ui.setTiltGesturesEnabled(true);
-            ui.setScrollGesturesEnabledDuringRotateOrZoom(true);
-            ui.setMapToolbarEnabled(false);
-        } catch (Exception ignored) {}
+
+    public static void configureMapUi(MapLibreMap map) {
+        map.getUiSettings().setCompassEnabled(true);
+        map.getUiSettings().setAttributionEnabled(true);
     }
 }

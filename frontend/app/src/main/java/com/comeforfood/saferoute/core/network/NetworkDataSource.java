@@ -30,7 +30,7 @@ public final class NetworkDataSource implements MapRoutingDataSource {
     }
     @Override public Request compare(Point a, Point b, Callback<RouteComparison> cb) {
         JsonObject body=new JsonObject();Gson gson=new Gson();
-        body.add("origin",gson.toJsonTree(a));body.add("destination",gson.toJsonTree(b));body.addProperty("travel_mode","TWO_WHEELER");
+        body.add("origin",gson.toJsonTree(a));body.add("destination",gson.toJsonTree(b));body.addProperty("travel_mode","DRIVE");
         Call<JsonObject> call=api.compare(body);
         return send(call,cb,NetworkDataSource::mapRoutes,new RouteComparison(Collections.emptyList(),null,"Không tìm thấy tuyến."));
     }

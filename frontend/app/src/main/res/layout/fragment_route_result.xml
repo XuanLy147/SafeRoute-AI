@@ -21,7 +21,7 @@ android:layout_width="match_parent" android:layout_height="match_parent" android
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
 </com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout>
-<TextView android:id="@+id/score_description" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textAppearance="@style/Text.SafeRoute.Note" android:visibility="gone"/>
+<TextView android:autoLink="web" android:id="@+id/score_description" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textAppearance="@style/Text.SafeRoute.Note" android:visibility="gone"/>
 <LinearLayout android:id="@+id/route_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp"/>
 <TextView android:id="@+id/caution" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/route_caution" android:textAppearance="@style/Text.SafeRoute.Note"/>
 <com.google.android.material.button.MaterialButton android:textAllCaps="false" android:id="@+id/edit" style="@style/Widget.SafeRoute.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:minHeight="48dp" android:text="@string/edit_points" android:letterSpacing="0"/>

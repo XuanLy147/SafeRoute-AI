@@ -27,4 +27,5 @@ manual reporting remains available.
 Verification from repository root: `python scripts/qa/verify_postgis.py --backend
 backend --runxfail`, `python scripts/qa/verify_ai.py`, `python scripts/qa/verify_contract.py`,
 and `ruff check backend`. Do not run HTTP suites against a personal/production DB.
-Cloud template and operational constraints are in infra/cloud-run/RUNBOOK.md.
+Zero-cost policy: no cloud deploy or paid API keys; see infra/README.md and
+`python scripts/qa/verify_zero_cost.py`.

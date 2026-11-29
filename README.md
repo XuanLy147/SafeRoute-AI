@@ -1,7 +1,7 @@
 # SafeRoute AI — COME FOR FOOD
 
 Ứng dụng Android Java 17/XML kết nối FastAPI, PostgreSQL/PostGIS, YOLOv12s v1.1
-và Google Routes. Báo cáo cộng đồng được người dùng xác nhận trước khi gửi ở
+và OSRM; bản đồ MapLibre Native/OpenFreeMap không cần Google Maps key. Báo cáo cộng đồng được người dùng xác nhận trước khi gửi ở
 trạng thái PENDING_VERIFICATION; chỉ REVIEWER/ADMIN xác minh hoặc từ chối.
 So sánh tuyến dựa trên nguy cơ đã ghi nhận, không cam kết tuyến tuyệt đối an toàn.
 
@@ -23,7 +23,8 @@ git checkout integration/saferoute-full-release
 ```
 
 - Android: mở `frontend/` bằng Android Studio, SDK 35; Java source 17.
-  Cấu hình Maps key và backend origin theo [Android runbook](docs/release/ANDROID_CONFIGURATION.md).
+  Cấu hình backend origin theo [Android runbook](docs/release/ANDROID_CONFIGURATION.md).
+  Xem [chuyển sang bản đồ miễn phí](docs/qa/FREE_MAP_MIGRATION_2026-11-18.md).
 - Backend: Python 3.11, cài `backend/requirements.txt` và runtime AI đã pin trong
   `backend/requirements-ai.txt`; xem [local development](docs/handoff/LOCAL_DEVELOPMENT.md).
 - PostGIS/Docker: đặt POSTGRES_PASSWORD và SECRET_KEY ngẫu nhiên trong môi trường,
@@ -32,8 +33,10 @@ git checkout integration/saferoute-full-release
   `/ready` kiểm tra DB migration và báo trạng thái AI/risk.
 - Tạo USER bằng đăng ký thật trong app. Reviewer phải được owner cấp quyền trong DB.
   Chỉ harness E2E mới tự cấp quyền trong database test dùng một lần.
-- Google Routes dùng server key riêng; Maps dùng Android-restricted key. Không
-  đưa keys vào Git. Risk policy mặc định chưa khả dụng; không tự bật DEMO policy.
+- Mặc định dùng OSRM/FOSSGIS, không cần Google key. Chỉ dùng public server cho demo nhỏ,
+  một process backend (giới hạn 1 request/giây); dùng OSRM tự host khi mở rộng.
+  Tuyến ô tô tham khảo, không có tuyến riêng xe máy/giao thông trực tiếp.
+  Risk policy production vẫn giữ cổng phê duyệt hiện có.
 
 ## Kiểm thử và bàn giao
 

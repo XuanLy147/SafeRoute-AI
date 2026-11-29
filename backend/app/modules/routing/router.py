@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.modules.routing.adapter import GoogleRoutesAdapter
 from app.modules.routing.exceptions import (
     InvalidCoordinatesError,
     NoRouteFoundError,
@@ -47,7 +46,7 @@ def get_risk_scorer(db: Session):
     status_code=status.HTTP_200_OK,
     summary="So sánh các tuyến đường và tích hợp rủi ro mặt đường",
     description=(
-        "Nhận tọa độ điểm đi (origin) và điểm đến (destination), gọi Google Routes API v2 (TV5), "
+        "Nhận tọa độ điểm đi (origin) và điểm đến (destination), gọi nhà cung cấp tuyến (mặc định OSRM), "
         "giải mã polyline, đối soát không gian với các nguy cơ mặt đường đã ghi nhận trong PostGIS (TV4) "
         "và đề xuất tuyến có ít nguy cơ đã ghi nhận hơn."
     ),
@@ -64,7 +63,14 @@ def compare_routes(
         raise HTTPException(503, "Risk policy configuration invalid") from None
     production = settings.ENVIRONMENT.lower() == "production"
     scorer = get_risk_scorer(db) if production else None
-    adapter = GoogleRoutesAdapter()
+    import os
+
+    from app.modules.routing.osrm_adapter import OsrmRoutesAdapter
+    # Zero-cost policy: OSRM is the only routing provider. Paid providers were removed.
+    provider = os.getenv("ROUTING_PROVIDER", "osrm").strip().lower()
+    if provider != "osrm":
+        raise HTTPException(503, "Routing provider configuration invalid; only free OSRM is supported")
+    adapter = OsrmRoutesAdapter()
     service = RoutingService(adapter=adapter, risk_scorer=scorer)
 
     try:
@@ -96,6 +102,14 @@ def compare_routes(
         if production and scorer is not None:
             result.risk_policy_revision = scorer.policy.revision
             result.risk_policy_status = "APPROVED" if scorer.policy_approved else "DEMO_UNAPPROVED"
+        if isinstance(adapter, OsrmRoutesAdapter):
+            mode = {"DRIVE": "ô tô (không dành riêng xe máy)", "BICYCLE": "xe đạp", "WALK": "đi bộ"}[request.travel_mode.value]
+            result.disclaimer = (
+                f"Tuyến {mode} tham khảo; thời gian dự kiến không có giao thông trực tiếp. "
+                "Dữ liệu © OpenStreetMap contributors; định tuyến OSRM. "
+                "Sửa bản đồ: https://www.openstreetmap.org/fixthemap "
+                + result.disclaimer
+            )
         return RouteCompareResponse.model_validate(result.model_dump())
     except InvalidCoordinatesError:
         raise HTTPException(
@@ -123,7 +137,7 @@ def compare_routes(
             detail="Route provider request failed",
         )
     except RouteServiceAuthError:
-        raise HTTPException(502, "Google Routes authentication/configuration unavailable") from None
+        raise HTTPException(502, "Routing provider configuration unavailable") from None
     except Exception:
         logger.error("Route comparison failed")
         raise HTTPException(502, "Route provider failed") from None

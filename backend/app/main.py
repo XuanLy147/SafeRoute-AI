@@ -13,7 +13,7 @@ app = FastAPI(
     version=settings.VERSION,
     description=(
         "SafeRoute AI Backend API — Hackathon 24H COME FOR FOOD.\n"
-        "Hỗ trợ báo cáo nguy cơ đường bộ (YOLOv12s RDD2022) và tìm kiếm tuyến đường an toàn ít nguy cơ (Google Routes + PostGIS)."
+        "Hỗ trợ báo cáo nguy cơ đường bộ (YOLOv12s RDD2022) và tìm kiếm tuyến đường an toàn ít nguy cơ (OSRM + PostGIS)."
     ),
     openapi_url="/api/v1/openapi.json",
     docs_url="/docs",

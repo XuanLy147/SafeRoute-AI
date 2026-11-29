@@ -17,16 +17,16 @@ import com.comeforfood.saferoute.feature.shared.LocationAwareFragment;
 import com.comeforfood.saferoute.feature.shared.MapsSupport;
 import com.comeforfood.saferoute.feature.shared.Point;
 import com.comeforfood.saferoute.feature.shared.MapRoutingViewModel;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.annotations.Marker;
+import org.maplibre.android.annotations.MarkerOptions;
 
 public class RouteSearchFragment extends LocationAwareFragment {
     private FragmentRouteSearchBinding binding;
     private MapRoutingViewModel model;
-    private GoogleMap map;
+    private MapLibreMap map;
     private Marker aMarker, bMarker;
     private String picking = "A";
     private boolean updatingFields;
@@ -105,9 +105,10 @@ public class RouteSearchFragment extends LocationAwareFragment {
             MapsSupport.attach(this, R.id.map, ready -> {
                 map = ready;
                 map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(10.7554, 106.6782), 13f));
-                map.setOnMapClickListener(point -> {
-                    Point selected = new Point(point.latitude, point.longitude);
+                map.addOnMapClickListener(point -> {
+                    Point selected = new Point(point.getLatitude(), point.getLongitude());
                     chooseEndpoint("A".equals(picking), getString(R.string.map_point_label, picking), selected);
+                    return true;
                 });
                 renderEndpoints();
             });

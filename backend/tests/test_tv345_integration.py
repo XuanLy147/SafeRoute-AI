@@ -15,7 +15,7 @@ from app.core.security import create_access_token
 from app.db.session import get_db
 from app.main import app
 from app.models.entities import AiDetection, Report, ReportImage, ReviewLog, User, UserRole
-from app.modules.routing.adapter import GoogleRoutesAdapter
+from app.modules.routing.osrm_adapter import OsrmRoutesAdapter
 from tests.test_risk_postgis_live import insert_reports, route
 
 DRAFT = dict(
@@ -31,6 +31,7 @@ DRAFT = dict(
 
 @pytest.fixture
 def http(db, monkeypatch, tmp_path):
+    monkeypatch.setenv("ROUTING_PROVIDER", "osrm")
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
     previous = app.dependency_overrides.copy()
 
@@ -169,7 +170,7 @@ def test_http_real_postgis_keyed_routes(http, db, monkeypatch):
     candidates = [route("far", 106.01), route("near", 106)]
     for candidate in candidates:
         candidate.polyline = encode_polyline(candidate.coordinates)
-    monkeypatch.setattr(GoogleRoutesAdapter, "compute_routes", lambda *a, **kw: candidates)
+    monkeypatch.setattr(OsrmRoutesAdapter, "compute_routes", lambda *a, **kw: candidates)
     result = http.post(
         "/api/v1/routes/compare",
         json={"origin": {"latitude": 10, "longitude": 106}, "destination": {"latitude": 10.01, "longitude": 106}},
@@ -354,7 +355,7 @@ def test_http_experimental_scoring_does_not_override_production_gate(http, monke
     from app.modules.routing.polyline import encode_polyline
     candidate=route("only",106)
     candidate.polyline=encode_polyline(candidate.coordinates)
-    monkeypatch.setattr(GoogleRoutesAdapter,"compute_routes",lambda *a,**kw:[candidate])
+    monkeypatch.setattr(OsrmRoutesAdapter,"compute_routes",lambda *a,**kw:[candidate])
     result=http.post("/api/v1/routes/compare",json={
         "origin":{"latitude":10,"longitude":106},"destination":{"latitude":10.01,"longitude":106}})
     assert result.status_code==200
@@ -368,7 +369,7 @@ def test_http_review_changes_next_assessment_consistently(http, db, monkeypatch)
     from app.modules.routing.polyline import encode_polyline
     candidate=route("only",106)
     candidate.polyline=encode_polyline(candidate.coordinates)
-    monkeypatch.setattr(GoogleRoutesAdapter,"compute_routes",lambda *a,**kw:[candidate])
+    monkeypatch.setattr(OsrmRoutesAdapter,"compute_routes",lambda *a,**kw:[candidate])
     payload={"origin":{"latitude":10,"longitude":106},"destination":{"latitude":10.01,"longitude":106}}
     first=http.post("/api/v1/routes/compare",json=payload).json()["routes"][0]
     assert first["risk"]["score"]==6

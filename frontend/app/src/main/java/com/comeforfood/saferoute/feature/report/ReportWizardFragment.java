@@ -15,8 +15,10 @@ import com.comeforfood.saferoute.R;
 import com.comeforfood.saferoute.databinding.FragmentReportWizardBinding;
 import com.comeforfood.saferoute.feature.shared.*;
 import com.comeforfood.saferoute.feature.reports.MyReportsFragment;
-import com.google.android.gms.maps.*;
-import com.google.android.gms.maps.model.*;
+import org.maplibre.android.maps.*;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.*;
+import org.maplibre.android.annotations.*;
 import com.google.android.material.snackbar.Snackbar;
 import java.io.File;
 
@@ -27,7 +29,7 @@ public class ReportWizardFragment extends LocationAwareFragment {
     private boolean busy;
     private String previewUri;
     private retrofit2.Call<com.comeforfood.saferoute.core.model.DetectionDto.DetectionResponse> detectionCall;
-    private GoogleMap map;
+    private MapLibreMap map;
     private Marker pin;
     private String[] categories, severities;
     private com.comeforfood.saferoute.feature.shared.MapRoutingDataSource.Request manualAddressRequest;
@@ -151,22 +153,8 @@ public class ReportWizardFragment extends LocationAwareFragment {
         if(MapsSupport.configured(requireContext())) MapsSupport.attach(this,R.id.reportMap,ready->{
             map=ready;
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(10.7554,106.6782),13));
-            map.setOnMapClickListener(p->{draft.point(new Point(p.latitude,p.longitude));renderPoint();});
-            map.setOnPoiClickListener(poi->{
-                Point point=new Point(poi.latLng.latitude,poi.latLng.longitude);
-                draft.point(point);
-                String placeName=poi.name==null?null:poi.name.trim();
-                if(placeName!=null&&placeName.isEmpty())placeName=null;
-                draft.locationLabel(placeName);
-                renderPoint();
-                resolveLocationAddress(point,placeName);
-                map.animateCamera(CameraUpdateFactory.newLatLngZoom(poi.latLng,17));
-            });
-            map.setOnMarkerDragListener(new GoogleMap.OnMarkerDragListener() {
-                public void onMarkerDragStart(Marker m) {}
-                public void onMarkerDrag(Marker m) {}
-                public void onMarkerDragEnd(Marker m) { draft.point(new Point(m.getPosition().latitude,m.getPosition().longitude));renderPoint(); }
-            });
+            map.addOnMapClickListener(p->{draft.point(new Point(p.getLatitude(),p.getLongitude()));renderPoint();return true;});
+            map.addOnMapLongClickListener(p->{draft.point(new Point(p.getLatitude(),p.getLongitude()));renderPoint();return true;});
             renderPoint();
             if(draft.point()!=null) map.moveCamera(CameraUpdateFactory.newLatLngZoom(MapsSupport.latLng(draft.point()),16));
         });
@@ -381,7 +369,7 @@ public class ReportWizardFragment extends LocationAwareFragment {
         }
         if(map!=null&&draft.point()!=null) {
             if(pin!=null)pin.remove();
-            pin=map.addMarker(new MarkerOptions().position(MapsSupport.latLng(draft.point())).draggable(true).title(getString(R.string.report_pin)));
+            pin=map.addMarker(new MarkerOptions().position(MapsSupport.latLng(draft.point())).title(getString(R.string.report_pin)));
         }
     }
     private void render() {

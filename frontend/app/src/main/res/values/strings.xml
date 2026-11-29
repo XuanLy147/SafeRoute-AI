@@ -8,9 +8,9 @@
     <string name="map_title">Cảnh báo mặt đường</string>
     <string name="map_subtitle">Xem nguy cơ đã ghi nhận và trạng thái xác minh.</string>
     <string name="map_unavailable">Chưa tải được bản đồ</string>
-    <string name="map_unavailable_detail">Bạn vẫn có thể nhập tên địa điểm hoặc địa chỉ A/B để chuẩn bị tìm đường. Bản đồ cần được cấu hình trước khi sử dụng.</string>
-    <string name="map_connecting">Đang tải nền bản đồ… Nếu bản đồ vẫn trống, hãy kiểm tra kết nối và cấu hình Maps.</string>
-    <string name="map_ready">Bản đồ Google · Dữ liệu cảnh báo hiển thị bên dưới</string>
+    <string name="map_unavailable_detail">Bạn vẫn có thể nhập tên địa điểm hoặc địa chỉ A/B để chuẩn bị tìm đường. Hãy kiểm tra kết nối Internet rồi mở lại màn hình.</string>
+    <string name="map_connecting">Đang tải nền bản đồ… Nếu bản đồ vẫn trống, hãy kiểm tra kết nối Internet rồi mở lại màn hình.</string>
+    <string name="map_ready">Bản đồ OpenStreetMap · OpenFreeMap</string>
     <string name="reports_disconnected">Chưa tải được dữ liệu cảnh báo. Đường không có cảnh báo vẫn có thể có nguy cơ.</string>
     <string name="reports_loading">Đang tải cảnh báo…</string>
     <string name="reports_error">Không tải được cảnh báo. Kiểm tra kết nối rồi thử lại.</string>

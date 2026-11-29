@@ -20,7 +20,6 @@ import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
-import httpx
 import pytest
 
 # Ensure canonical `app` package root is always resolvable in PYTHONPATH
@@ -33,11 +32,7 @@ from pydantic import ValidationError
 from app.modules.routing.adapter import GoogleRoutesAdapter
 from app.modules.routing.exceptions import (
     InvalidCoordinatesError,
-    NoRouteFoundError,
     RouteServiceAuthError,
-    RouteServiceConnectionError,
-    RouteServiceQuotaError,
-    RouteServiceTimeoutError,
 )
 from app.modules.routing.fixtures import (
     FIXTURE_GOOGLE_ROUTES_EMPTY,
@@ -152,7 +147,7 @@ def test_coordinate_validation_out_of_bounds():
 
 def test_identical_origin_and_destination():
     """Verify adapter rejects identical origin and destination."""
-    adapter = GoogleRoutesAdapter(api_key="test_key")
+    adapter = GoogleRoutesAdapter()
     point = LatLng(latitude=10.7725, longitude=106.6980)
     with pytest.raises(InvalidCoordinatesError):
         adapter.compute_routes(point, point)
@@ -165,7 +160,7 @@ def test_identical_origin_and_destination():
 
 def test_parse_routes_two_candidates():
     """Verify normalization of two candidate routes from Google Routes API."""
-    adapter = GoogleRoutesAdapter(api_key="test_key")
+    adapter = GoogleRoutesAdapter()
     candidates = adapter.parse_routes_response(FIXTURE_GOOGLE_ROUTES_TWO_CANDIDATES)
 
     assert len(candidates) == 2
@@ -191,7 +186,7 @@ def test_parse_routes_single_candidate_route01():
 
     Never invent an alternative or fictional route.
     """
-    adapter = GoogleRoutesAdapter(api_key="test_key")
+    adapter = GoogleRoutesAdapter()
     candidates = adapter.parse_routes_response(FIXTURE_GOOGLE_ROUTES_SINGLE_CANDIDATE)
 
     assert len(candidates) == 1
@@ -203,7 +198,7 @@ def test_parse_routes_single_candidate_route01():
 
 def test_parse_routes_empty():
     """Verify empty routes list returns empty candidates."""
-    adapter = GoogleRoutesAdapter(api_key="test_key")
+    adapter = GoogleRoutesAdapter()
     candidates = adapter.parse_routes_response(FIXTURE_GOOGLE_ROUTES_EMPTY)
     assert candidates == []
 
@@ -221,89 +216,22 @@ def test_parse_duration_formats():
 # ==============================================================================
 
 
-def test_compute_routes_missing_api_key():
-    """Verify missing API key raises RouteServiceAuthError."""
-    adapter = GoogleRoutesAdapter(api_key="")
+def test_legacy_google_adapter_never_calls_network():
+    """Zero-cost policy: the paid provider is disabled and makes no HTTP request."""
+    adapter = GoogleRoutesAdapter()
+    assert not hasattr(adapter, "_get_client")
     with pytest.raises(RouteServiceAuthError) as exc_info:
         adapter.compute_routes(
             LatLng(latitude=10.7725, longitude=106.6980),
             LatLng(latitude=10.7599, longitude=106.6823),
         )
-    assert "GOOGLE_ROUTES_API_KEY is not configured" in str(exc_info.value)
+    assert "zero-cost" in str(exc_info.value)
 
 
-def test_compute_routes_auth_error_403():
-    """Verify HTTP 403 maps to RouteServiceAuthError."""
-    mock_client = MagicMock()
-    mock_response = MagicMock()
-    mock_response.status_code = 403
-    mock_response.text = "The provided API key is invalid."
-    mock_client.post.return_value = mock_response
+def test_routing_service_defaults_to_free_osrm():
+    from app.modules.routing.osrm_adapter import OsrmRoutesAdapter
 
-    adapter = GoogleRoutesAdapter(api_key="invalid_key", client=mock_client)
-    with pytest.raises(RouteServiceAuthError):
-        adapter.compute_routes(
-            LatLng(latitude=10.7725, longitude=106.6980),
-            LatLng(latitude=10.7599, longitude=106.6823),
-        )
-
-
-def test_compute_routes_quota_error_429():
-    """Verify HTTP 429 maps to RouteServiceQuotaError."""
-    mock_client = MagicMock()
-    mock_response = MagicMock()
-    mock_response.status_code = 429
-    mock_response.text = "Quota exceeded."
-    mock_client.post.return_value = mock_response
-
-    adapter = GoogleRoutesAdapter(api_key="valid_key", client=mock_client)
-    with pytest.raises(RouteServiceQuotaError):
-        adapter.compute_routes(
-            LatLng(latitude=10.7725, longitude=106.6980),
-            LatLng(latitude=10.7599, longitude=106.6823),
-        )
-
-
-def test_compute_routes_timeout():
-    """Verify timeout maps to RouteServiceTimeoutError."""
-    mock_client = MagicMock()
-    mock_client.post.side_effect = httpx.TimeoutException("Read timed out")
-
-    adapter = GoogleRoutesAdapter(api_key="valid_key", client=mock_client)
-    with pytest.raises(RouteServiceTimeoutError):
-        adapter.compute_routes(
-            LatLng(latitude=10.7725, longitude=106.6980),
-            LatLng(latitude=10.7599, longitude=106.6823),
-        )
-
-
-def test_compute_routes_connection_error():
-    """Verify network connection failure maps to RouteServiceConnectionError."""
-    mock_client = MagicMock()
-    mock_client.post.side_effect = httpx.NetworkError("Failed to resolve host")
-
-    adapter = GoogleRoutesAdapter(api_key="valid_key", client=mock_client)
-    with pytest.raises(RouteServiceConnectionError):
-        adapter.compute_routes(
-            LatLng(latitude=10.7725, longitude=106.6980),
-            LatLng(latitude=10.7599, longitude=106.6823),
-        )
-
-
-def test_compute_routes_no_route_found_raises_404():
-    """Verify 0 candidates from Google raises NoRouteFoundError."""
-    mock_client = MagicMock()
-    mock_response = MagicMock()
-    mock_response.status_code = 200
-    mock_response.json.return_value = {"routes": []}
-    mock_client.post.return_value = mock_response
-
-    adapter = GoogleRoutesAdapter(api_key="valid_key", client=mock_client)
-    with pytest.raises(NoRouteFoundError):
-        adapter.compute_routes(
-            LatLng(latitude=10.7725, longitude=106.6980),
-            LatLng(latitude=10.7599, longitude=106.6823),
-        )
+    assert isinstance(RoutingService().adapter, OsrmRoutesAdapter)
 
 
 # ==============================================================================

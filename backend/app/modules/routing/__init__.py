@@ -1,6 +1,6 @@
 """Routing Module (TV5 - SafeRoute AI).
 
-Provides Google Routes API v2 integration, polyline decoding, candidate normalization,
+Provides free OSRM routing, polyline decoding, candidate normalization,
 and route risk comparison orchestration.
 """
 

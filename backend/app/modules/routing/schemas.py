@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class TravelMode(str, Enum):
-    """Supported travel modes for Google Routes API."""
+    """Travel modes; available profiles depend on the configured routing provider."""
 
     TWO_WHEELER = "TWO_WHEELER"
     DRIVE = "DRIVE"
@@ -106,8 +106,8 @@ class RouteCompareRequest(BaseModel):
     origin: LatLng
     destination: LatLng
     travel_mode: TravelMode = Field(
-        default=TravelMode.TWO_WHEELER,
-        description="Travel mode: TWO_WHEELER (default for Vietnam), DRIVE, BICYCLE, or WALK",
+        default=TravelMode.DRIVE,
+        description="Travel mode: DRIVE (default), BICYCLE, WALK; TWO_WHEELER requires a compatible provider",
     )
 
 

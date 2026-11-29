@@ -1,6 +1,7 @@
 package com.comeforfood.saferoute.feature.map;
 
 import android.annotation.SuppressLint;
+
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,15 +14,14 @@ import com.comeforfood.saferoute.MainActivity;
 import com.comeforfood.saferoute.R;
 import com.comeforfood.saferoute.databinding.FragmentMapBinding;
 import com.comeforfood.saferoute.databinding.ItemHazardBinding;
-import com.comeforfood.saferoute.feature.shared.ForegroundLocation;
 import com.comeforfood.saferoute.feature.shared.LocationAwareFragment;
 import com.comeforfood.saferoute.feature.shared.MapsSupport;
 import com.comeforfood.saferoute.feature.shared.Point;
 import com.comeforfood.saferoute.feature.shared.MapRoutingDataSource;
 import com.comeforfood.saferoute.feature.shared.MapRoutingViewModel;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.model.LatLng;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.geometry.LatLng;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Collections;
 import java.util.List;
@@ -29,7 +29,7 @@ import java.util.List;
 public class MapFragment extends LocationAwareFragment {
     private FragmentMapBinding binding;
     private MapRoutingViewModel model;
-    private GoogleMap map;
+    private MapLibreMap map;
     private final HazardMarkerRenderer markers = new HazardMarkerRenderer();
     private List<Hazard> visibleReports = Collections.emptyList();
     private boolean hasUnreadNotification = true;
@@ -62,7 +62,6 @@ public class MapFragment extends LocationAwareFragment {
                 binding.mapStatus.setText(getString(R.string.location_origin_saved, point.format()));
             }
             if (map != null) {
-                enableLocation();
                 map.animateCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(location.getLatitude(), location.getLongitude()), 15f));
             }
         }));
@@ -74,21 +73,21 @@ public class MapFragment extends LocationAwareFragment {
             binding.mapPlaceholder.setVisibility(View.GONE);
             MapsSupport.attach(this, R.id.map, ready -> {
                 map = ready;
-                map.getUiSettings().setMyLocationButtonEnabled(false);
+                
                 float density = getResources().getDisplayMetrics().density;
                 map.setPadding(0, Math.round(180 * density), 0, Math.round(130 * density));
+                map.getUiSettings().setAttributionMargins(8, 0, 0, Math.round(140 * density));
                 map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(10.7554, 106.6782), 13f));
                 if (getArguments()!=null && getArguments().containsKey("center.lat")) map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(getArguments().getDouble("center.lat"),getArguments().getDouble("center.lon")),16f));
-                map.setOnMapLoadedCallback(() -> { if (binding != null) binding.mapStatus.setText(R.string.map_ready); });
+                if (binding != null) binding.mapStatus.setText(R.string.map_ready);
                 map.setOnMarkerClickListener(marker -> {
-                    if (marker.getTag() instanceof Hazard) {
+                    if (markers.hazard(marker) instanceof Hazard) {
                         map.animateCamera(CameraUpdateFactory.newLatLng(marker.getPosition()), 300, null);
-                        preview((Hazard) marker.getTag());
+                        preview((Hazard) markers.hazard(marker));
                         return true;
                     }
                     return false;
                 });
-                enableLocation();
                 markers.render(requireContext(), map, visibleReports);
             });
         }
@@ -131,12 +130,6 @@ public class MapFragment extends LocationAwareFragment {
         out.putBoolean(PANEL_EXPANDED, panelExpanded);
     }
     @Override public void onResume() { super.onResume(); model.refreshReports(); }
-    @SuppressLint("MissingPermission")
-    private void enableLocation() {
-        if (map != null && ForegroundLocation.permitted(requireContext())) {
-            try { map.setMyLocationEnabled(true); } catch (SecurityException ignored) {}
-        }
-    }
     private void updateFilters() {
         model.filters(model.category(), binding.verified.isChecked());
         render(model.reports().getValue());

@@ -9,6 +9,11 @@ import java.util.List;
 import java.util.Objects;
 
 public class SafeRouteApp extends Application {
+    @Override public void onCreate() {
+        super.onCreate();
+        if (com.comeforfood.saferoute.feature.shared.MapsSupport.configured(this))
+            org.maplibre.android.MapLibre.getInstance(this);
+    }
     private com.comeforfood.saferoute.feature.routing.AddressSearch addressSearch;
     public com.comeforfood.saferoute.feature.routing.AddressSearch getAddressSearch() {
         if (addressSearch == null) addressSearch = new com.comeforfood.saferoute.feature.routing.AndroidAddressSearch(this);

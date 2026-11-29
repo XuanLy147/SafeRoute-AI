@@ -24,17 +24,7 @@ def main():
     env.update(POSTGRES_PASSWORD=password, POSTGRES_DB="saferoute_android_test",
                DATABASE_URL=f"postgresql+psycopg2://postgres:{password}@db:5432/saferoute_android_test",
                SECRET_KEY=secret, ENVIRONMENT="production", PERSISTENT_UPLOADS="true")
-    from dotenv import dotenv_values
-    key = dotenv_values(root / "backend/.env").get("GOOGLE_ROUTES_API_KEY") or env.get("GOOGLE_ROUTES_API_KEY")
-    if key:
-        env["GOOGLE_ROUTES_API_KEY"] = key
-    maps_key = ""
-    properties = root / "frontend/local.properties"
-    if properties.exists():
-        for line in properties.read_text(encoding="utf-8-sig").splitlines():
-            if line.startswith("MAPS_API_KEY="):
-                maps_key = line.split("=", 1)[1].strip()
-    maps_key = env.get("MAPS_API_KEY") or maps_key
+    # Zero-cost stack: OpenFreeMap tiles and OSRM routing need no API keys.
     suffix = secrets.token_hex(5)
     network = "saferoute-android-" + suffix
     volume = "saferoute-android-photos-" + suffix
@@ -44,7 +34,7 @@ def main():
     def run(command):
         result = subprocess.run(command, cwd=root, env=env, text=True, check=False, capture_output=True, encoding="utf-8", errors="replace")
         output = result.stdout + result.stderr
-        for value in (password, secret, key, maps_key):
+        for value in (password, secret):
             if value:
                 output = output.replace(value, "[REDACTED]")
         if result.returncode:
@@ -62,7 +52,7 @@ def main():
             time.sleep(1)
         run(["docker", "run", "--rm", "--network", network, "-e", "DATABASE_URL", "saferoute-tv345:integration", "alembic", "upgrade", "head"])
         command = ["docker", "run", "-d", "--rm", "--network", network, "-p", "127.0.0.1::8000", "-v", volume + ":/srv/uploads"]
-        for name in ("DATABASE_URL", "SECRET_KEY", "ENVIRONMENT", "PERSISTENT_UPLOADS", "GOOGLE_ROUTES_API_KEY"):
+        for name in ("DATABASE_URL", "SECRET_KEY", "ENVIRONMENT", "PERSISTENT_UPLOADS"):
             if name in env:
                 command += ["-e", name]
         app = run(command + ["saferoute-tv345:integration"]); ids.append(app)
@@ -82,7 +72,7 @@ def main():
             run([gradle, "-p", str(root / "frontend"), "-PAPI_BASE_URL=http://10.0.2.2:" + port + "/", ":app:assembleDebug", ":app:assembleDebugAndroidTest", "--console=plain", "--no-daemon", "--max-workers=2", "-Dorg.gradle.jvmargs=-Xmx1024m"])
             run([adb, "install", "-r", str(root / "frontend/app/build/outputs/apk/debug/app-debug.apk")])
             run([adb, "install", "-r", str(root / "frontend/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk")])
-            output = run([adb, "shell", "am", "instrument", "-w", "-r", "-e", "class", "com.comeforfood.saferoute.LiveBackendDeviceTest", "-e", "backendE2E", "true", "-e", "liveRoutes", "true" if key else "false", "-e", "liveMaps", "true" if maps_key else "false", "com.comeforfood.saferoute.test/androidx.test.runner.AndroidJUnitRunner"])
+            output = run([adb, "shell", "am", "instrument", "-w", "-r", "-e", "class", "com.comeforfood.saferoute.LiveBackendDeviceTest", "-e", "backendE2E", "true", "-e", "liveRoutes", "true", "-e", "liveMaps", "true", "com.comeforfood.saferoute.test/androidx.test.runner.AndroidJUnitRunner"])
             print(output, flush=True)
             assert "OK (1 test)" in output and "FAILURES" not in output, "Android UI gate failed"
             rows = client.get("/api/v1/reports").json()
@@ -102,8 +92,8 @@ def main():
             detail = client.get(f"/api/v1/reports/{rid}").json()
             assert detail["status"] == "VERIFIED" and len(detail["audit_logs"]) == 1
             print("PASS: Android UI register -> photo/AI/manual -> create -> vote -> reviewer login/review -> map; backend restart persistence", flush=True)
-            print("GOOGLE_MAPS_LIVE:", "PASS" if maps_key else "NOT_RUN (key not configured)", flush=True)
-            print("GOOGLE_ROUTES_LIVE:", "PASS" if key else "NOT_RUN (key not configured)", flush=True)
+            print("OPENFREEMAP_LIVE: PASS", flush=True)
+            print("OSRM_LIVE: PASS", flush=True)
             print("DEVICE:", run([adb, "shell", "getprop", "ro.build.version.release"]), run([adb, "shell", "getprop", "ro.product.model"]), flush=True)
     finally:
         for container in reversed(ids):

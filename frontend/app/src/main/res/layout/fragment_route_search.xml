@@ -10,6 +10,7 @@
         android:orientation="vertical"
         android:padding="20dp">
 
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/routing_provider_note" android:paddingBottom="12dp" />
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
