@@ -126,6 +126,33 @@
         <item name="chipMinHeight">36dp</item>
         <item name="android:textColor">@color/chip_filter_text</item>
     </style>
+    <style name="Widget.SafeRoute.Stat" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="Widget.SafeRoute.StatValue" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.Headline</item>
+    </style>
+    <style name="Widget.SafeRoute.StatLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodySmall</item>
+        <item name="android:textColor">@color/muted</item>
+    </style>
+    <style name="Widget.SafeRoute.SectionLabel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">28dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.LabelMedium</item>
+        <item name="android:textColor">@color/muted</item>
+    </style>
     <style name="ShapeAppearance.SafeRoute.Sheet" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">24dp</item>

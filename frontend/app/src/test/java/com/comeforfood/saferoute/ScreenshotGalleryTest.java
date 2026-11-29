@@ -134,6 +134,12 @@ public class ScreenshotGalleryTest {
         }
     }
 
+    @Test public void accountScreens() throws Exception {
+        for (int step = 0; step <= 3; step++)
+            open(com.comeforfood.saferoute.feature.auth.OnboardingFragment.at(step), "12-onboarding" + step);
+        open(new ProfileFragment(), "13-profile-guest");
+    }
+
     @Test public void reportWizardSteps() throws Exception {
         signIn();
         com.comeforfood.saferoute.feature.report.ReportDraft draft =

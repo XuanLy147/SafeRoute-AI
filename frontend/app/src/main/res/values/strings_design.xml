@@ -57,4 +57,17 @@
     <string name="my_reports_empty_body">Khi gặp ổ gà hay vết nứt trên đường, chụp một tấm ảnh để cảnh báo mọi người.</string>
     <string name="my_reports_empty_action">Gửi báo cáo đầu tiên</string>
     <string name="report_photo_empty">Chưa có ảnh</string>
+
+    <!-- Phase D: account -->
+    <string name="auth_login_subtitle">Chào mừng trở lại. Đăng nhập để gửi báo cáo và bình chọn.</string>
+    <string name="auth_register_subtitle">Tạo tài khoản để cùng cộng đồng ghi nhận nguy cơ trên đường.</string>
+    <string name="role_user_label">Người dùng</string>
+    <string name="role_reviewer_label">Người kiểm duyệt</string>
+    <string name="role_admin_label">Quản trị viên</string>
+    <string name="profile_guest_name">Khách</string>
+    <string name="profile_guest_note">Đăng nhập để gửi báo cáo, bình chọn và theo dõi kết quả.</string>
+    <string name="profile_stat_sent">Đã gửi</string>
+    <string name="profile_stat_verified">Đã xác minh</string>
+    <string name="profile_stat_pending">Chờ duyệt</string>
+    <string name="profile_logout">Đăng xuất</string>
 </resources>

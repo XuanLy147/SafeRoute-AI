@@ -1,10 +1,107 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-<com.google.android.material.button.MaterialButton android:id="@+id/introBack" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="@string/flow_back" app:icon="@drawable/ic_back"/>
-<ImageView android:id="@+id/introIcon" android:layout_width="240dp" android:layout_height="180dp" android:scaleType="fitCenter" android:background="@null" android:src="@drawable/onboarding_nearby_hero" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:importantForAccessibility="no"/>
-<TextView android:id="@+id/introTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:textAppearance="@style/Text.SafeRoute.Title"/>
-<TextView android:id="@+id/introBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:lineSpacingExtra="4dp" android:textAppearance="@style/Text.SafeRoute.Body"/>
-<TextView android:id="@+id/introProgress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:textAppearance="@style/Text.SafeRoute.Note"/>
-<com.google.android.material.button.MaterialButton android:id="@+id/introNext" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/flow_continue"/>
-<com.google.android.material.button.MaterialButton android:id="@+id/introSkip" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:text="@string/intro_skip"/>
-</LinearLayout></ScrollView>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Introduction step: illustration, thin progress, one idea per page, actions at the bottom. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/introBack"
+                style="@style/Widget.SafeRoute.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="-12dp"
+                android:text="@string/flow_back"
+                app:icon="@drawable/ic_back"
+                app:iconTint="@color/primary" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/introSkip"
+                style="@style/Widget.SafeRoute.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginEnd="-12dp"
+                android:text="@string/intro_skip"
+                android:textColor="@color/muted" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/introIcon"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/onboarding_nearby" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/introProgressBar"
+            android:layout_width="64dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:max="100"
+            app:indicatorColor="@color/primary"
+            app:trackColor="@color/primary_container"
+            app:trackCornerRadius="2dp"
+            app:trackStopIndicatorSize="0dp"
+            app:trackThickness="4dp" />
+
+        <TextView
+            android:id="@+id/introProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textAppearance="@style/TextAppearance.SafeRoute.LabelMedium"
+            android:textColor="@color/muted" />
+
+        <TextView
+            android:id="@+id/introTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="@style/TextAppearance.SafeRoute.Headline" />
+
+        <TextView
+            android:id="@+id/introBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="4dp"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
+            android:textColor="@color/muted" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="32dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/introNext"
+            style="@style/Widget.SafeRoute.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/flow_continue" />
+    </LinearLayout>
+</ScrollView>

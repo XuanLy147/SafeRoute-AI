@@ -62,7 +62,8 @@ public class AccountReportIntegrationTest {
         assertEquals(View.GONE, activity.findViewById(R.id.mapHint).getVisibility());
         tab(R.id.nav_profile);
         assertTrue(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ProfileFragment);
-        assertEquals("USER",
+        // Role comes from the server profile and is shown in plain Vietnamese.
+        assertEquals(activity.getString(R.string.role_user_label),
                 ((TextView)activity.findViewById(R.id.tvRole)).getText().toString());
     }
     @Test public void authDoesNotCreateFakeTokensOrReviewerRole() {

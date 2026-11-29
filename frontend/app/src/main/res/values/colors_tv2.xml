@@ -28,6 +28,4 @@
     <color name="color_warning">@color/warning</color>
     <color name="color_info">@color/on_info</color>
     <color name="color_info_bg">@color/info</color>
-    <color name="facebook_blue">#1877F2</color>
-    <color name="google_red">#EA4335</color>
 </resources>
