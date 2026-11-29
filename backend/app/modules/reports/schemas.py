@@ -67,4 +67,6 @@ class ReportDetailResponse(ReportItemResponse):
     model_version: str | None = None
     images: list[dict[str, str]] = []
     ai_predictions: list[dict[str, object]] = []
+    server_detections: list[dict[str, object]] | None = None
+    server_model_version: str | None = None
     review_logs: list[dict[str, object]] = []

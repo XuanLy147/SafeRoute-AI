@@ -186,6 +186,10 @@ public class ReportDto implements Serializable {
         @SerializedName("model_version")
         private String modelVersion;
 
+        /** The server's own check of the stored photo: null if not run, empty if nothing found. */
+        @SerializedName("server_detections")
+        private List<DetectionDto> serverDetections;
+
         @SerializedName("audit_logs")
         private List<AuditLogEntry> auditLogs;
 
@@ -213,6 +217,7 @@ public class ReportDto implements Serializable {
         public String getUserId() { return userId; }
         /** The signed-in viewer sent this report: no self-vote, no self-review. */
         public boolean isMine() { return mine; }
+        public List<DetectionDto> getServerDetections() { return serverDetections; }
         public String getReporterName() { return reporterName != null ? reporterName : "Người dùng cộng đồng"; }
         public String getCategoryUser() { return categoryUser; }
         public String getStatus() { return status; }

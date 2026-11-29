@@ -1,7 +1,7 @@
 import json
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from geoalchemy2 import Geometry
 from sqlalchemy import cast, func
 from sqlalchemy.orm import Session, selectinload
@@ -11,6 +11,7 @@ from app.core.security import get_current_user, get_optional_user, is_reviewer
 from app.db.geo import make_point, point_to_coords
 from app.db.session import get_db
 from app.models.entities import AiDetection, AiPrediction, Report, ReportStatus, User, VoteType
+from app.modules.ai.verification import CLIENT, SERVER, verify_report_photo
 from app.modules.images.router import find_image
 from app.modules.images.service import image_url as private_image_url
 from app.modules.reports.schemas import (
@@ -67,6 +68,7 @@ def report_item(r: Report, viewer: User | None = None, model=ReportItemResponse,
 )
 def create_report(
     request: ReportCreateRequest,
+    background: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -92,7 +94,9 @@ def create_report(
         rep_img.report_id = report.id
         image_url = private_image_url(rep_img.object_key)
     if request.ai_detections is not None:
-        prediction = AiPrediction(report_id=report.id, model_version=request.model_version or "USER_CONFIRMED")
+        prediction = AiPrediction(
+            report_id=report.id, model_version=request.model_version or "USER_CONFIRMED", source=CLIENT
+        )
         db.add(prediction)
         db.flush()
         for detection in request.ai_detections:
@@ -106,6 +110,9 @@ def create_report(
             )
     db.commit()
     db.refresh(report)
+    if image_url is not None:
+        # After the response: the server's own model looks at the stored photo.
+        background.add_task(verify_report_photo, report.id)
     lat, lon = point_to_coords(report.location)
     if lat == 0.0 and lon == 0.0:
         lat, lon = request.latitude, request.longitude
@@ -206,6 +213,15 @@ def get_report_detail(
     if not r or (r.status == ReportStatus.REJECTED and not (mine or is_reviewer(viewer))):
         raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo yêu cầu.")
     staff = is_reviewer(viewer)
+    client_predictions = [p for p in r.predictions if p.source != SERVER]
+    server_prediction = next((p for p in r.predictions if p.source == SERVER), None)
+
+    def detections(prediction):
+        return [
+            {"class_code": d.class_code, "confidence": d.confidence, "bbox": json.loads(d.bbox_xyxy)}
+            for d in prediction.detections
+        ]
+
     review_logs = [
         {
             "id": log.id,
@@ -225,20 +241,17 @@ def get_report_detail(
         ai_predictions=[
             {
                 "model_version": p.model_version,
-                "source": "USER_CONFIRMED",
-                "detections": [
-                    {"class_code": d.class_code, "confidence": d.confidence, "bbox": json.loads(d.bbox_xyxy)}
-                    for d in p.detections
-                ],
+                "source": "SERVER" if p.source == SERVER else "USER_CONFIRMED",
+                "detections": detections(p),
             }
             for p in r.predictions
         ],
-        ai_detections=[
-            {"class_code": d.class_code, "confidence": d.confidence, "bbox": json.loads(d.bbox_xyxy)}
-            for p in r.predictions
-            for d in p.detections
-        ],
-        model_version=r.predictions[-1].model_version if r.predictions else None,
+        # What the submitter confirmed in the app (unchanged meaning for existing clients).
+        ai_detections=[d for p in client_predictions for d in detections(p)],
+        model_version=client_predictions[-1].model_version if client_predictions else None,
+        # The server's own check of the stored photo: null if not run, [] if it found nothing.
+        server_detections=detections(server_prediction) if server_prediction else None,
+        server_model_version=server_prediction.model_version if server_prediction else None,
         audit_logs=[
             {
                 "reviewer_id": str(log.actor_id) if staff else None,

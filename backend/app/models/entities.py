@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from geoalchemy2 import Geography
 from sqlalchemy import (
+    CheckConstraint,
     Column,
     DateTime,
     Enum,
@@ -96,8 +97,11 @@ class AiPrediction(Base):
     id = Column(Integer, primary_key=True, index=True)
     report_id = Column(Integer, ForeignKey("reports.id", ondelete="CASCADE"), nullable=True)
     model_version = Column(String(100), nullable=False)
+    # CLIENT: detections the user confirmed in the app. SERVER: the backend's own check.
+    source = Column(String(20), nullable=False, default="CLIENT", server_default="CLIENT")
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
+    __table_args__ = (CheckConstraint("source IN ('CLIENT', 'SERVER')", name="ck_ai_predictions_source"),)
     report = relationship("Report", back_populates="predictions")
     detections = relationship("AiDetection", back_populates="prediction", cascade="all, delete-orphan")
 

@@ -75,6 +75,26 @@ public class ReportDetailRulesTest {
         assertTrue(voteText().contains(activity.getString(R.string.detail_vote_closed)));
     }
 
+    @Test public void serverAiCheckIsShownBesideTheSubmittersLabel() throws Exception {
+        String detail = SampleBackend.report(12, "D40", "PENDING_VERIFICATION", "HIGH", 2)
+            .replace("}}", "},\"server_detections\":[{\"class_code\":\"D20\",\"confidence\":0.61,"
+                + "\"bbox\":[0.1,0.1,0.5,0.5]}],\"server_model_version\":\"SafeRoute-YOLOv12s-v1.1\"}");
+        SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
+        server = SampleBackend.install(app, detail);
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+        activity.openFeatureFragment(ReportDetailFragment.at("12"));
+        for (int i = 0; i < 30; i++) {
+            shadowOf(Looper.getMainLooper()).idle();
+            activity.getSupportFragmentManager().executePendingTransactions();
+            Thread.sleep(10);
+        }
+        StringBuilder facts = new StringBuilder();
+        collect(activity.findViewById(R.id.detailFacts), facts);
+        assertTrue(facts.toString(), facts.toString().contains(activity.getString(R.string.detail_fact_server_ai)));
+        assertTrue(facts.toString(), facts.toString().contains("61%"));
+    }
+
     @Test public void someoneElsesPendingReportCanBeVotedAndReviewed() throws Exception {
         open("PENDING_VERIFICATION", false, "REVIEWER");
         assertNotNull(activity.findViewById(R.id.voteSupport));

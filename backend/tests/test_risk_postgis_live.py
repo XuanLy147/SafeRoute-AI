@@ -32,7 +32,7 @@ def db():
         session = SessionLocal(bind=conn, join_transaction_mode="create_savepoint")
         try:
             assert conn.scalar(text("SELECT PostGIS_Version()"))
-            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003_role_audit"
+            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0004_prediction_source"
             yield session
         finally:
             session.close()

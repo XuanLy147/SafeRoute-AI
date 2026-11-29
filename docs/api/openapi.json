@@ -3366,6 +3366,31 @@
             "title": "Ai Predictions",
             "default": []
           },
+          "server_detections": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Detections"
+          },
+          "server_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Model Version"
+          },
           "review_logs": {
             "items": {
               "type": "object"

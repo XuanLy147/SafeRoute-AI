@@ -131,4 +131,4 @@ def test_png_text_chunks_are_dropped():
 
 
 def test_readiness_compares_against_migration_head():
-    assert alembic_head() == "0003_role_audit"
+    assert alembic_head() == "0004_prediction_source"

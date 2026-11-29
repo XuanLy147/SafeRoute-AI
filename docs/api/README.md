@@ -17,3 +17,10 @@ Chỉ lưu `openapi.json` khi xuất được từ FastAPI thật (sinh lại b�
   `/ai/detect` 20/phút, tải ảnh 30/phút, so sánh tuyến 30/phút.
 - Đăng nhập sai luôn trả cùng một thông báo, dù email có tồn tại hay không.
 - Ảnh tải lên được mã hóa lại phía server, bỏ EXIF/GPS/XMP; hướng ảnh được giữ đúng.
+
+## Thay đổi 2026-11-29 (giai đoạn G: AI)
+
+- `GET /reports/{id}` thêm `server_detections` (null: chưa kiểm tra; []: không phát hiện) và
+  `server_model_version`: kết quả model của server chạy lại trên ảnh đã lưu, sau khi báo cáo được
+  tạo. `ai_detections` và `model_version` vẫn là nhãn người gửi xác nhận trong app.
+  `ai_predictions[].source` là `USER_CONFIRMED` hoặc `SERVER`. Không thay đổi status/severity.

@@ -147,6 +147,12 @@ public class ReportDetailFragment extends Fragment {
         fact(R.string.detail_fact_ai, best == null ? getString(R.string.detail_fact_ai_none)
                 : getString(R.string.detail_fact_ai_value, best.getDisplayName(), Math.round(best.getConfidence() * 100)));
         if (r.getModelVersion() != null) fact(R.string.detail_fact_model, r.getModelVersion());
+        if (r.getServerDetections() != null) {
+            DetectionDto check = null;
+            for (DetectionDto d : r.getServerDetections()) if (check == null || d.getConfidence() > check.getConfidence()) check = d;
+            fact(R.string.detail_fact_server_ai, check == null ? getString(R.string.detail_fact_ai_none)
+                    : getString(R.string.detail_fact_ai_value, check.getDisplayName(), Math.round(check.getConfidence() * 100)));
+        }
     }
 
     private void renderVotes(ReportDto.ReportResponse r) {

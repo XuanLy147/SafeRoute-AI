@@ -38,6 +38,7 @@
     <string name="detail_vote_recheck">Kiểm tra lại</string>
     <string name="detail_vote_conflict">Bạn đã bình chọn cho báo cáo này.</string>
     <string name="detail_vote_login">Đăng nhập để bình chọn</string>
+    <string name="detail_fact_server_ai">AI máy chủ</string>
     <string name="detail_vote_own">Đây là báo cáo của bạn. Người khác sẽ bình chọn và kiểm duyệt.</string>
     <string name="detail_vote_closed">Báo cáo đã có quyết định kiểm duyệt nên không nhận thêm bình chọn.</string>
     <string name="detail_vote_note">Bình chọn giúp người kiểm duyệt, không thay cho việc xác minh.</string>
