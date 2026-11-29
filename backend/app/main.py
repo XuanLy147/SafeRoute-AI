@@ -1,12 +1,35 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.v1.api import api_router
 from app.core.config import settings
 from app.db.session import engine
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("saferoute")
+logging.getLogger("alembic").setLevel(logging.WARNING)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if settings.SECRET_KEY_EPHEMERAL:
+        logger.warning("SECRET_KEY not set: using a random development key; sign-ins end on restart")
+    from app.modules.ai.service import ai_service
+
+    # Load the checkpoint once at startup, off the event loop. Failure leaves manual reporting.
+    await asyncio.to_thread(ai_service.ensure_loaded)
+    yield
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -18,19 +41,19 @@ app = FastAPI(
     openapi_url="/api/v1/openapi.json",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
-# 1. Cấu hình CORS (hỗ trợ Android Emulator 10.0.2.2 và thiết bị thật LAN/Cloud)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.BACKEND_CORS_ORIGINS,
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+# CORS only matters to browsers. The Android client needs none, so it is off unless
+# BACKEND_CORS_ORIGINS lists explicit web origins.
+if settings.cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 
 @app.exception_handler(IntegrityError)
@@ -40,7 +63,20 @@ async def integrity_error(request, exc):
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request, exc):
+    logger.exception("Database error on %s %s", request.method, request.url.path)
     return JSONResponse(status_code=503, content={"detail": "Database temporarily unavailable"})
+
+
+@lru_cache(maxsize=1)
+def alembic_head() -> str:
+    """The newest migration in this build, read from the migrations folder."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    root = Path(__file__).resolve().parents[1]
+    config = Config(str(root / "alembic.ini"))
+    config.set_main_option("script_location", str(root / "migrations"))
+    return ScriptDirectory.from_config(config).get_current_head()
 
 
 # 3. Endpoint GET /health (Task T03 - P0)
@@ -80,7 +116,7 @@ def readiness():
         with engine.connect() as conn:
             revision = conn.scalar(text("SELECT version_num FROM alembic_version"))
             conn.execute(text("SELECT PostGIS_Version()"))
-        if revision != "0003_role_audit":
+        if revision != alembic_head():
             return JSONResponse(status_code=503, content={"detail": "Migration required"})
         policy = load_policy()
     except Exception:

@@ -1,9 +1,10 @@
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 
 import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -21,6 +22,17 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return bcrypt.checkpw(pw_bytes, hash_bytes)
     except Exception:
         return False
+
+
+@lru_cache(maxsize=1)
+def _dummy_hash() -> str:
+    return bcrypt.hashpw(b"saferoute-timing-equaliser", bcrypt.gensalt()).decode("utf-8")
+
+
+def burn_password_check(plain_password: str) -> None:
+    """Spend the same bcrypt time as a real check, so response time does not reveal
+    whether an email is registered."""
+    verify_password(plain_password, _dummy_hash())
 
 
 def get_password_hash(password: str) -> str:
@@ -50,7 +62,7 @@ def decode_access_token(token: str) -> dict:
             token,
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
-            options={"require_exp": True, "require_sub": True},
+            options={"require": ["exp", "sub"]},
         )
         return payload
     except jwt.ExpiredSignatureError:
@@ -59,7 +71,7 @@ def decode_access_token(token: str) -> dict:
             detail="Token đã hết hạn. Vui lòng đăng nhập lại.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token xác thực không hợp lệ.",
@@ -93,6 +105,24 @@ def get_current_user(
         raise HTTPException(status_code=401, detail="User no longer exists")
 
     return user
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """For public endpoints that show a little more to the owner or a reviewer.
+    A missing, expired or invalid token simply means an anonymous viewer."""
+    if credentials is None:
+        return None
+    try:
+        return get_current_user(credentials, db)
+    except HTTPException:
+        return None
+
+
+def is_reviewer(user: User | None) -> bool:
+    return user is not None and user.role in (UserRole.REVIEWER, UserRole.ADMIN)
 
 
 # 5. Dependency kiểm tra quyền RBAC (Server-side RBAC)

@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import os
 import time
 from pathlib import Path
@@ -17,13 +18,16 @@ CLASS_MAP = {
     4: ("Repair", "Road Repair Patch"),
 }
 
+logger = logging.getLogger(__name__)
+
 EXPECTED_SHA256 = "ab42e303396857560995dd0fd4d54262015ef77851709220c2f20ca5fc6a4f4c"
 
 
 class YoloInferenceService:
     """
     Singleton Service quản lý nạp và suy luận YOLOv12s SafeRoute v1.1.
-    Chỉ nạp trọng số 1 lần duy nhất trong suốt vòng đời của ứng dụng.
+    Trọng số được nạp một lần, khi app khởi động (lifespan) hoặc ở lần dùng đầu tiên,
+    không phải lúc import module.
     """
 
     _instance_lock = Lock()
@@ -38,7 +42,14 @@ class YoloInferenceService:
         self.device = "cpu"
         self.model = None
         self.checksum_valid = False
-        self._load_model()
+        self._loaded = False
+        self._load_lock = Lock()
+
+    def ensure_loaded(self) -> None:
+        with self._load_lock:
+            if not self._loaded:
+                self._loaded = True
+                self._load_model()
 
     @classmethod
     def get_instance(cls) -> "YoloInferenceService":
@@ -49,6 +60,8 @@ class YoloInferenceService:
 
     def is_model_ready(self) -> bool:
         """Kiểm tra mô hình đã được nạp thành công và checksum hợp lệ hay chưa."""
+        if self.model is None and not self._loaded:
+            self.ensure_loaded()
         return (self.model is not None) and self.checksum_valid
 
     def _verify_checksum(self) -> bool:
@@ -66,12 +79,12 @@ class YoloInferenceService:
 
     def _load_model(self):
         if not os.path.exists(self.weights_path):
-            print(f"[WARN] Checkpoint khong ton tai tai: {self.weights_path}. AI unavailable; manual reporting supported.")
+            logger.warning("AI checkpoint not found at %s; manual reporting only", self.weights_path)
             return
 
         self.checksum_valid = self._verify_checksum()
         if not self.checksum_valid:
-            print(f"[WARN] Canh bao: Checksum cua {self.weights_path} khong khop voi manifest an toan.")
+            logger.warning("AI checkpoint checksum mismatch at %s; model not loaded", self.weights_path)
             return
 
         # Thu nap qua Ultralytics neu co cai dat
@@ -82,17 +95,19 @@ class YoloInferenceService:
             if dict(model.names) != {i: v[0] for i, v in CLASS_MAP.items()}:
                 raise ValueError("Checkpoint class mapping mismatch")
             self.model = model
-            print(f"[OK] Da nap thanh cong YOLOv12s checkpoint ({self.model_version}) len {self.device}.")
+            logger.info("AI model %s loaded on %s", self.model_version, self.device)
         except ImportError:
-            print("[INFO] Thu vien 'ultralytics' chua cai dat trong runtime nay. Model YOLO khong kha dung.")
+            logger.info("ultralytics not installed; AI inference unavailable")
             self.model = None
         except Exception:
-            print("[WARN] AI model load failed")
+            logger.exception("AI model load failed")
             self.model = None
 
     def predict(self, image_bytes: bytes, filename: str = "image.jpg") -> AiDetectResponse:
         start_time = time.time()
         detections: list[DetectionItem] = []
+        if self.model is None and not self._loaded:
+            self.ensure_loaded()
 
         # 1. Chạy suy luận thật nếu model đã nạp
         if self.model is not None and self.checksum_valid:
@@ -123,7 +138,7 @@ class YoloInferenceService:
                         )
                 current_version = self.model_version
             except Exception:
-                print("[ERROR] AI inference failed")
+                logger.exception("AI inference failed")
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail="Đã xảy ra lỗi trong quá trình thực thi suy luận mô hình AI.",

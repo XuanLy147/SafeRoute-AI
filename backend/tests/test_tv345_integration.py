@@ -75,7 +75,10 @@ def test_private_image_format_ownership_and_content(http, db, fmt, mime, suffix)
     row = db.scalar(select(ReportImage).where(ReportImage.owner_id == user["user_id"]))
     assert row.object_key.endswith(suffix) and row.mime == mime
     got = http.get(data["url"], headers=headers)
-    assert got.status_code == 200 and got.content == content
+    # Stored copy is re-encoded without metadata: same format and size, new bytes.
+    assert got.status_code == 200
+    stored = Image.open(io.BytesIO(got.content))
+    assert stored.format == fmt and stored.size == (24, 24)
     assert got.headers["content-type"] == mime
     assert got.headers["cache-control"] == "private, no-store"
     assert http.get(data["url"]).status_code == 401
@@ -141,24 +144,31 @@ def test_report_confirmed_detections_audit_and_transaction(http, db, monkeypatch
     assert detail["ai_detections"] == [detection]
     assert detail["model_version"] == "USER_CONFIRMED"
     assert detail["created_at"] == detail["observed_at"]
+    own_vote = http.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote_type": "OPPOSE"})
+    assert own_vote.status_code == 403
+    _, voter = account(http, "voter@example.com")
     for vote in ("OPPOSE", "SUPPORT"):
-        response = http.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote_type": vote})
+        response = http.post(f"/api/v1/reports/{id_}/votes", headers=voter, json={"vote_type": vote})
         assert response.status_code == (201 if vote == "OPPOSE" else 409)
     assert db.get(Report, id_).status.value == "PENDING_VERIFICATION"
     db.get(User, user["user_id"]).role = UserRole.REVIEWER
     db.flush()
-    response = http.patch(
-        f"/api/v1/reports/{id_}/status", headers=headers, json={"status": "REJECTED", "reason": "Test rejection"}
-    )
+    rejection = {"status": "REJECTED", "reason": "Test rejection"}
+    assert http.patch(f"/api/v1/reports/{id_}/status", headers=headers, json=rejection).status_code == 403
+    reviewer, review = account(http, "reviewer@example.com")
+    db.get(User, reviewer["user_id"]).role = UserRole.REVIEWER
+    db.flush()
+    response = http.patch(f"/api/v1/reports/{id_}/status", headers=review, json=rejection)
     assert response.status_code == 200
     assert (
         http.patch(
-            f"/api/v1/reports/{id_}/status", headers=headers, json={"status": "VERIFIED", "reason": "Repeat review"}
+            f"/api/v1/reports/{id_}/status", headers=review, json={"status": "VERIFIED", "reason": "Repeat review"}
         ).status_code
         == 409
     )
     assert http.get("/api/v1/reports?status=REJECTED").json() == []
-    detail = http.get(f"/api/v1/reports/{id_}").json()
+    assert http.get(f"/api/v1/reports/{id_}").status_code == 404  # rejected: not public
+    detail = http.get(f"/api/v1/reports/{id_}", headers=headers).json()
     assert detail["audit_logs"][0]["new_status"] == "REJECTED"
     assert db.scalar(select(func.count()).select_from(ReviewLog)) == 1
 
@@ -240,11 +250,12 @@ def test_review_audit_is_atomic_on_commit_failure(http, db, monkeypatch):
     )
     assert created.status_code == 201
     id_ = created.json()["id"]
-    db.get(User, user["user_id"]).role = UserRole.REVIEWER
+    reviewer, review = account(http, "atomic-reviewer@example.com")
+    db.get(User, reviewer["user_id"]).role = UserRole.REVIEWER
     db.commit()
     monkeypatch.setattr(db, "commit", Mock(side_effect=OperationalError("write", {}, RuntimeError("fault"))))
     result = http.patch(
-        f"/api/v1/reports/{id_}/status", headers=headers, json={"status": "VERIFIED", "reason": "Synthetic review"}
+        f"/api/v1/reports/{id_}/status", headers=review, json={"status": "VERIFIED", "reason": "Synthetic review"}
     )
     assert result.status_code == 503
     db.expire_all()
@@ -280,17 +291,18 @@ def test_actual_commits_survive_new_http_client_and_db_connection(monkeypatch, t
         )
         assert report.status_code == 201
         id_ = report.json()["id"]
+        reviewer, review = account(client, "restart-reviewer@example.com")
         assert (
-            client.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote_type": "UNSURE"}).status_code
+            client.post(f"/api/v1/reports/{id_}/votes", headers=review, json={"vote_type": "UNSURE"}).status_code
             == 201
         )
     with SessionLocal.begin() as session:
-        session.get(User, user["user_id"]).role = UserRole.REVIEWER
+        session.get(User, reviewer["user_id"]).role = UserRole.REVIEWER
     with TestClient(app) as client:
         assert (
             client.patch(
                 f"/api/v1/reports/{id_}/status",
-                headers=headers,
+                headers=review,
                 json={"status": "VERIFIED", "reason": "Durability fixture"},
             ).status_code
             == 200

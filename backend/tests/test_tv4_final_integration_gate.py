@@ -62,9 +62,6 @@ def test_http_auth_image_report_vote_review_persisted(http, db):
     persisted = db.get(Report, id_)
     assert persisted is not None and persisted.status.value == "PENDING_VERIFICATION"
     assert db.scalar(select(ReportImage).where(ReportImage.report_id == id_)) is not None
-    voted = http.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote": "SUPPORT"})
-    assert voted.status_code in (200, 201)
-    assert db.scalar(select(CommunityVote).where(CommunityVote.report_id == id_)) is not None
     decision = {"status": "VERIFIED", "reason": "Synthetic reviewer verification"}
     assert http.patch(f"/api/v1/reports/{id_}/status", headers=headers, json=decision).status_code == 403
     reviewer = User(
@@ -78,11 +75,13 @@ def test_http_auth_image_report_vote_review_persisted(http, db):
         "/api/v1/auth/login", json={"email": reviewer.email, "password": "synthetic-review-password"}
     )
     assert review_login.status_code == 200
-    reviewed = http.patch(
-        f"/api/v1/reports/{id_}/status",
-        headers={"Authorization": "Bearer " + review_login.json()["access_token"]},
-        json=decision,
-    )
+    review_headers = {"Authorization": "Bearer " + review_login.json()["access_token"]}
+    # The submitter cannot vote on their own report; another account can.
+    assert http.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote": "SUPPORT"}).status_code == 403
+    voted = http.post(f"/api/v1/reports/{id_}/votes", headers=review_headers, json={"vote": "SUPPORT"})
+    assert voted.status_code in (200, 201)
+    assert db.scalar(select(CommunityVote).where(CommunityVote.report_id == id_)) is not None
+    reviewed = http.patch(f"/api/v1/reports/{id_}/status", headers=review_headers, json=decision)
     assert reviewed.status_code == 200
     db.expire_all()
     assert db.get(Report, id_).status.value == "VERIFIED"

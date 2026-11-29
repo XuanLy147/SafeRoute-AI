@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.rate_limit import routes_limit
 from app.db.session import get_db
 from app.modules.routing.exceptions import (
     InvalidCoordinatesError,
@@ -54,6 +55,7 @@ def get_risk_scorer(db: Session):
 def compare_routes(
     request: RouteCompareRequest,
     db: Session = Depends(get_db),
+    _: None = Depends(routes_limit),
 ):
     from app.core.config import settings
     from app.modules.risk.policy import load_policy

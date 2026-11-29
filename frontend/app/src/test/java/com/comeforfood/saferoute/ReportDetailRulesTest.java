@@ -1,0 +1,83 @@
+package com.comeforfood.saferoute;
+
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import com.comeforfood.saferoute.core.session.SessionManager;
+import com.comeforfood.saferoute.feature.reports.ReportDetailFragment;
+import okhttp3.mockwebserver.MockWebServer;
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.LooperMode;
+import static org.junit.Assert.*;
+import static org.robolectric.Shadows.shadowOf;
+
+/** The detail screen mirrors the server rules: no self-vote, no self-review, no votes once decided. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class ReportDetailRulesTest {
+    private ActivityController<MainActivity> controller;
+    private MainActivity activity;
+    private MockWebServer server;
+
+    private void open(String status, boolean mine, String role) throws Exception {
+        String detail = SampleBackend.report(12, "D40", status, "HIGH", 2)
+            .replace("{\"id\":12,", "{\"id\":12,\"is_mine\":" + mine + ",");
+        SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
+        server = SampleBackend.install(app, detail);
+        new SessionManager(app).clearSession();
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+        new SessionManager(activity).saveSession("rules-token", "an.nguyen@example.com", role, "Nguyễn Minh An");
+        activity.openFeatureFragment(ReportDetailFragment.at("12"));
+        for (int i = 0; i < 30; i++) {
+            shadowOf(Looper.getMainLooper()).idle();
+            activity.getSupportFragmentManager().executePendingTransactions();
+            Thread.sleep(10);
+        }
+    }
+
+    @After public void close() throws Exception {
+        if (controller != null) controller.pause().stop().destroy();
+        if (server != null) server.shutdown();
+    }
+
+    private String voteText() {
+        StringBuilder out = new StringBuilder();
+        collect(activity.findViewById(R.id.voteArea), out);
+        return out.toString();
+    }
+
+    private static void collect(View view, StringBuilder out) {
+        if (view instanceof TextView) out.append(((TextView) view).getText()).append('\n');
+        if (view instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) collect(((ViewGroup) view).getChildAt(i), out);
+    }
+
+    @Test public void ownPendingReportOffersNoVoteAndNoReview() throws Exception {
+        open("PENDING_VERIFICATION", true, "REVIEWER");
+        assertNull(activity.findViewById(R.id.voteSupport));
+        assertTrue(voteText().contains(activity.getString(R.string.detail_vote_own)));
+        assertEquals(View.GONE, activity.findViewById(R.id.reviewArea).getVisibility());
+    }
+
+    @Test public void decidedReportTakesNoMoreVotes() throws Exception {
+        open("VERIFIED", false, "USER");
+        assertNull(activity.findViewById(R.id.voteSupport));
+        assertTrue(voteText().contains(activity.getString(R.string.detail_vote_closed)));
+    }
+
+    @Test public void someoneElsesPendingReportCanBeVotedAndReviewed() throws Exception {
+        open("PENDING_VERIFICATION", false, "REVIEWER");
+        assertNotNull(activity.findViewById(R.id.voteSupport));
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.reviewArea).getVisibility());
+    }
+}

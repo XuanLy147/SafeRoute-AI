@@ -32,7 +32,10 @@ final class SampleBackend {
     }
 
     /** Starts the server and points the app's API client at it. */
-    static MockWebServer install(SafeRouteApp app) throws Exception {
+    static MockWebServer install(SafeRouteApp app) throws Exception { return install(app, null); }
+
+    /** Same, but report detail requests answer with {@code detailBody} when given. */
+    static MockWebServer install(SafeRouteApp app, String detailBody) throws Exception {
         MockWebServer server = new MockWebServer();
         server.setDispatcher(new Dispatcher() {
             @Override public MockResponse dispatch(RecordedRequest request) {
@@ -40,6 +43,7 @@ final class SampleBackend {
                 String body;
                 if (path.startsWith("/api/v1/auth/me")) body = "{\"id\":1,\"email\":\"an.nguyen@example.com\",\"role\":\"USER\",\"full_name\":\"Nguyễn Minh An\"}";
                 else if (path.matches("/api/v1/reports/\\d+/votes/mine.*")) body = "{\"vote\":null}";
+                else if (detailBody != null && path.matches("/api/v1/reports/\\d+")) body = detailBody;
                 else if (path.matches("/api/v1/reports/\\d+.*")) body = report(12, "D40", "VERIFIED", "HIGH", 14)
                     .replace("}}", "},\"ai_detections\":[{\"class_code\":\"D40\",\"confidence\":0.87,\"bbox\":[0.2,0.4,0.6,0.8]}],"
                         + "\"model_version\":\"SafeRoute-YOLOv12s-v1.1\",\"review_logs\":[],\"audit_logs\":[],\"images\":[],\"ai_predictions\":[]}");

@@ -47,6 +47,8 @@ SafeRoute AI — Hackathon SGU 2026–2027, nhóm COME FOR FOOD (5 thành viên)
 - `Repair` là class của AI, **không** phải trạng thái `RESOLVED`.
 - `confidence` AI ≠ mức độ nguy hiểm (`severity`).
 - Pending có thể hiển thị nếu **gắn nhãn chưa xác minh**; rejected không dùng để cảnh báo như report hợp lệ.
+- Không tự bình chọn hay tự duyệt báo cáo của chính mình; báo cáo đã có quyết định thì ngừng nhận bình chọn.
+- Công khai không lộ ai gửi hay ai duyệt (`user_id`, `actor_id` chỉ cho người gửi/REVIEWER/ADMIN); REJECTED không công khai.
 - Routing chỉ dùng tuyến nhà cung cấp thực sự trả về; 1 tuyến thì hiển thị đúng 1; không dựng tuyến giả. Đề xuất là **ít nguy cơ đã ghi nhận hơn**, không chắc chắn an toàn.
 - GPS có thể bị từ chối; ảnh thiếu metadata, mất mạng/AI lỗi, timeout, no-hazard, empty list đều cần fallback.
 - Tọa độ PostGIS/GeoJSON: chú ý (longitude, latitude) khi lưu; Android LatLng thường (latitude, longitude).

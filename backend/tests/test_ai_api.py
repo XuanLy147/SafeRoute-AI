@@ -20,6 +20,7 @@ VALID_PNG_BYTES = (
 
 def test_checkpoint_checksum_valid():
     """Kiểm tra tính toàn vẹn SHA256 của checkpoint best.pt do nhóm cung cấp."""
+    ai_service.ensure_loaded()
     assert ai_service.checksum_valid is True
     assert ai_service._verify_checksum() is True
 
@@ -107,6 +108,7 @@ def test_ai_production_blocks_silent_heuristic_fallback(monkeypatch):
     """Nhiệm vụ 4: Kiểm tra xác minh production không âm thầm dùng heuristic mock khi model chưa sẵn sàng."""
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     monkeypatch.setattr(ai_service, "model", None)
+    monkeypatch.setattr(ai_service, "_loaded", True)  # already tried; must not retry silently
 
     image_file = io.BytesIO(VALID_PNG_BYTES)
 

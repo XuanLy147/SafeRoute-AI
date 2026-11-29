@@ -85,11 +85,12 @@ def test_my_vote_is_private_and_survives_new_client():
     id_ = report()
     url = f"/api/v1/reports/{id_}/votes"
     assert client.get(url + "/mine").status_code == 401
-    assert client.get(url + "/mine", headers=bearer(1)).json() == {"vote": None}
-    assert client.post(url, headers=bearer(1), json={"vote": "SUPPORT"}).status_code == 201
-    assert TestClient(app).get(url + "/mine", headers=bearer(1)).json() == {"vote": "SUPPORT"}
+    assert client.get(url + "/mine", headers=bearer(99)).json() == {"vote": None}
+    assert client.post(url, headers=bearer(1), json={"vote": "SUPPORT"}).status_code == 403  # own report
+    assert client.post(url, headers=bearer(99), json={"vote": "SUPPORT"}).status_code == 201
+    assert TestClient(app).get(url + "/mine", headers=bearer(99)).json() == {"vote": "SUPPORT"}
     assert client.get(url + "/mine", headers=bearer(2)).json() == {"vote": None}
-    assert client.post(url, headers=bearer(1), json={"vote": "SUPPORT"}).status_code == 409
+    assert client.post(url, headers=bearer(99), json={"vote": "SUPPORT"}).status_code == 409
     assert client.get(f"/api/v1/reports/{id_}").json()["support_votes"] == 1
 
 

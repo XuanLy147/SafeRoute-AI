@@ -29,7 +29,10 @@ class VotesSummary(BaseModel):
 
 class ReportItemResponse(BaseModel):
     id: int
-    user_id: int
+    # Submitter account id: only for the submitter and for REVIEWER/ADMIN, otherwise null.
+    user_id: int | None = None
+    # True when the signed-in viewer sent this report (no self-vote, no self-review).
+    is_mine: bool = False
     category_user: str
     status: ReportStatus
     severity: str

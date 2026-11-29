@@ -15,6 +15,17 @@ from app.models.entities import User, UserRole
 
 
 @pytest.fixture(autouse=True)
+def no_rate_limits(monkeypatch):
+    """Suites send many requests from one address; limits are covered in test_hardening."""
+    from app.core import rate_limit
+
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", False)
+    rate_limit.reset_all()
+    yield
+    rate_limit.reset_all()
+
+
+@pytest.fixture(autouse=True)
 def legacy_database(request, monkeypatch, tmp_path):
     if request.module.__name__.split(".")[-1] not in {"test_auth_rbac", "test_reports", "test_votes_review", "test_moderation"}:
         yield

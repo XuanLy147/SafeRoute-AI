@@ -6,10 +6,10 @@ from sqlalchemy.orm import Session
 from app.core.errors import error_responses
 from app.core.security import get_current_user
 from app.db.session import get_db
-from app.models.entities import CommunityVote, Report, User
+from app.models.entities import CommunityVote, Report, ReportStatus, User
 from app.modules.votes.schemas import MyVoteResponse, VoteCreateRequest, VoteResponse
 
-router = APIRouter(responses=error_responses(401, 404, 409, 503))
+router = APIRouter(responses=error_responses(401, 403, 404, 409, 503))
 
 # Lưu trữ votes in-memory cho testing độc lập
 
@@ -33,6 +33,13 @@ def create_vote(
     report = db.query(Report).filter(Report.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo để góp ý.")
+    if report.status == ReportStatus.REJECTED and report.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo để góp ý.")
+    if report.user_id == current_user.id:
+        raise HTTPException(status_code=403, detail="Không thể bình chọn cho báo cáo của chính mình.")
+    if report.status != ReportStatus.PENDING_VERIFICATION:
+        # Votes help reviewers decide; once decided they no longer change anything.
+        raise HTTPException(status_code=409, detail="Báo cáo đã có quyết định kiểm duyệt; không nhận thêm bình chọn.")
     # Kiểm tra vote trùng
     existing_vote = (
         db.query(CommunityVote)

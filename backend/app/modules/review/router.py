@@ -1,15 +1,13 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.errors import error_responses
 from app.core.security import require_role
-from app.db.geo import point_to_coords
 from app.db.session import get_db
 from app.models.entities import Report, ReportStatus, ReviewLog, User, UserRole
-from app.modules.images.service import image_url
-from app.modules.reports.router import _get_votes_summary
+from app.modules.reports.router import LIST_LOADS, report_item
 from app.modules.reports.schemas import ReportItemResponse
 from app.modules.review.schemas import ReviewResponse, ReviewStatusPatchRequest
 
@@ -23,35 +21,21 @@ router = APIRouter(responses=error_responses(400, 401, 403, 404, 409, 503))
     description="Chỉ dành cho vai trò REVIEWER hoặc ADMIN (USER gọi sẽ nhận mã lỗi 403 Forbidden). Trả về danh sách báo cáo đang ở trạng thái PENDING_VERIFICATION.",
 )
 def get_review_queue(
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
     current_user: User = Depends(require_role([UserRole.REVIEWER, UserRole.ADMIN])),
     db: Session = Depends(get_db),
 ):
     pending_reports = (
         db.query(Report)
+        .options(*LIST_LOADS)
         .filter(Report.status == ReportStatus.PENDING_VERIFICATION)
-        .order_by(Report.observed_at.asc())
+        .order_by(Report.observed_at.asc(), Report.id.asc())
+        .offset(offset)
+        .limit(limit)
         .all()
     )
-    results = []
-    for r in pending_reports:
-        lat, lon = point_to_coords(r.location)
-        img_url = image_url(r.images[0].object_key) if r.images else None
-        results.append(
-            ReportItemResponse(
-                id=r.id,
-                user_id=r.user_id,
-                category_user=r.category_user,
-                status=r.status,
-                severity=r.severity,
-                latitude=lat,
-                longitude=lon,
-                observed_at=r.observed_at,
-                description=r.description,
-                image_url=img_url,
-                votes=_get_votes_summary(r),
-            )
-        )
-    return results
+    return [report_item(r, current_user) for r in pending_reports]
 
 
 @router.patch(
@@ -86,6 +70,9 @@ def review_report_status(
         raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo yêu cầu kiểm duyệt.")
     if report.status != ReportStatus.PENDING_VERIFICATION:
         raise HTTPException(409, "Report already reviewed")
+    if report.user_id == current_user.id:
+        # Conflict of interest: a decision on one's own report must come from someone else.
+        raise HTTPException(403, "Không thể tự duyệt báo cáo của chính mình.")
     # Authentication may precede a long wait for the report lock. Re-read the
     # actor under a shared row lock, held through commit, so a role revocation
     # cannot race the final permission check. Lock order: report, then actor;

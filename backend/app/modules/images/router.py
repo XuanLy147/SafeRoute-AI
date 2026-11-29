@@ -7,13 +7,14 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import error_responses
+from app.core.rate_limit import upload_limit
 from app.core.security import get_current_user
 from app.db.session import get_db
 from app.models.entities import ReportImage, User, UserRole
 from app.modules.images.schemas import ImageUploadResponse
 from app.modules.images.service import save_uploaded_image
 
-router = APIRouter(responses=error_responses(400, 401, 403, 404, 413, 503))
+router = APIRouter(responses=error_responses(400, 401, 403, 404, 413, 429, 503))
 
 
 def find_image(db, image_id):
@@ -28,7 +29,10 @@ def find_image(db, image_id):
 
 @router.post("", response_model=ImageUploadResponse)
 def upload_image(
-    file: UploadFile = File(...), current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    _: None = Depends(upload_limit),
 ):
     metadata = save_uploaded_image(file)
     row = ReportImage(

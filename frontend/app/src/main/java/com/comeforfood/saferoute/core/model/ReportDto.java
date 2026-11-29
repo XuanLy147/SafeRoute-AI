@@ -136,7 +136,10 @@ public class ReportDto implements Serializable {
         private String id;
 
         @SerializedName("user_id")
-        private String userId;
+        private String userId; // null unless the viewer sent it or reviews
+
+        @SerializedName("is_mine")
+        private boolean mine;
 
         @SerializedName("reporter_name")
         private String reporterName;
@@ -208,6 +211,8 @@ public class ReportDto implements Serializable {
 
         public String getId() { return id; }
         public String getUserId() { return userId; }
+        /** The signed-in viewer sent this report: no self-vote, no self-review. */
+        public boolean isMine() { return mine; }
         public String getReporterName() { return reporterName != null ? reporterName : "Người dùng cộng đồng"; }
         public String getCategoryUser() { return categoryUser; }
         public String getStatus() { return status; }

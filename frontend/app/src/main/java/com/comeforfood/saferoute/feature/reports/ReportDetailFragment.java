@@ -107,7 +107,8 @@ public class ReportDetailFragment extends Fragment {
         renderVotes(r);
 
         SessionManager session = new SessionManager(requireContext());
-        boolean canReview = session.isReviewerOrAdmin() && ReportDto.STATUS_PENDING.equals(r.getStatus());
+        // The server refuses self-review; hide the form rather than offer a dead end.
+        boolean canReview = session.isReviewerOrAdmin() && ReportDto.STATUS_PENDING.equals(r.getStatus()) && !r.isMine();
         binding.reviewArea.setVisibility(canReview ? View.VISIBLE : View.GONE);
 
         binding.historyList.removeAllViews();
@@ -157,7 +158,10 @@ public class ReportDetailFragment extends Fragment {
         weight(binding.voteBarOppose, oppose);
         weight(binding.voteBarRest, total == 0 ? 1 : unsure);
         binding.voteArea.removeAllViews();
-        if (new SessionManager(requireContext()).isLoggedIn()) loadVote();
+        if (r.isMine()) note(binding.voteArea, getString(R.string.detail_vote_own));
+        else if (!ReportDto.STATUS_PENDING.equals(r.getStatus()))
+            note(binding.voteArea, getString(R.string.detail_vote_closed));
+        else if (new SessionManager(requireContext()).isLoggedIn()) loadVote();
         else button(binding.voteArea, getString(R.string.detail_vote_login), true,
                 () -> host().openFeatureFragment(new com.comeforfood.saferoute.feature.auth.LoginFragment()));
     }

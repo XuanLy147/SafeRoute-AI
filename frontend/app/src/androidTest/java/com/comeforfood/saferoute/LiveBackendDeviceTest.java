@@ -105,15 +105,17 @@ public class LiveBackendDeviceTest {
             ui(a->{((CheckBox)a.findViewById(R.id.confirmReport)).setChecked(true);a.findViewById(R.id.btnSubmitReport).performClick();});
             waitFor(a->a.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ReportDetailFragment);
             List<ReportDto.ReportResponse> mine=api.mine().execute().body();assertNotNull(mine);assertEquals(1,mine.size());String id=mine.get(0).getId();assertEquals("PENDING_VERIFICATION",mine.get(0).getStatus());assertNotNull(mine.get(0).getImageUrl());
-            waitFor(a->a.findViewById(R.id.voteSupport)!=null);
-            ui(a->{View vote=a.findViewById(R.id.voteSupport);assertNotNull(vote);vote.performClick();});
-            waitFor(a->{TextView body=a.findViewById(R.id.voteSummary);return body!=null&&body.getText().toString().startsWith("1 đồng tình");});
+            waitFor(a->a.findViewById(R.id.voteArea)!=null&&text(a.findViewById(R.id.voteArea),a.getString(R.string.detail_vote_own))!=null);
+            ui(a->assertNull(a.findViewById(R.id.voteSupport))); // own report: no self-vote
             scenario.recreate();ui(a->a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));assertEquals(id,api.mine().execute().body().get(0).getId());
             ui(MainActivity::logout);
             ui(a->{((EditText)a.findViewById(R.id.etEmail)).setText("android-review@example.com");((EditText)a.findViewById(R.id.etPassword)).setText("local-device-test-password");a.findViewById(R.id.btnLogin).performClick();});
             waitFor(a->session.isReviewerOrAdmin());assertEquals("REVIEWER",api.me().execute().body().getRole());
             assertTrue(api.queue().execute().body().stream().anyMatch(r->id.equals(r.getId())));
             ui(a->a.openFeatureFragment(ReportDetailFragment.at(id)));
+            waitFor(a->a.findViewById(R.id.voteSupport)!=null);
+            ui(a->{View vote=a.findViewById(R.id.voteSupport);assertNotNull(vote);vote.performClick();});
+            waitFor(a->{TextView body=a.findViewById(R.id.voteSummary);return body!=null&&body.getText().toString().startsWith("1 đồng tình");});
             waitFor(a->{View area=a.findViewById(R.id.reviewArea);return area!=null&&area.getVisibility()==View.VISIBLE;});
             ui(a->{((EditText)a.findViewById(R.id.reviewReason)).setText("Reviewed synthetic device test image");a.findViewById(R.id.reviewApprove).performClick();});
             waitFor(a->{TextView status=a.findViewById(R.id.detailStatus);return status!=null&&status.getText().toString().equals("Đã xác minh");});

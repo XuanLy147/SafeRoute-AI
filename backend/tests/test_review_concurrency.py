@@ -29,7 +29,8 @@ def committed_fixture():
         admin = User(email=f"admin-{tag}@example.invalid", password_hash="not-login", role=UserRole.ADMIN)
         db.add_all([actor, admin])
         db.flush()
-        report = Report(user_id=actor.id, category_user="D40", severity="LOW",
+        # Owned by someone other than the reviewer: nobody decides on their own report.
+        report = Report(user_id=admin.id, category_user="D40", severity="LOW",
                         status=ReportStatus.PENDING_VERIFICATION, location=make_point(106.678, 10.755))
         db.add(report)
         db.commit()

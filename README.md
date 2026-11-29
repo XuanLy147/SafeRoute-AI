@@ -25,8 +25,10 @@ git checkout integration/saferoute-full-release
 - Android: mở `frontend/` bằng Android Studio, SDK 35; Java source 17.
   Cấu hình backend origin theo [Android runbook](docs/release/ANDROID_CONFIGURATION.md).
   Xem [chuyển sang bản đồ miễn phí](docs/qa/FREE_MAP_MIGRATION_2026-11-18.md).
-- Backend: Python 3.11, cài `backend/requirements.txt` và runtime AI đã pin trong
-  `backend/requirements-ai.txt`; xem [local development](docs/handoff/LOCAL_DEVELOPMENT.md).
+- Backend: Python 3.11, cài `backend/requirements.txt` (thêm `requirements-dev.txt` để test/lint)
+  và runtime AI đã pin trong `backend/requirements-ai.txt`; xem
+  [local development](docs/handoff/LOCAL_DEVELOPMENT.md). Chạy toàn bộ test backend trên PostGIS
+  tạm trong Docker: `sh scripts/qa/run_backend_tests.sh`.
 - PostGIS/Docker: đặt POSTGRES_PASSWORD và SECRET_KEY ngẫu nhiên trong môi trường,
   chạy `docker compose -f backend/docker-compose.yml up --build`. Compose chạy
   migrations, không dùng create_all để thay Alembic. `/health` là liveness,

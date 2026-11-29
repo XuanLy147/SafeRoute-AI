@@ -1,3 +1,19 @@
 # OpenAPI — TV3 sở hữu
 
-Chỉ lưu `openapi.json` khi xuất được từ FastAPI thật. Lock request/response JSON và errors trước khi Android/AI/Routing tích hợp; không để file OpenAPI rỗng giả hợp lệ.
+Chỉ lưu `openapi.json` khi xuất được từ FastAPI thật (sinh lại bằng `app.openapi()`;
+`scripts/qa/verify_contract.py` so khớp với runtime). Lock request/response JSON và errors trước khi Android/AI/Routing tích hợp; không để file OpenAPI rỗng giả hợp lệ.
+
+## Thay đổi 2026-11-29 (giai đoạn F: siết backend)
+
+- `user_id` trong báo cáo có thể là `null`: chỉ người gửi và REVIEWER/ADMIN thấy. Trường mới
+  `is_mine` cho biết người đang xem có phải người gửi không. Danh tính người duyệt
+  (`audit_logs[].reviewer_id`, `review_logs[].actor_id`) chỉ hiện cho REVIEWER/ADMIN; quyết
+  định và lý do vẫn công khai.
+- `GET /reports/{id}` trả 404 cho báo cáo REJECTED trừ người gửi và REVIEWER/ADMIN.
+- `POST /reports/{id}/votes`: 403 khi bình chọn báo cáo của chính mình, 409 khi báo cáo đã
+  có quyết định. `PATCH /reports/{id}/status`: 403 khi tự duyệt báo cáo của mình.
+- `GET /reports/mine` và `GET /review/queue` có `limit`/`offset` (mặc định 200 và 100).
+- 429 kèm `Retry-After` khi vượt giới hạn theo địa chỉ: đăng nhập 10/phút, đăng ký 5/10 phút,
+  `/ai/detect` 20/phút, tải ảnh 30/phút, so sánh tuyến 30/phút.
+- Đăng nhập sai luôn trả cùng một thông báo, dù email có tồn tại hay không.
+- Ảnh tải lên được mã hóa lại phía server, bỏ EXIF/GPS/XMP; hướng ảnh được giữ đúng.

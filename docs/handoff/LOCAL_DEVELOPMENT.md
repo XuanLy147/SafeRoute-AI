@@ -9,7 +9,7 @@ Contract revision: `tv345-contract-2026-11-07`, API `/api/v1`.
 1. Clone and checkout integration/tv345-backend-handoff; do not replace a dirty
    existing checkout. Requires Python 3.11 and Docker Desktop Linux containers.
 2. From repo root create a venv, activate, and install:
-   `python -m pip install -r backend/requirements.txt -r backend/requirements-ai.txt`.
+   `python -m pip install -r backend/requirements-dev.txt -r backend/requirements-ai.txt`.
    CPU Linux runtime: install torch==2.6.0 torchvision==0.21.0 from
    https://download.pytorch.org/whl/cpu first. Ultralytics is pinned to 8.4.21,
    matching checkpoint metadata; do not replace weights or checksum.

@@ -9,11 +9,9 @@ from sqlalchemy.orm import Session, aliased, selectinload
 from app.core.config import settings
 from app.core.errors import error_responses
 from app.core.security import require_role
-from app.db.geo import point_to_coords
 from app.db.session import get_db
 from app.models.entities import Report, ReportStatus, ReviewLog, User, UserRole
-from app.modules.images.service import image_url
-from app.modules.reports.router import _get_votes_summary
+from app.modules.reports.router import report_item
 from app.modules.reports.schemas import ReportItemResponse
 
 router = APIRouter(responses=error_responses(401, 403, 422, 503))
@@ -52,15 +50,8 @@ class Overview(BaseModel):
     duplicate_window_days: int = 7
 
 
-def summary(report):
-    lat, lon = point_to_coords(report.location)
-    return ReportItemResponse(
-        id=report.id, user_id=report.user_id, category_user=report.category_user,
-        status=report.status, severity=report.severity, latitude=lat, longitude=lon,
-        observed_at=report.observed_at, description=report.description,
-        image_url=image_url(report.images[0].object_key) if report.images else None,
-        votes=_get_votes_summary(report),
-    )
+def summary(report, viewer=None):
+    return report_item(report, viewer)
 
 
 @router.get("/review/history", response_model=list[HistoryEntry])
@@ -88,7 +79,7 @@ def all_reports(
             match = or_(match, Report.id == int(value))
         stmt = stmt.where(match)
     return [
-        summary(r) for r in db.scalars(
+        summary(r, actor) for r in db.scalars(
             stmt.order_by(Report.observed_at.desc(), Report.id.desc()).offset(offset).limit(limit)
         ).all()
     ]

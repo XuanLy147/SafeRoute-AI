@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.errors import error_responses
+from app.core.rate_limit import login_limit, register_limit
 from app.core.security import (
+    burn_password_check,
     create_access_token,
     get_current_user,
     get_password_hash,
@@ -28,33 +30,23 @@ router = APIRouter(responses=error_responses(400, 401, 403, 409, 503))
     summary="Đăng nhập hệ thống",
     description="Xác thực email và mật khẩu, cấp phát JWT Bearer Token chứa thông tin vai trò (USER, REVIEWER, ADMIN).",
 )
-def login(request: LoginRequest, db: Session = Depends(get_db)):
+def login(request: LoginRequest, db: Session = Depends(get_db), _: None = Depends(login_limit)):
+    # One message and the same bcrypt cost for every failure, so the response does not
+    # reveal whether an email is registered.
+    failure = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Email hoặc mật khẩu không chính xác.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
     if len(request.password.encode("utf-8")) > 72:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Email hoặc mật khẩu không chính xác.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
+        raise failure
     user = db.query(User).filter(User.email == request.email).first()
-
-    # 1. Kiểm tra qua database
-    if user:
-        if not verify_password(request.password, user.password_hash):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Email hoặc mật khẩu không chính xác.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        user_id = user.id
-        role = user.role
-        email = user.email
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Tài khoản không tồn tại hoặc mật khẩu không chính xác.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if user is None:
+        burn_password_check(request.password)
+        raise failure
+    if not verify_password(request.password, user.password_hash):
+        raise failure
+    user_id, role, email = user.id, user.role, user.email
 
     # 3. Tạo JWT access token
     access_token = create_access_token(
@@ -81,7 +73,7 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
     summary="Đăng ký tài khoản",
     description="Tạo tài khoản mới với vai trò mặc định là USER.",
 )
-def register(request: RegisterRequest, db: Session = Depends(get_db)):
+def register(request: RegisterRequest, db: Session = Depends(get_db), _: None = Depends(register_limit)):
     # Chỉ cho phép đăng ký vai trò USER qua public endpoint
     if request.role and request.role != UserRole.USER:
         raise HTTPException(

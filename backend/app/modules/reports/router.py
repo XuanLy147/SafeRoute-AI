@@ -4,10 +4,10 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from geoalchemy2 import Geometry
 from sqlalchemy import cast, func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import error_responses
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_optional_user, is_reviewer
 from app.db.geo import make_point, point_to_coords
 from app.db.session import get_db
 from app.models.entities import AiDetection, AiPrediction, Report, ReportStatus, User, VoteType
@@ -22,7 +22,9 @@ from app.modules.reports.schemas import (
 
 router = APIRouter(responses=error_responses(400, 401, 403, 404, 409, 503))
 
-# Danh sách in-memory fallback cho test môi trường độc lập khi DB chưa kết nối
+# Images and votes are read for every listed report; load them in two batched queries
+# instead of two queries per report.
+LIST_LOADS = (selectinload(Report.images), selectinload(Report.votes))
 
 
 def _get_votes_summary(report, memory_item=None) -> VotesSummary:
@@ -32,6 +34,28 @@ def _get_votes_summary(report, memory_item=None) -> VotesSummary:
         uns = sum(1 for v in report.votes if v.vote == VoteType.UNSURE)
         return VotesSummary(support=sup, oppose=opp, unsure=uns, total=len(report.votes))
     return VotesSummary()
+
+
+def report_item(r: Report, viewer: User | None = None, model=ReportItemResponse, **extra):
+    """One serializer for every report list. The submitter's account id is shown only
+    to that submitter and to reviewers; the public sees the report, not who sent it."""
+    mine = viewer is not None and viewer.id == r.user_id
+    lat, lon = point_to_coords(r.location)
+    return model(
+        id=r.id,
+        user_id=r.user_id if (mine or is_reviewer(viewer)) else None,
+        is_mine=mine,
+        category_user=r.category_user,
+        status=r.status,
+        severity=r.severity,
+        latitude=lat,
+        longitude=lon,
+        observed_at=r.observed_at,
+        description=r.description,
+        image_url=private_image_url(r.images[0].object_key) if r.images else None,
+        votes=_get_votes_summary(r),
+        **extra,
+    )
 
 
 @router.post(
@@ -47,8 +71,6 @@ def create_report(
     db: Session = Depends(get_db),
 ):
     now = datetime.now(UTC)
-
-    # 1. Thử lưu vào PostgreSQL/PostGIS nếu có kết nối
     report = Report(
         user_id=current_user.id,
         category_user=request.category_user,
@@ -90,6 +112,7 @@ def create_report(
     return ReportItemResponse(
         id=report.id,
         user_id=report.user_id,
+        is_mine=True,
         category_user=report.category_user,
         status=report.status,
         severity=report.severity,
@@ -117,15 +140,13 @@ def get_reports(
     north: float | None = Query(None, ge=-90, le=90),
     limit: int = Query(200, ge=1, le=1000),
     offset: int = Query(0, ge=0),
+    viewer: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
-    # 1. Thử truy vấn DB
-    query = db.query(Report).filter(Report.status != ReportStatus.REJECTED)
+    # QUY TẮC CỐT LÕI: Không trả về REJECTED trên bản đồ công khai, kể cả khi lọc theo status.
+    query = db.query(Report).options(*LIST_LOADS).filter(Report.status != ReportStatus.REJECTED)
     if status_filter:
         query = query.filter(Report.status == status_filter)
-    else:
-        # QUY TẮC CỐT LÕI: Không trả về REJECTED trên bản đồ công khai
-        query = query.filter(Report.status != ReportStatus.REJECTED)
     if category:
         query = query.filter(Report.category_user == category)
     bounds = (west, south, east, north)
@@ -139,80 +160,56 @@ def get_reports(
             )
         )
     reports = query.order_by(Report.observed_at.desc(), Report.id.desc()).offset(offset).limit(limit).all()
-    results = []
-    for r in reports:
-        lat, lon = point_to_coords(r.location)
-        img_url = private_image_url(r.images[0].object_key) if r.images else None
-        results.append(
-            ReportItemResponse(
-                id=r.id,
-                user_id=r.user_id,
-                category_user=r.category_user,
-                status=r.status,
-                severity=r.severity,
-                latitude=lat,
-                longitude=lon,
-                observed_at=r.observed_at,
-                description=r.description,
-                image_url=img_url,
-                votes=_get_votes_summary(r),
-            )
-        )
-    return results
+    return [report_item(r, viewer) for r in reports]
 
 
 @router.get(
     "/mine",
     response_model=list[ReportItemResponse],
     summary="Lấy danh sách báo cáo của tôi",
-    description="Xem lịch sử các báo cáo do chính người dùng hiện tại đã gửi lên.",
+    description="Lịch sử báo cáo do chính người dùng hiện tại gửi, mới nhất trước. Có phân trang.",
 )
 def get_my_reports(
+    limit: int = Query(200, ge=1, le=500),
+    offset: int = Query(0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    reports = db.query(Report).filter(Report.user_id == current_user.id).order_by(Report.observed_at.desc()).all()
-    results = []
-    for r in reports:
-        lat, lon = point_to_coords(r.location)
-        img_url = private_image_url(r.images[0].object_key) if r.images else None
-        results.append(
-            ReportItemResponse(
-                id=r.id,
-                user_id=r.user_id,
-                category_user=r.category_user,
-                status=r.status,
-                severity=r.severity,
-                latitude=lat,
-                longitude=lon,
-                observed_at=r.observed_at,
-                description=r.description,
-                image_url=img_url,
-                votes=_get_votes_summary(r),
-            )
-        )
-    return results
+    reports = (
+        db.query(Report)
+        .options(*LIST_LOADS)
+        .filter(Report.user_id == current_user.id)
+        .order_by(Report.observed_at.desc(), Report.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return [report_item(r, current_user) for r in reports]
 
 
 @router.get(
     "/{report_id}",
     response_model=ReportDetailResponse,
     summary="Chi tiết một báo cáo nguy cơ",
-    description="Lấy chi tiết báo cáo, bao gồm ảnh, nhãn người dùng, số lượng vote và lịch sử kiểm duyệt.",
+    description=(
+        "Chi tiết báo cáo, nhãn, bình chọn và lịch sử kiểm duyệt. Báo cáo REJECTED chỉ người gửi và "
+        "REVIEWER/ADMIN xem được. Danh tính người gửi và người duyệt chỉ hiện cho REVIEWER/ADMIN."
+    ),
 )
 def get_report_detail(
     report_id: int,
+    viewer: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
     r = db.query(Report).filter(Report.id == report_id).first()
-    if not r:
+    mine = viewer is not None and r is not None and viewer.id == r.user_id
+    if not r or (r.status == ReportStatus.REJECTED and not (mine or is_reviewer(viewer))):
         raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo yêu cầu.")
-    lat, lon = point_to_coords(r.location)
-    img_url = private_image_url(r.images[0].object_key) if r.images else None
+    staff = is_reviewer(viewer)
     review_logs = [
         {
             "id": log.id,
-            "actor_id": log.actor_id,
+            "actor_id": log.actor_id if staff else None,
             "from_status": log.from_status.value,
             "to_status": log.to_status.value,
             "reason": log.reason,
@@ -220,18 +217,10 @@ def get_report_detail(
         }
         for log in r.review_logs
     ]
-    return ReportDetailResponse(
-        id=r.id,
-        user_id=r.user_id,
-        category_user=r.category_user,
-        status=r.status,
-        severity=r.severity,
-        latitude=lat,
-        longitude=lon,
-        observed_at=r.observed_at,
-        description=r.description,
-        image_url=img_url,
-        votes=_get_votes_summary(r),
+    return report_item(
+        r,
+        viewer,
+        model=ReportDetailResponse,
         images=[{"object_key": img.object_key, "url": private_image_url(img.object_key)} for img in r.images],
         ai_predictions=[
             {
@@ -252,7 +241,7 @@ def get_report_detail(
         model_version=r.predictions[-1].model_version if r.predictions else None,
         audit_logs=[
             {
-                "reviewer_id": str(log.actor_id),
+                "reviewer_id": str(log.actor_id) if staff else None,
                 "old_status": log.from_status.value,
                 "new_status": log.to_status.value,
                 "reason": log.reason,
