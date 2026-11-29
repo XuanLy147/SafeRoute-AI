@@ -404,9 +404,10 @@ public class ReportWizardFragment extends LocationAwareFragment {
             });
         } else if(draft.image()==null) {
             previewUri=null;
-            binding.imgPreview.setImageResource(R.drawable.ic_camera);
+            binding.imgPreview.setImageDrawable(null);
             copyPreview();
         }
+        binding.photoEmpty.setVisibility(draft.image()==null?View.VISIBLE:View.GONE);
         binding.aiBoxes.setDetections(draft.detections());
         binding.confirmReport.setChecked(draft.confirmed());
         if(step==6)updateReviewSummary();

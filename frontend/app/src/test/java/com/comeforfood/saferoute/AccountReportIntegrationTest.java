@@ -88,9 +88,10 @@ public class AccountReportIntegrationTest {
         tab(R.id.nav_report);
         activity.openFeatureFragment(new com.comeforfood.saferoute.feature.reports.MyReportsFragment()); settle();
         assertEquals(View.VISIBLE, activity.findViewById(R.id.reportsUnavailable).getVisibility());
-        assertEquals(View.GONE, activity.findViewById(R.id.reportPending).getVisibility());
-        assertEquals(View.GONE, activity.findViewById(R.id.reportVerified).getVisibility());
-        activity.findViewById(R.id.btnOpenProfile).performClick(); settle();
+        // Only server data is ever listed: no sample cards while disconnected.
+        assertEquals(0, ((android.view.ViewGroup)activity.findViewById(R.id.reportRows)).getChildCount());
+        assertEquals(View.GONE, activity.findViewById(R.id.emptyState).getVisibility());
+        tab(R.id.nav_profile);
         assertEquals(R.id.nav_profile, ((BottomNavigationView)activity.findViewById(R.id.navigation)).getSelectedItemId());
     }
     @Test public void tv2RootSurvivesRecreationAndNestedBackReturnsToIt() {

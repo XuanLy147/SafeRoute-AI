@@ -1,5 +1,6 @@
 package com.comeforfood.saferoute.feature.reports;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -7,67 +8,100 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import com.comeforfood.saferoute.feature.shared.AppNavigation;
+import com.comeforfood.saferoute.MainActivity;
 import com.comeforfood.saferoute.R;
+import com.comeforfood.saferoute.SafeRouteApp;
+import com.comeforfood.saferoute.core.model.HazardLabel;
+import com.comeforfood.saferoute.core.model.ReportDto;
+import com.comeforfood.saferoute.core.network.ApiCalls;
 import com.comeforfood.saferoute.databinding.FragmentMyReportsBinding;
+import com.comeforfood.saferoute.databinding.ItemMyReportBinding;
+import com.comeforfood.saferoute.feature.map.Hazard;
+import com.comeforfood.saferoute.feature.map.HazardStyle;
+import com.comeforfood.saferoute.feature.shared.AppNavigation;
+import com.comeforfood.saferoute.feature.shared.DisplayText;
+import java.util.ArrayList;
+import java.util.List;
 
+/** The signed-in user's own reports. Shows only server data; never sample cards. */
 public class MyReportsFragment extends Fragment {
-
     private FragmentMyReportsBinding binding;
+    private List<ReportDto.ReportResponse> reports = new ArrayList<>();
 
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
+    @Nullable @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle saved) {
         binding = FragmentMyReportsBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
         binding.btnBack.setOnClickListener(v -> AppNavigation.back(this));
-        binding.btnReportDetail.setOnClickListener(v -> showDetail());
-        binding.btnDetailBack.setOnClickListener(v -> showList());
-        binding.btnOpenProfile.setOnClickListener(v ->
-                AppNavigation.navigate(this, R.id.action_myReports_to_profile));
-        binding.reportPending.setVisibility(View.GONE);
-        binding.reportVerified.setVisibility(View.GONE);
-        binding.reportRejected.setVisibility(View.GONE);
-        binding.chipGroupFilter.setVisibility(View.GONE);
-        showList();
-        android.widget.LinearLayout rows=new android.widget.LinearLayout(requireContext());rows.setOrientation(android.widget.LinearLayout.VERTICAL);binding.listContent.addView(rows);
-        com.google.android.material.button.MaterialButton retry=new com.google.android.material.button.MaterialButton(requireContext());retry.setText("Tải lại");binding.listContent.addView(retry);
-        Runnable load=()->{
-            retry.setEnabled(false);rows.removeAllViews();binding.reportsUnavailable.setText("Đang tải…");
-            com.comeforfood.saferoute.core.network.ApiCalls.enqueue(getViewLifecycleOwner(),((com.comeforfood.saferoute.SafeRouteApp)requireActivity().getApplication()).api().service.mine(),reports->{
-                retry.setEnabled(true);binding.reportsUnavailable.setText(reports.isEmpty()?"Chưa có báo cáo":"Báo cáo: "+reports.size());
-                for(com.comeforfood.saferoute.core.model.ReportDto.ReportResponse r:reports){
-                    com.google.android.material.button.MaterialButton row=new com.google.android.material.button.MaterialButton(requireContext());row.setAllCaps(false);
-                    row.setText("#"+r.getId()+" · "+com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser())+" · "+r.getStatusDisplay()+"\n"+r.getCreatedAt());rows.addView(row);
-                    row.setOnClickListener(v->((com.comeforfood.saferoute.MainActivity)requireActivity()).openFeatureFragment(ReportDetailFragment.at(r.getId())));
-                }
-            },error->{retry.setEnabled(true);binding.reportsUnavailable.setText(error);});
-        };
-        retry.setOnClickListener(v->load.run());load.run();
+        binding.myReportsRetry.setOnClickListener(v -> load());
+        binding.btnStartFirstReport.setOnClickListener(v ->
+                ((com.google.android.material.bottomnavigation.BottomNavigationView)
+                        requireActivity().findViewById(R.id.navigation)).setSelectedItemId(R.id.nav_report));
+        binding.chipGroupFilter.setOnCheckedStateChangeListener((group, ids) -> renderList());
+        load();
     }
 
-    private void showList() {
+    private void load() {
+        binding.myReportsRetry.setVisibility(View.GONE);
+        binding.emptyState.setVisibility(View.GONE);
+        binding.reportRows.removeAllViews();
+        binding.reportsUnavailable.setText(R.string.my_reports_loading);
+        ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(), result -> {
+            reports = result;
+            int verified = 0;
+            for (ReportDto.ReportResponse r : result) if (ReportDto.STATUS_VERIFIED.equals(r.getStatus())) verified++;
+            binding.reportsUnavailable.setText(getString(R.string.my_reports_summary, result.size(), verified));
+            binding.reportsUnavailable.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
+            binding.chipGroupFilter.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
+            binding.emptyState.setVisibility(result.isEmpty() ? View.VISIBLE : View.GONE);
+            renderList();
+        }, error -> {
+            binding.reportsUnavailable.setText(error);
+            binding.myReportsRetry.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private String selectedStatus() {
+        int id = binding.chipGroupFilter.getCheckedChipId();
+        if (id == R.id.chipFilterPending) return ReportDto.STATUS_PENDING;
+        if (id == R.id.chipFilterVerified) return ReportDto.STATUS_VERIFIED;
+        if (id == R.id.chipFilterRejected) return ReportDto.STATUS_REJECTED;
+        return null;
+    }
+
+    private void renderList() {
         if (binding == null) return;
-        binding.listContent.setVisibility(View.VISIBLE);
-        binding.detailContent.setVisibility(View.GONE);
-        binding.tvTitle.setText("Báo cáo của tôi");
+        binding.reportRows.removeAllViews();
+        String status = selectedStatus();
+        for (ReportDto.ReportResponse r : reports) {
+            if (status != null && !status.equals(r.getStatus())) continue;
+            ItemMyReportBinding row = ItemMyReportBinding.inflate(getLayoutInflater(), binding.reportRows, false);
+            row.rowTitle.setText(HazardLabel.display(r.getCategoryUser()));
+            StatusStyle.apply(row.rowStatus, r.getStatus());
+            row.rowDot.setBackgroundTintList(ColorStateList.valueOf(
+                    HazardStyle.severityColor(requireContext(), Hazard.Severity.parse(r.getSeverity()))));
+            row.rowMeta.setText(getString(R.string.my_reports_meta, DisplayText.time(r.getCreatedAt()), r.getId()));
+            String description = r.getDescription().trim();
+            row.rowDescription.setVisibility(description.isEmpty() ? View.GONE : View.VISIBLE);
+            row.rowDescription.setText(description);
+            row.getRoot().setOnClickListener(v ->
+                    ((MainActivity) requireActivity()).openFeatureFragment(ReportDetailFragment.at(r.getId())));
+            binding.reportRows.addView(row.getRoot());
+        }
+        if (!reports.isEmpty() && binding.reportRows.getChildCount() == 0) {
+            android.widget.TextView none = new android.widget.TextView(requireContext());
+            none.setText(R.string.my_reports_filter_empty);
+            none.setTextAppearance(R.style.TextAppearance_SafeRoute_BodyMedium);
+            none.setTextColor(requireContext().getColor(R.color.muted));
+            none.setPadding(0, dp(24), 0, 0);
+            binding.reportRows.addView(none);
+        }
     }
 
-    private void showDetail() {
-        if (binding == null) return;
-        binding.listContent.setVisibility(View.GONE);
-        binding.detailContent.setVisibility(View.VISIBLE);
-        binding.tvTitle.setText("Theo dõi báo cáo");
-    }
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
 
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
-    }
+    @Override public void onDestroyView() { super.onDestroyView(); binding = null; }
 }

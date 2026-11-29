@@ -48,7 +48,9 @@ import static org.robolectric.Shadows.shadowOf;
 public class ScreenshotGalleryTest {
     private static final String REPORT = "{\"id\":%d,\"user_id\":1,\"category_user\":\"%s\",\"status\":\"%s\","
         + "\"severity\":\"%s\",\"latitude\":%s,\"longitude\":%s,\"observed_at\":\"2026-11-28T08:%02d:00Z\","
-        + "\"description\":\"%s\",\"image_url\":null,\"votes\":{\"support\":%d,\"oppose\":1,\"unsure\":0,\"total\":%d}}";
+        + "\"created_at\":\"2026-11-28T08:%02d:00Z\",\"description\":\"%s\",\"image_url\":null,"
+        + "\"support_votes\":%d,\"oppose_votes\":1,\"unsure_votes\":0,"
+        + "\"votes\":{\"support\":%d,\"oppose\":1,\"unsure\":0,\"total\":%d}}";
     private ActivityController<MainActivity> controller;
     private MainActivity activity;
     private MockWebServer server;
@@ -56,8 +58,8 @@ public class ScreenshotGalleryTest {
 
     private static String report(int id, String code, String status, String severity, int support) {
         return String.format(java.util.Locale.US, REPORT, id, code, status, severity,
-            String.valueOf(10.7626 + id * 0.002), String.valueOf(106.6602 + id * 0.0015), id * 7 % 60,
-            "Ổ gà sâu sát lề phải, dễ trượt bánh khi trời mưa", support, support + 1);
+            String.valueOf(10.7626 + id * 0.002), String.valueOf(106.6602 + id * 0.0015), id * 7 % 60, id * 7 % 60,
+            "Ổ gà sâu sát lề phải, dễ trượt bánh khi trời mưa", support, support, support + 1);
     }
 
     private static String list() {
@@ -129,6 +131,17 @@ public class ScreenshotGalleryTest {
         root.draw(new Canvas(bitmap));
         try (FileOutputStream stream = new FileOutputStream(new File(out, name + ".png"))) {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+        }
+    }
+
+    @Test public void reportWizardSteps() throws Exception {
+        signIn();
+        com.comeforfood.saferoute.feature.report.ReportDraft draft =
+            new androidx.lifecycle.ViewModelProvider(activity).get(com.comeforfood.saferoute.feature.report.ReportDraft.class);
+        draft.point(new com.comeforfood.saferoute.feature.shared.Point(10.7626, 106.6602));
+        for (int step = 0; step <= 5; step++) {
+            draft.step(step);
+            open(new ReportWizardFragment(), "11-wizard-step" + step);
         }
     }
 

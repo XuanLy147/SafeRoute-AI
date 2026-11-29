@@ -73,7 +73,7 @@ public class AccountReportDeviceTest {
             click(R.id.tvGoToRegister); capture("merged-register-light");
             click(R.id.btnAuthBack); click(R.id.btnAuthBack);
             click(R.id.btnMyReports); capture("merged-history-light");
-            onActivity(a -> assertEquals(View.GONE,a.findViewById(R.id.reportPending).getVisibility()));
+            onActivity(a -> assertEquals(0,((android.view.ViewGroup)a.findViewById(R.id.reportRows)).getChildCount()));
             click(R.id.btnBack); click(R.id.btnFeedback); capture("merged-community-light");
             click(R.id.btnBack);
             onActivity(a -> a.openFeatureFragment(new com.comeforfood.saferoute.feature.review.ReviewerFragment()));

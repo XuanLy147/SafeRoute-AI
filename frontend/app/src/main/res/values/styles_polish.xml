@@ -114,6 +114,18 @@
         <item name="elevation">2dp</item>
         <item name="android:stateListAnimator">@null</item>
     </style>
+    <style name="Widget.SafeRoute.FilterChip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.LabelMedium</item>
+        <item name="chipBackgroundColor">@color/chip_filter_background</item>
+        <item name="chipStrokeColor">@color/soft_line</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipCornerRadius">999dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="android:textColor">@color/chip_filter_text</item>
+    </style>
     <style name="ShapeAppearance.SafeRoute.Sheet" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSizeTopLeft">24dp</item>

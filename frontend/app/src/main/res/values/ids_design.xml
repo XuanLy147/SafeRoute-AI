@@ -1,0 +1,5 @@
+<resources>
+    <item type="id" name="voteSupport"/>
+    <item type="id" name="voteOppose"/>
+    <item type="id" name="voteUnsure"/>
+</resources>
