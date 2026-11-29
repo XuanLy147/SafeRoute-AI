@@ -32,13 +32,14 @@ public class RouteResultFragment extends Fragment {
     }
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
         model = new ViewModelProvider(requireActivity()).get(MapRoutingViewModel.class);
-        binding.toolbar.setNavigationOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        binding.resultsBack.setOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
         binding.edit.setOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
         binding.retry.setOnClickListener(v -> {
             try { model.compare(); }
             catch (IllegalArgumentException error) { requireActivity().getOnBackPressedDispatcher().onBackPressed(); }
         });
-        binding.endpoints.setText(getString(R.string.route_endpoints, model.originText(), model.destinationText()));
+        binding.endpoints.setText(model.originText());
+        binding.endpointsTo.setText(model.destinationText());
         model.routes().observe(getViewLifecycleOwner(), this::render);
     }
     private void render(MapRoutingViewModel.State<RouteComparison> state) {
@@ -47,7 +48,8 @@ public class RouteResultFragment extends Fragment {
         selected = null;
         binding.retry.setText(R.string.retry);
         binding.routeList.removeAllViews();
-        binding.loading.setVisibility(state.loading ? View.VISIBLE : View.GONE);
+        if (state.loading) com.comeforfood.saferoute.feature.shared.Skeleton.show(binding.loading, R.layout.skeleton_route, 2);
+        else com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.loading);
         binding.retry.setVisibility(state.loading ? View.GONE : View.VISIBLE);
         binding.mapContainer.setVisibility(View.GONE); binding.mapStatus.setVisibility(View.GONE);
         binding.scoreDescription.setVisibility(View.GONE);
@@ -63,7 +65,7 @@ public class RouteResultFragment extends Fragment {
         if (comparison.routes.isEmpty()) { binding.status.setText(R.string.route_empty); return; }
         binding.status.setText(comparison.routes.size() == 1 ? getString(R.string.single_route)
                 : getString(R.string.multiple_routes, comparison.routes.size()));
-        binding.retry.setText(R.string.refresh);
+        binding.retry.setVisibility(View.GONE); // Reports changing marks results stale and brings it back.
         binding.scoreDescription.setVisibility(View.VISIBLE);
         binding.scoreDescription.setText(comparison.scoreDescription.isEmpty() ? getString(R.string.risk_scale_missing) : comparison.scoreDescription);
         selected = comparison.initialSelection();
@@ -103,7 +105,8 @@ public class RouteResultFragment extends Fragment {
             item.recommended.setText("DURATION_ETA_ONLY".equals(comparison.recommendationBasis) ? R.string.route_recommended_time
                 : "SAFETY_LOWEST_RISK".equals(comparison.recommendationBasis) ? R.string.route_recommended_risk
                 : "SINGLE_ROUTE".equals(comparison.recommendationBasis) ? R.string.route_only_option : R.string.recommended);
-            item.metrics.setText(getString(R.string.route_metrics, (int) Math.ceil(route.durationSeconds / 60.0), route.distanceMeters / 1000.0));
+            item.duration.setText(getString(R.string.route_duration, (int) Math.ceil(route.durationSeconds / 60.0)));
+            item.metrics.setText(getString(R.string.route_distance, route.distanceMeters / 1000.0));
             item.risk.setText(route.riskScore == null ? getString(R.string.route_score_pending) : getString(R.string.risk_value, route.riskScore));
             item.hazards.setText(route.riskScore == null ? getString(R.string.risk_missing) : route.verifiedCount + route.pendingCount == 0 ? getString(R.string.no_hazards)
                     : getString(R.string.hazard_counts, route.verifiedCount, route.pendingCount));
@@ -113,10 +116,12 @@ public class RouteResultFragment extends Fragment {
             item.reason.setText(route.reason.isEmpty() ? getString(R.string.no_reason) : route.reason);
             boolean active = route.id.equals(selected.id);
             item.getRoot().setStrokeColor(ContextCompat.getColor(requireContext(), active ? R.color.primary : R.color.outline));
+            item.getRoot().setSelected(active);
             item.getRoot().setStrokeWidth(Math.round((active ? 2 : 1) * getResources().getDisplayMetrics().density));
             item.select.setText(active ? R.string.selected : R.string.view_route);
             item.select.setEnabled(!active);
             item.select.setOnClickListener(v -> select(route.id));
+            item.getRoot().setOnClickListener(v -> { if (!route.id.equals(selected.id)) select(route.id); });
             binding.routeList.addView(item.getRoot());
         }
     }

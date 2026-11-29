@@ -76,15 +76,19 @@ public class ReportDetailFragment extends Fragment {
     private void load() {
         binding.detailContent.setVisibility(View.GONE);
         binding.detailRetry.setVisibility(View.GONE);
-        binding.detailMessage.setVisibility(View.VISIBLE);
+        binding.detailMessage.setVisibility(View.GONE);
         binding.detailMessage.setText(R.string.detail_loading);
+        com.comeforfood.saferoute.feature.shared.Skeleton.show(binding.detailSkeleton, R.layout.skeleton_detail, 1);
         ApiCalls.enqueue(getViewLifecycleOwner(), client().service.detail(id()), this::render, error -> {
+            com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.detailSkeleton);
+            binding.detailMessage.setVisibility(View.VISIBLE);
             binding.detailMessage.setText(error);
             binding.detailRetry.setVisibility(View.VISIBLE);
         });
     }
 
     private void render(ReportDto.ReportResponse r) {
+        com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.detailSkeleton);
         binding.detailMessage.setVisibility(View.GONE);
         binding.detailContent.setVisibility(View.VISIBLE);
 
@@ -202,6 +206,7 @@ public class ReportDetailFragment extends Fragment {
         setActions(false);
         ApiCalls.enqueueDetailed(getViewLifecycleOwner(), client().service.vote(id(), new ReportDto.VoteRequest(type, null)), r -> {
             pending = false;
+            com.comeforfood.saferoute.feature.shared.Haptics.confirm(binding.voteArea);
             load();
         }, (code, error) -> {
             pending = false;
@@ -225,6 +230,7 @@ public class ReportDetailFragment extends Fragment {
         setActions(false);
         ApiCalls.enqueueDetailed(getViewLifecycleOwner(), client().service.review(id(), new ReportDto.ReviewDecisionRequest(status, value, null)), r -> {
             pending = false;
+            com.comeforfood.saferoute.feature.shared.Haptics.confirm(binding.reviewArea);
             reasonText = "";
             binding.reviewReason.setText("");
             getParentFragmentManager().setFragmentResult(MainActivity.REPORTS_CHANGED, new Bundle());

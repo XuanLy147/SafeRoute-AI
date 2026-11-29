@@ -10,6 +10,7 @@ màu sắc làm nên giao diện; icon chỉ dùng khi giúp nhận diện nhanh
 | Theme Material 3, splash | `res/values/themes.xml` |
 | Style component | `res/values/styles_polish.xml` |
 | Logo, launcher icon | `scripts/design/generate_logo.py` |
+| Chuyển màn, rung, skeleton | `feature/shared/Motion.java`, `Haptics.java`, `Skeleton.java`, `res/animator/` |
 
 Quy ước: bo góc 10/14/22dp, nút cao 52dp, không đổ bóng cho control, màu nhấn hổ phách
 chỉ dành cho cảnh báo/nguy cơ.
@@ -24,3 +25,19 @@ Trên Windows có đường dẫn chứa dấu cách: dùng JDK 17 của Android
 `-ProbolectricRuntimeDir=<đường dẫn 8.3 chứa android-all-instrumented jar>`.
 
 Ảnh trước/sau từng giai đoạn: `docs/design/phase-*/`.
+
+## Chuyển động và phản hồi
+
+- Mở màn con: hiện dần và trồi lên 16dp (khoảng 280ms); bấm quay lại thì chạy ngược. Đổi tab: chỉ
+  hiện dần. Khi người dùng tắt hiệu ứng trong cài đặt máy thì không chạy hiệu ứng nào.
+- Rung chỉ khi một thao tác hoàn tất hoặc bị từ chối: gửi báo cáo, bình chọn, duyệt. Chạm thường
+  không rung.
+- Trong lúc tải, khung giữ chỗ có cùng hình dạng với nội dung thật và nhấp nháy chậm (không dùng
+  hiệu ứng quét), nên bố cục không bị nhảy khi dữ liệu về.
+
+## Khả năng tiếp cận (kiểm bằng test, chạy mỗi lần build)
+
+- `AccessibilityAuditTest`: duyệt các màn chính, báo lỗi khi vùng chạm nhỏ hơn 48dp, khi nút
+  không có nhãn đọc được, hoặc khi ảnh không có nhãn mà cũng không được đánh dấu là trang trí.
+- `ColorContrastTest`: chữ đạt tương phản 4.5:1, chấm trạng thái và marker đạt 3:1, ở cả chế độ
+  sáng lẫn tối. Màu hổ phách đã chỉnh từ `#E8920C` sang `#C97A00` để đạt mức 3:1.

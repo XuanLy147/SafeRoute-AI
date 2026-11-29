@@ -445,7 +445,7 @@ public class ReportWizardFragment extends LocationAwareFragment {
     private com.comeforfood.saferoute.core.network.ApiService api(){return ((com.comeforfood.saferoute.SafeRouteApp)requireActivity().getApplication()).api().service;}
     private void notice(String message){if(binding!=null)Snackbar.make(binding.getRoot(),message,Snackbar.LENGTH_LONG).show();}
     private void enable(View v,boolean enabled){v.setEnabled(enabled);if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)enable(((ViewGroup)v).getChildAt(i),enabled);}
-    private void failed(String message){busy=false;if(binding!=null){enable(binding.getRoot(),true);go(7);notice(message);}}
+    private void failed(String message){busy=false;if(binding!=null){com.comeforfood.saferoute.feature.shared.Haptics.reject(binding.getRoot());enable(binding.getRoot(),true);go(7);notice(message);}}
     private void createReport(){
         String[] codes={"Nứt đường","D40","Ngập nước","Vật cản"};String[] levels={"LOW","MEDIUM","HIGH"};
         com.comeforfood.saferoute.core.model.ReportDto.CreateRequest request=new com.comeforfood.saferoute.core.model.ReportDto.CreateRequest(draft.uploadedId(),draft.point().latitude,draft.point().longitude,codes[draft.category()],levels[draft.severity()],draft.description(),draft.detections());
@@ -453,7 +453,7 @@ public class ReportWizardFragment extends LocationAwareFragment {
         draft.uncertain(true); // Persist before sending: rotation/process death must not blindly repeat a write.
         com.comeforfood.saferoute.core.network.ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api().create(request),response->{
             if(response.getId()==null){failed("Chưa xác nhận mã báo cáo. Kiểm tra Báo cáo của tôi.");return;}
-            busy=false;draft.clear();getParentFragmentManager().setFragmentResult(MainActivity.REPORTS_CHANGED,new Bundle());
+            busy=false;com.comeforfood.saferoute.feature.shared.Haptics.confirm(binding.getRoot());draft.clear();getParentFragmentManager().setFragmentResult(MainActivity.REPORTS_CHANGED,new Bundle());
             ((MainActivity)requireActivity()).openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(response.getId()));
         },(code,error)->{if(code>=400&&code<500)draft.uncertain(false);failed(error);});
     }

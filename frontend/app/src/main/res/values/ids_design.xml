@@ -2,4 +2,5 @@
     <item type="id" name="voteSupport"/>
     <item type="id" name="voteOppose"/>
     <item type="id" name="voteUnsure"/>
+    <item type="id" name="skeleton_pulse"/>
 </resources>

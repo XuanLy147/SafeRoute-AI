@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.os.Looper;
 import android.view.View;
 import androidx.fragment.app.Fragment;
-import com.comeforfood.saferoute.core.network.ApiClient;
 import com.comeforfood.saferoute.core.session.SessionManager;
 import com.comeforfood.saferoute.feature.auth.LoginFragment;
 import com.comeforfood.saferoute.feature.auth.RegisterFragment;
@@ -17,10 +16,7 @@ import com.comeforfood.saferoute.feature.reports.ReportDetailFragment;
 import com.comeforfood.saferoute.feature.routing.RouteSearchFragment;
 import java.io.File;
 import java.io.FileOutputStream;
-import okhttp3.mockwebserver.Dispatcher;
-import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
-import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.After;
 import org.junit.Assume;
 import org.junit.Before;
@@ -46,51 +42,17 @@ import static org.robolectric.Shadows.shadowOf;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class ScreenshotGalleryTest {
-    private static final String REPORT = "{\"id\":%d,\"user_id\":1,\"category_user\":\"%s\",\"status\":\"%s\","
-        + "\"severity\":\"%s\",\"latitude\":%s,\"longitude\":%s,\"observed_at\":\"2026-11-28T08:%02d:00Z\","
-        + "\"created_at\":\"2026-11-28T08:%02d:00Z\",\"description\":\"%s\",\"image_url\":null,"
-        + "\"support_votes\":%d,\"oppose_votes\":1,\"unsure_votes\":0,"
-        + "\"votes\":{\"support\":%d,\"oppose\":1,\"unsure\":0,\"total\":%d}}";
     private ActivityController<MainActivity> controller;
     private MainActivity activity;
     private MockWebServer server;
     private File out;
 
-    private static String report(int id, String code, String status, String severity, int support) {
-        return String.format(java.util.Locale.US, REPORT, id, code, status, severity,
-            String.valueOf(10.7626 + id * 0.002), String.valueOf(106.6602 + id * 0.0015), id * 7 % 60, id * 7 % 60,
-            "Ổ gà sâu sát lề phải, dễ trượt bánh khi trời mưa", support, support, support + 1);
-    }
-
-    private static String list() {
-        return "[" + report(12, "D40", "VERIFIED", "HIGH", 14) + "," + report(11, "D20", "PENDING_VERIFICATION", "MEDIUM", 3)
-            + "," + report(9, "D10", "VERIFIED", "LOW", 6) + "," + report(7, "D00", "PENDING_VERIFICATION", "MEDIUM", 1) + "]";
-    }
-
     @Before public void launch() throws Exception {
         Assume.assumeTrue("Run with -Pscreenshots", Boolean.getBoolean("saferoute.screenshots"));
         out = new File(System.getProperty("saferoute.screenshots.dir", "build/screenshots"));
         out.mkdirs();
-        server = new MockWebServer();
-        server.setDispatcher(new Dispatcher() {
-            @Override public MockResponse dispatch(RecordedRequest request) {
-                String path = request.getPath() == null ? "" : request.getPath();
-                String body;
-                if (path.startsWith("/api/v1/auth/me")) body = "{\"id\":1,\"email\":\"an.nguyen@example.com\",\"role\":\"USER\",\"full_name\":\"Nguyễn Minh An\"}";
-                else if (path.matches("/api/v1/reports/\\d+/votes/mine.*")) body = "{\"vote\":null}";
-                else if (path.matches("/api/v1/reports/\\d+.*")) body = report(12, "D40", "VERIFIED", "HIGH", 14)
-                    .replace("}}", "},\"ai_detections\":[{\"class_code\":\"D40\",\"confidence\":0.87,\"bbox\":[0.2,0.4,0.6,0.8]}],"
-                        + "\"model_version\":\"SafeRoute-YOLOv12s-v1.1\",\"review_logs\":[],\"audit_logs\":[],\"images\":[],\"ai_predictions\":[]}");
-                else if (path.startsWith("/api/v1/reports")) body = list();
-                else return new MockResponse().setResponseCode(503).setBody("{}");
-                return new MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body);
-            }
-        });
-        server.start();
         SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
-        java.lang.reflect.Field field = SafeRouteApp.class.getDeclaredField("api");
-        field.setAccessible(true);
-        field.set(app, new ApiClient(app, server.url("/").toString()));
+        server = SampleBackend.install(app);
         new SessionManager(app).clearSession();
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         activity = controller.get();
@@ -187,6 +149,23 @@ public class ScreenshotGalleryTest {
         open(ReportDetailFragment.at("12"), "07-report-detail");
         activity.openRoutes(null);
         shot("08-route-search");
+        SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
+        com.comeforfood.saferoute.feature.shared.MapRoutingViewModel model =
+            new androidx.lifecycle.ViewModelProvider(activity).get(com.comeforfood.saferoute.feature.shared.MapRoutingViewModel.class);
+        model.selectEndpoint(true, "Trường Đại học Sài Gòn", new com.comeforfood.saferoute.feature.shared.Point(10.7626, 106.6602));
+        model.selectEndpoint(false, "Chợ Bến Thành", new com.comeforfood.saferoute.feature.shared.Point(10.7725, 106.6980));
+        app.setDataSource(RouteFixtures.source(null));
+        model.compare();
+        activity.openResults();
+        shot("08b-route-loading");
+        activity.getOnBackPressedDispatcher().onBackPressed();
+        settle();
+        app.setDataSource(RouteFixtures.source(RouteFixtures.twoRoutes()));
+        model.selectEndpoint(true, "Trường Đại học Sài Gòn", new com.comeforfood.saferoute.feature.shared.Point(10.7626, 106.6602));
+        model.selectEndpoint(false, "Chợ Bến Thành", new com.comeforfood.saferoute.feature.shared.Point(10.7725, 106.6980));
+        model.compare();
+        activity.openResults();
+        shot("08c-route-results");
         open(new ProfileFragment(), "09-profile");
     }
 }

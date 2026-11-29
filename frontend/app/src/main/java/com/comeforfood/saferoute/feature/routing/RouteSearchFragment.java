@@ -94,6 +94,7 @@ public class RouteSearchFragment extends LocationAwareFragment {
             cancelSearch(); model.swapEndpoints(); syncFields();
         });
 
+        binding.routeBack.setOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
         binding.compare.setOnClickListener(v -> submit());
         binding.destination.setOnEditorActionListener((text, action, event) -> {
             if (action == EditorInfo.IME_ACTION_DONE) { submit(); return true; } return false;
@@ -101,6 +102,7 @@ public class RouteSearchFragment extends LocationAwareFragment {
 
         boolean configured = MapsSupport.configured(requireContext());
         binding.mapContainer.setVisibility(configured ? View.VISIBLE : View.GONE);
+        binding.mapHint.setVisibility(configured ? View.VISIBLE : View.GONE);
         if (configured) {
             MapsSupport.attach(this, R.id.map, ready -> {
                 map = ready;

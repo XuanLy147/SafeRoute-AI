@@ -130,7 +130,7 @@ STEPS = {"onboarding_nearby": step_nearby, "onboarding_photo": step_photo,
          "onboarding_community": step_community, "onboarding_access": step_access}
 
 PREVIEW = {"@color/primary_container": "#E7EEFF", "@color/surface": "#FFFFFF", "@color/outline": "#D3DAE4",
-           "@color/primary": "#2459E0", "@color/severity_high": "#D64536", "@color/severity_medium": "#E8920C",
+           "@color/primary": "#2459E0", "@color/severity_high": "#D64536", "@color/severity_medium": "#C97A00",
            "@color/severity_low": "#2F9E6E", "@color/input_surface": "#F3F5F9", "@color/verified": "#0B7A55",
            "@color/error": "#C23A2E"}
 

@@ -4,7 +4,7 @@
     <color name="on_primary">#FFFFFF</color>
     <color name="primary_container">#E7EEFF</color>
     <color name="on_primary_container">#123A9C</color>
-    <color name="accent">#E8920C</color>
+    <color name="accent">#C97A00</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="accent_container">#FFF2D9</color>
     <color name="on_accent_container">#7A4A00</color>
@@ -29,7 +29,7 @@
     <color name="pending_container">#FFF3DC</color>
     <color name="rejected_container">#FCE9E7</color>
     <color name="severity_low">#2F9E6E</color>
-    <color name="severity_medium">#E8920C</color>
+    <color name="severity_medium">#C97A00</color>
     <color name="severity_high">#D64536</color>
     <color name="scrim">#660E1726</color>
 </resources>

@@ -124,7 +124,7 @@ public class MainActivity extends AppCompatActivity {
             fragment=currentSession.isLoggedIn()?new SessionGateFragment():new LoginFragment();tab=R.id.nav_profile;
         }
         getSupportFragmentManager().popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, fragment, TAB_TAG + tab).commit();
+        com.comeforfood.saferoute.feature.shared.Motion.fade(getSupportFragmentManager().beginTransaction()).replace(R.id.content, fragment, TAB_TAG + tab).commit();
     }
     private boolean isAdmin() { return new SessionManager(this).isReviewerOrAdmin() && "ADMIN".equalsIgnoreCase(new SessionManager(this).getRole()); }
     public void openSessionHome() {
@@ -156,11 +156,11 @@ public class MainActivity extends AppCompatActivity {
     }
     public void openRoutes(Point destination) {
         if (destination != null) new ViewModelProvider(this).get(MapRoutingViewModel.class).selectEndpoint(false, destination.format(), destination);
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, new RouteSearchFragment(), TAB_TAG + R.id.nav_map)
+        com.comeforfood.saferoute.feature.shared.Motion.push(getSupportFragmentManager().beginTransaction()).replace(R.id.content, new RouteSearchFragment(), TAB_TAG + R.id.nav_map)
                 .addToBackStack("route-search").commit();
     }
     public void openResults() {
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, new RouteResultFragment(), TAB_TAG + R.id.nav_map)
+        com.comeforfood.saferoute.feature.shared.Motion.push(getSupportFragmentManager().beginTransaction()).replace(R.id.content, new RouteResultFragment(), TAB_TAG + R.id.nav_map)
                 .addToBackStack("route-results").commit();
     }
     public void openFeatureFragment(Fragment fragment) {
@@ -172,7 +172,7 @@ public class MainActivity extends AppCompatActivity {
             fragment.setArguments(args);openRoot(fragment, R.id.nav_my_reports);return;
         }
         int tab = binding.navigation.getSelectedItemId();
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, fragment, TAB_TAG + tab)
+        com.comeforfood.saferoute.feature.shared.Motion.push(getSupportFragmentManager().beginTransaction()).replace(R.id.content, fragment, TAB_TAG + tab)
                 .addToBackStack("detail").commit();
     }
     public void navigateBack() {

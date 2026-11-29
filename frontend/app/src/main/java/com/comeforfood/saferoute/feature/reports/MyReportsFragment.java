@@ -49,7 +49,9 @@ public class MyReportsFragment extends Fragment {
         binding.emptyState.setVisibility(View.GONE);
         binding.reportRows.removeAllViews();
         binding.reportsUnavailable.setText(R.string.my_reports_loading);
+        com.comeforfood.saferoute.feature.shared.Skeleton.show(binding.reportSkeleton, R.layout.skeleton_row, 4);
         ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(), result -> {
+            com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.reportSkeleton);
             reports = result;
             int verified = 0;
             for (ReportDto.ReportResponse r : result) if (ReportDto.STATUS_VERIFIED.equals(r.getStatus())) verified++;
@@ -59,6 +61,7 @@ public class MyReportsFragment extends Fragment {
             binding.emptyState.setVisibility(result.isEmpty() ? View.VISIBLE : View.GONE);
             renderList();
         }, error -> {
+            com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.reportSkeleton);
             binding.reportsUnavailable.setText(error);
             binding.myReportsRetry.setVisibility(View.VISIBLE);
         });
