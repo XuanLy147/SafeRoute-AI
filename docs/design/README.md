@@ -9,7 +9,7 @@ màu sắc làm nên giao diện; icon chỉ dùng khi giúp nhận diện nhanh
 | Thang chữ (Be Vietnam Pro, OFL) | `res/values/type.xml`, `res/font/` |
 | Theme Material 3, splash | `res/values/themes.xml` |
 | Style component | `res/values/styles_polish.xml` |
-| Logo, launcher icon | `scripts/design/generate_logo.py` |
+| Logo, launcher icon, splash | `scripts/design/generate_logo.py` (ghim bản đồ chứa con đường, chấm cam là nguy cơ; 4 hướng đã cân nhắc: `logo-concepts.png`) |
 | Chuyển màn, rung, skeleton | `feature/shared/Motion.java`, `Haptics.java`, `Skeleton.java`, `res/animator/` |
 
 Quy ước: bo góc 10/14/22dp, nút cao 52dp, không đổ bóng cho control, màu nhấn hổ phách
