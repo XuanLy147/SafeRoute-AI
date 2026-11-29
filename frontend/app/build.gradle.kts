@@ -41,6 +41,12 @@ android {
             providers.gradleProperty("robolectricRuntimeDir").orNull?.let { directory ->
                 it.systemProperty("robolectric.dependency.dir", directory)
             }
+            // Design review gallery (ScreenshotGalleryTest): -Pscreenshots[=outputDir]
+            providers.gradleProperty("screenshots").orNull?.let { dir ->
+                it.systemProperty("saferoute.screenshots", "true")
+                if (dir.isNotBlank() && dir != "true") it.systemProperty("saferoute.screenshots.dir", dir)
+                it.outputs.upToDateWhen { false }
+            }
             it.jvmArgs(
                 "--add-opens=java.base/java.lang=ALL-UNNAMED",
                 "--add-opens=java.base/java.util=ALL-UNNAMED",
@@ -63,6 +69,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7")
     implementation("androidx.lifecycle:lifecycle-livedata:2.8.7")

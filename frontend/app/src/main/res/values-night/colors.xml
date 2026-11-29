@@ -1,15 +1,33 @@
 <resources>
-    <color name="primary">#A9C7FF</color>
-    <color name="on_primary">#003064</color>
-    <color name="surface">#162032</color>
-    <color name="background">#0C1423</color>
-    <color name="ink">#F1F5F9</color>
-    <color name="muted">#CBD5E1</color>
-    <color name="outline">#64748B</color>
-    <color name="info">#18345B</color>
-    <color name="on_info">#BED7FF</color>
-    <color name="warning">#FCD34D</color>
-    <color name="verified">#6EE7B7</color>
-    <color name="error">#FCA5A5</color>
-    <color name="route_alternative">#94A3B8</color>
+    <color name="primary">#9DB8FF</color>
+    <color name="on_primary">#002A78</color>
+    <color name="primary_container">#1E3C86</color>
+    <color name="on_primary_container">#DCE6FF</color>
+    <color name="accent">#FFC25C</color>
+    <color name="on_accent">#3D2600</color>
+    <color name="accent_container">#5A3A00</color>
+    <color name="on_accent_container">#FFE2B3</color>
+
+    <color name="background">#0D1422</color>
+    <color name="surface">#141D2E</color>
+    <color name="surface_dim">#0A101B</color>
+    <color name="ink">#EDF1F7</color>
+    <color name="muted">#AEB8C9</color>
+    <color name="subtle">#7F8A9E</color>
+    <color name="outline">#3A4860</color>
+
+    <color name="info">#1A2C52</color>
+    <color name="on_info">#C3D4FF</color>
+    <color name="warning">#FFC25C</color>
+    <color name="verified">#6FD9AC</color>
+    <color name="error">#FFA69C</color>
+    <color name="route_alternative">#93A0B4</color>
+
+    <color name="verified_container">#123B2C</color>
+    <color name="pending_container">#4A3305</color>
+    <color name="rejected_container">#4D1C17</color>
+    <color name="severity_low">#5CC896</color>
+    <color name="severity_medium">#FFB547</color>
+    <color name="severity_high">#FF8A7C</color>
+    <color name="scrim">#99000000</color>
 </resources>

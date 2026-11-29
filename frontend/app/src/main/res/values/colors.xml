@@ -1,15 +1,35 @@
 <resources>
-    <color name="primary">#2563EB</color>
+    <!-- SafeRoute design tokens (light). Names kept stable; see values-night for dark. -->
+    <color name="primary">#2459E0</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="surface">#FFFFFF</color>
+    <color name="primary_container">#E7EEFF</color>
+    <color name="on_primary_container">#123A9C</color>
+    <color name="accent">#E8920C</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="accent_container">#FFF2D9</color>
+    <color name="on_accent_container">#7A4A00</color>
+
     <color name="background">#FFFFFF</color>
-    <color name="ink">#0F172A</color>
-    <color name="muted">#596579</color>
-    <color name="outline">#CBD5E1</color>
-    <color name="info">#EFF6FF</color>
-    <color name="on_info">#1D4ED8</color>
-    <color name="warning">#92400E</color>
-    <color name="verified">#047857</color>
-    <color name="error">#B91C1C</color>
-    <color name="route_alternative">#64748B</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_dim">#F4F6FA</color>
+    <color name="ink">#0E1726</color>
+    <color name="muted">#5A6578</color>
+    <color name="subtle">#8A94A6</color>
+    <color name="outline">#D3DAE4</color>
+
+    <color name="info">#EEF3FF</color>
+    <color name="on_info">#1D47C2</color>
+    <color name="warning">#9A5A00</color>
+    <color name="verified">#0B7A55</color>
+    <color name="error">#C23A2E</color>
+    <color name="route_alternative">#7C8799</color>
+
+    <!-- Status and severity, each with a soft container for badges. -->
+    <color name="verified_container">#E3F5EC</color>
+    <color name="pending_container">#FFF3DC</color>
+    <color name="rejected_container">#FCE9E7</color>
+    <color name="severity_low">#2F9E6E</color>
+    <color name="severity_medium">#E8920C</color>
+    <color name="severity_high">#D64536</color>
+    <color name="scrim">#660E1726</color>
 </resources>

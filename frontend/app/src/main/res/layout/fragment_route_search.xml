@@ -66,7 +66,7 @@
                 android:text="@string/origin"
                 android:textColor="@color/muted"
                 android:textSize="12sp"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/be_vietnam_pro_medium"
                 android:elevation="4dp" />
         </FrameLayout>
 
@@ -112,7 +112,7 @@
                     android:text="@string/my_location"
                     android:textColor="@color/ink"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif" />
+                    android:fontFamily="@font/be_vietnam_pro" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -120,7 +120,7 @@
                     android:text="GPS"
                     android:textColor="@color/primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="@font/be_vietnam_pro"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:background="@drawable/bg_info_soft" />
@@ -174,7 +174,7 @@
                     android:text="@string/destination"
                     android:textColor="@color/primary"
                     android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/be_vietnam_pro_medium"
                     android:elevation="4dp" />
             </FrameLayout>
 
@@ -246,7 +246,7 @@
                     android:text="@string/my_location"
                     android:textColor="@color/ink"
                     android:textSize="14sp"
-                    android:fontFamily="sans-serif" />
+                    android:fontFamily="@font/be_vietnam_pro" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -254,7 +254,7 @@
                     android:text="GPS"
                     android:textColor="@color/primary"
                     android:textSize="11sp"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="@font/be_vietnam_pro"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="2dp"
                     android:background="@drawable/bg_info_soft" />

@@ -29,6 +29,7 @@ public class MainActivity extends AppCompatActivity {
     private SessionManager session;
 
     @Override protected void onCreate(Bundle saved) {
+        androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
         super.onCreate(saved);
         if(saved!=null)pendingDestination=saved.getInt("auth.destination",0);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);

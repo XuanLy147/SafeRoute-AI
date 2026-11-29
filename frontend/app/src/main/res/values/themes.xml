@@ -1,42 +1,102 @@
 <resources>
-    <style name="Theme.SafeRoute.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!--
+      SafeRoute design foundation (Material 3).
+      Colour tokens: values/colors.xml (+ values-night). Type scale: values/type.xml.
+      Widget styles: values/styles_polish.xml. Keep decoration minimal: type, spacing
+      and colour carry the design; icons only where they aid recognition.
+    -->
+    <style name="Theme.SafeRoute.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
-        <item name="materialButtonStyle">@style/Widget.SafeRoute.Button</item>
-        <item name="colorPrimaryVariant">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
+        <item name="colorPrimaryVariant">@color/primary</item>
         <item name="colorSecondary">@color/primary</item>
         <item name="colorOnSecondary">@color/on_primary</item>
+        <item name="colorSecondaryContainer">@color/primary_container</item>
+        <item name="colorOnSecondaryContainer">@color/on_primary_container</item>
+        <item name="colorTertiary">@color/accent</item>
+        <item name="colorOnTertiary">@color/on_accent</item>
+        <item name="colorTertiaryContainer">@color/accent_container</item>
+        <item name="colorOnTertiaryContainer">@color/on_accent_container</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/ink</item>
+        <item name="colorSurfaceVariant">@color/input_surface</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorSurfaceContainerLowest">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/input_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/input_surface</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/soft_line</item>
         <item name="colorError">@color/error</item>
         <item name="android:colorBackground">@color/background</item>
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/muted</item>
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="fontFamily">sans-serif</item>
-        <item name="android:statusBarColor">@color/background</item>
-        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:textColorHint">@color/subtle</item>
+        <item name="android:textColorLink">@color/primary</item>
+
+        <!-- Default font via view styles (not theme fontFamily, which would override textAppearance). -->
+        <item name="android:textViewStyle">@style/Widget.SafeRoute.TextView</item>
+        <item name="android:editTextStyle">@style/Widget.SafeRoute.EditText</item>
+        <item name="android:radioButtonStyle">@style/Widget.SafeRoute.RadioButton</item>
+        <item name="android:checkboxStyle">@style/Widget.SafeRoute.CheckBox</item>
+        <!-- Material 3 type roles -->
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.SafeRoute.Display</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.SafeRoute.Headline</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.SafeRoute.Title</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.SafeRoute.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.SafeRoute.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.SafeRoute.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.SafeRoute.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.SafeRoute.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.SafeRoute.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.SafeRoute.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.SafeRoute.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.SafeRoute.LabelSmall</item>
+        <!-- Legacy MaterialComponents roles still referenced by some widgets -->
+        <item name="textAppearanceHeadline5">@style/TextAppearance.SafeRoute.Title</item>
+        <item name="textAppearanceHeadline6">@style/TextAppearance.SafeRoute.TitleLarge</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.SafeRoute.TitleMedium</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.SafeRoute.TitleSmall</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.SafeRoute.BodyLarge</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.SafeRoute.BodyMedium</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.SafeRoute.BodySmall</item>
+        <item name="textAppearanceButton">@style/TextAppearance.SafeRoute.LabelLarge</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.SafeRoute.LabelSmall</item>
+
+        <item name="materialButtonStyle">@style/Widget.SafeRoute.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.SafeRoute.Secondary</item>
+        <item name="borderlessButtonStyle">@style/Widget.SafeRoute.TextButton</item>
+        <item name="bottomNavigationStyle">@style/Widget.SafeRoute.BottomNavigation</item>
+        <item name="snackbarStyle">@style/Widget.SafeRoute.Snackbar</item>
+        <item name="switchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="materialSwitchStyle">@style/Widget.Material3.CompoundButton.MaterialSwitch</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.SafeRoute.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.SafeRoute.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.SafeRoute.Large</item>
+
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
     </style>
     <style name="Theme.SafeRoute" parent="Theme.SafeRoute.Base" />
-    <style name="Text.SafeRoute.Title" parent="TextAppearance.MaterialComponents.Headline5">
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/ink</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textSize">24sp</item>
-        <item name="android:letterSpacing">-0.015</item>
+
+    <!-- Launch screen (androidx core-splashscreen): brand blue with the shield mark. -->
+    <style name="Theme.SafeRoute.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SafeRoute</item>
     </style>
-    <style name="Text.SafeRoute.Body" parent="TextAppearance.MaterialComponents.Body1">
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="fontFamily">sans-serif</item>
-        <item name="android:textColor">@color/ink</item>
-    </style>
-    <style name="Text.SafeRoute.Note" parent="TextAppearance.MaterialComponents.Body2">
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="fontFamily">sans-serif</item>
+
+    <!-- Screen-level text styles used directly by layouts. -->
+    <style name="Text.SafeRoute.Title" parent="TextAppearance.SafeRoute.Title" />
+    <style name="Text.SafeRoute.Body" parent="TextAppearance.SafeRoute.BodyLarge" />
+    <style name="Text.SafeRoute.Note" parent="TextAppearance.SafeRoute.BodyMedium">
         <item name="android:textColor">@color/muted</item>
     </style>
+    <style name="Text.SafeRoute.Section" parent="TextAppearance.SafeRoute.TitleMedium" />
     <bool name="light_system_bars">true</bool>
     <style name="Widget.SafeRoute.Button" parent="Widget.SafeRoute.Primary"/>
 </resources>

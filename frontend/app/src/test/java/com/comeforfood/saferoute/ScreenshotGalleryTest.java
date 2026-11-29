@@ -1,0 +1,148 @@
+package com.comeforfood.saferoute;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Looper;
+import android.view.View;
+import androidx.fragment.app.Fragment;
+import com.comeforfood.saferoute.core.network.ApiClient;
+import com.comeforfood.saferoute.core.session.SessionManager;
+import com.comeforfood.saferoute.feature.auth.LoginFragment;
+import com.comeforfood.saferoute.feature.auth.RegisterFragment;
+import com.comeforfood.saferoute.feature.auth.WelcomeFragment;
+import com.comeforfood.saferoute.feature.profile.ProfileFragment;
+import com.comeforfood.saferoute.feature.report.ReportWizardFragment;
+import com.comeforfood.saferoute.feature.reports.MyReportsFragment;
+import com.comeforfood.saferoute.feature.reports.ReportDetailFragment;
+import com.comeforfood.saferoute.feature.routing.RouteSearchFragment;
+import java.io.File;
+import java.io.FileOutputStream;
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+import org.junit.After;
+import org.junit.Assume;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.annotation.LooperMode;
+import static org.robolectric.Shadows.shadowOf;
+
+/**
+ * Design review gallery: renders the main screens with sample data to PNG.
+ * Run: gradlew :app:testDebugUnitTest -Pscreenshots --tests "*ScreenshotGalleryTest*"
+ * Output: app/build/screenshots/. Skipped unless -Pscreenshots is given.
+ * The map canvas itself needs OpenGL and is blank here; overlays still render.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, qualifiers = "w393dp-h852dp-port-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class ScreenshotGalleryTest {
+    private static final String REPORT = "{\"id\":%d,\"user_id\":1,\"category_user\":\"%s\",\"status\":\"%s\","
+        + "\"severity\":\"%s\",\"latitude\":%s,\"longitude\":%s,\"observed_at\":\"2026-11-28T08:%02d:00Z\","
+        + "\"description\":\"%s\",\"image_url\":null,\"votes\":{\"support\":%d,\"oppose\":1,\"unsure\":0,\"total\":%d}}";
+    private ActivityController<MainActivity> controller;
+    private MainActivity activity;
+    private MockWebServer server;
+    private File out;
+
+    private static String report(int id, String code, String status, String severity, int support) {
+        return String.format(java.util.Locale.US, REPORT, id, code, status, severity,
+            String.valueOf(10.7626 + id * 0.002), String.valueOf(106.6602 + id * 0.0015), id * 7 % 60,
+            "Ổ gà sâu sát lề phải, dễ trượt bánh khi trời mưa", support, support + 1);
+    }
+
+    private static String list() {
+        return "[" + report(12, "D40", "VERIFIED", "HIGH", 14) + "," + report(11, "D20", "PENDING_VERIFICATION", "MEDIUM", 3)
+            + "," + report(9, "D10", "VERIFIED", "LOW", 6) + "," + report(7, "D00", "PENDING_VERIFICATION", "MEDIUM", 1) + "]";
+    }
+
+    @Before public void launch() throws Exception {
+        Assume.assumeTrue("Run with -Pscreenshots", Boolean.getBoolean("saferoute.screenshots"));
+        out = new File(System.getProperty("saferoute.screenshots.dir", "build/screenshots"));
+        out.mkdirs();
+        server = new MockWebServer();
+        server.setDispatcher(new Dispatcher() {
+            @Override public MockResponse dispatch(RecordedRequest request) {
+                String path = request.getPath() == null ? "" : request.getPath();
+                String body;
+                if (path.startsWith("/api/v1/auth/me")) body = "{\"id\":1,\"email\":\"an.nguyen@example.com\",\"role\":\"USER\",\"full_name\":\"Nguyễn Minh An\"}";
+                else if (path.matches("/api/v1/reports/\\d+/votes/mine.*")) body = "{\"vote\":null}";
+                else if (path.matches("/api/v1/reports/\\d+.*")) body = report(12, "D40", "VERIFIED", "HIGH", 14)
+                    .replace("}}", "},\"ai_detections\":[{\"class_code\":\"D40\",\"confidence\":0.87,\"bbox\":[0.2,0.4,0.6,0.8]}],"
+                        + "\"model_version\":\"SafeRoute-YOLOv12s-v1.1\",\"review_logs\":[],\"audit_logs\":[],\"images\":[],\"ai_predictions\":[]}");
+                else if (path.startsWith("/api/v1/reports")) body = list();
+                else return new MockResponse().setResponseCode(503).setBody("{}");
+                return new MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body);
+            }
+        });
+        server.start();
+        SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
+        java.lang.reflect.Field field = SafeRouteApp.class.getDeclaredField("api");
+        field.setAccessible(true);
+        field.set(app, new ApiClient(app, server.url("/").toString()));
+        new SessionManager(app).clearSession();
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+        settle();
+    }
+
+    @After public void finish() throws Exception {
+        if (server == null) return;
+        new SessionManager(activity).clearSession();
+        controller.pause().stop().destroy();
+        server.shutdown();
+    }
+
+    private void settle() throws InterruptedException {
+        for (int i = 0; i < 30; i++) {
+            shadowOf(Looper.getMainLooper()).idle();
+            activity.getSupportFragmentManager().executePendingTransactions();
+            Thread.sleep(15);
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private void shot(String name) throws Exception {
+        settle();
+        View root = activity.getWindow().getDecorView();
+        Bitmap bitmap = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(bitmap));
+        try (FileOutputStream stream = new FileOutputStream(new File(out, name + ".png"))) {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+        }
+    }
+
+    private void open(Fragment fragment, String name) throws Exception {
+        activity.openFeatureFragment(fragment);
+        shot(name);
+    }
+
+    private void signIn() throws Exception {
+        new SessionManager(activity).saveSession("screenshot-token", "an.nguyen@example.com", "USER", "Nguyễn Minh An");
+        settle();
+    }
+
+    @Test public void gallery() throws Exception {
+        open(new WelcomeFragment(), "01-welcome");
+        open(new LoginFragment(), "02-login");
+        open(new RegisterFragment(), "03-register");
+        signIn();
+        activity.openMap();
+        shot("04-map");
+        open(ReportWizardFragment.forNavigation(), "05-report-wizard");
+        open(new MyReportsFragment(), "06-my-reports");
+        open(ReportDetailFragment.at("12"), "07-report-detail");
+        activity.openRoutes(null);
+        shot("08-route-search");
+        open(new ProfileFragment(), "09-profile");
+    }
+}
