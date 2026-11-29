@@ -29,6 +29,8 @@
         <item name="colorSurfaceContainerHigh">@color/input_surface</item>
         <item name="colorSurfaceContainerHighest">@color/input_surface</item>
         <item name="colorOutline">@color/outline</item>
+        <!-- Keep elevated surfaces truly white/neutral (no M3 primary surface tint). -->
+        <item name="elevationOverlayEnabled">false</item>
         <item name="colorOutlineVariant">@color/soft_line</item>
         <item name="colorError">@color/error</item>
         <item name="android:colorBackground">@color/background</item>

@@ -23,7 +23,7 @@ public final class NetworkDataSource implements MapRoutingDataSource {
                 if("Nứt đường".equalsIgnoreCase(r.getCategoryUser())) type=Hazard.Type.CRACK;
                 else try { type=Hazard.Type.valueOf(r.getCategoryUser().toUpperCase(Locale.ROOT)); }
                 catch(IllegalArgumentException e) {type=Hazard.Type.MANUAL;}
-                result.add(new Hazard(r.getId(),com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser()),r.getDescription(),new Point(r.getLatitude(),r.getLongitude()),type,status));
+                result.add(new Hazard(r.getId(),com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser()),r.getDescription(),new Point(r.getLatitude(),r.getLongitude()),type,status,Hazard.Severity.parse(r.getSeverity())));
             }
             return result;
         });
@@ -76,7 +76,8 @@ public final class NetworkDataSource implements MapRoutingDataSource {
                     try { ht = Hazard.Type.valueOf(category.toUpperCase(Locale.ROOT)); }
                     catch (IllegalArgumentException ignored) { ht = Hazard.Type.MANUAL; }
                     hazards.add(new Hazard(string(h,"id"),com.comeforfood.saferoute.core.model.HazardLabel.display(category),"",
-                        new Point(h.get("latitude").getAsDouble(),h.get("longitude").getAsDouble()),ht,hs));
+                        new Point(h.get("latitude").getAsDouble(),h.get("longitude").getAsDouble()),ht,hs,
+                        Hazard.Severity.parse(h.has("severity")&&!h.get("severity").isJsonNull()?h.get("severity").getAsString():null)));
                 }
             }
             if ("recorded-hazards-v1-2026-11-08".equals(string(body,"risk_policy_revision"))) {

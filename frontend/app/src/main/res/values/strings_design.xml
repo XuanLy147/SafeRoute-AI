@@ -1,0 +1,14 @@
+<resources>
+    <!-- Phase B: map screen -->
+    <string name="map_search_hint">Tìm khu vực, đường phố</string>
+    <string name="map_chip_filters">Bộ lọc</string>
+    <string name="map_chip_nearby">Gần bạn</string>
+    <string name="map_sheet_handle">Kéo để mở hoặc thu gọn danh sách cảnh báo</string>
+    <string name="severity_low_label">Mức thấp</string>
+    <string name="severity_medium_label">Mức trung bình</string>
+    <string name="severity_high_label">Mức cao</string>
+    <string name="severity_unknown_label">Chưa đánh giá mức độ</string>
+    <string name="map_status_badge_verified">Đã xác minh</string>
+    <string name="map_status_badge_pending">Chưa xác minh</string>
+    <string name="notifications_label">Thông báo</string>
+</resources>

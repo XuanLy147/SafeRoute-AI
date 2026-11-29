@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
 import com.comeforfood.saferoute.MainActivity;
 import com.comeforfood.saferoute.R;
@@ -22,7 +21,6 @@ import com.comeforfood.saferoute.feature.shared.MapRoutingViewModel;
 import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.maps.MapLibreMap;
 import org.maplibre.android.geometry.LatLng;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Collections;
 import java.util.List;
 
@@ -75,8 +73,8 @@ public class MapFragment extends LocationAwareFragment {
                 map = ready;
                 
                 float density = getResources().getDisplayMetrics().density;
-                map.setPadding(0, Math.round(180 * density), 0, Math.round(130 * density));
-                map.getUiSettings().setAttributionMargins(8, 0, 0, Math.round(140 * density));
+                map.setPadding(0, Math.round(130 * density), 0, Math.round(230 * density));
+                map.getUiSettings().setAttributionMargins(8, 0, 0, Math.round(240 * density));
                 map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(10.7554, 106.6782), 13f));
                 if (getArguments()!=null && getArguments().containsKey("center.lat")) map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(getArguments().getDouble("center.lat"),getArguments().getDouble("center.lon")),16f));
                 if (binding != null) binding.mapStatus.setText(R.string.map_ready);
@@ -147,25 +145,46 @@ public class MapFragment extends LocationAwareFragment {
         for (Hazard report : visibleReports) {
             ItemHazardBinding item = ItemHazardBinding.inflate(getLayoutInflater(), binding.reportList, false);
             item.title.setText(report.title.isEmpty() ? report.type.label : report.title);
-            item.type.setText(report.type.label);
-            boolean verified = report.status == Hazard.Status.VERIFIED;
-            item.status.setText(verified ? R.string.verified : R.string.pending);
-            item.status.setTextColor(ContextCompat.getColor(requireContext(), verified ? R.color.verified : R.color.warning));
+            String detail = getString(HazardStyle.severityLabel(report.severity));
+            if (!report.description.trim().isEmpty()) detail += " · " + report.description.trim();
+            item.type.setText(detail);
+            item.severityDot.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    HazardStyle.severityColor(requireContext(), report.severity)));
+            item.status.setText(HazardStyle.verified(report) ? R.string.verified : R.string.pending);
+            item.status.setTextColor(HazardStyle.statusText(requireContext(), report));
+            item.status.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    HazardStyle.statusContainer(requireContext(), report)));
             item.getRoot().setOnClickListener(v -> preview(report));
             binding.reportList.addView(item.getRoot());
         }
         if (map != null) markers.render(requireContext(), map, visibleReports);
     }
     private void preview(Hazard hazard) {
-        boolean verified = hazard.status == Hazard.Status.VERIFIED;
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(hazard.title.isEmpty() ? getString(R.string.hazard_preview) : hazard.title)
-                .setMessage(hazard.type.label + "\n" + getString(verified ? R.string.verified : R.string.pending)
-                        + "\n\n" + hazard.description + "\n\n" + hazard.point.format()
-                        + "\n\n" + getString(verified ? R.string.verified_note : R.string.pending_note))
-                .setPositiveButton(R.string.go_here, (dialog, which) -> ((MainActivity) requireActivity()).openRoutes(hazard.point))
-                .setNeutralButton(R.string.flow_alert_detail, (dialog, which) -> ((MainActivity)requireActivity()).openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(hazard.id)))
-                .setNegativeButton(R.string.close, null).show();
+        com.google.android.material.bottomsheet.BottomSheetDialog sheet =
+                new com.google.android.material.bottomsheet.BottomSheetDialog(requireContext());
+        com.comeforfood.saferoute.databinding.SheetHazardPreviewBinding view =
+                com.comeforfood.saferoute.databinding.SheetHazardPreviewBinding.inflate(getLayoutInflater());
+        boolean verified = HazardStyle.verified(hazard);
+        view.previewTitle.setText(hazard.title.isEmpty() ? hazard.type.label : hazard.title);
+        view.previewSeverity.setText(HazardStyle.severityLabel(hazard.severity));
+        view.previewDot.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                HazardStyle.severityColor(requireContext(), hazard.severity)));
+        view.previewStatus.setText(verified ? R.string.verified : R.string.pending);
+        view.previewStatus.setTextColor(HazardStyle.statusText(requireContext(), hazard));
+        view.previewStatus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                HazardStyle.statusContainer(requireContext(), hazard)));
+        String description = hazard.description.trim();
+        view.previewDescription.setVisibility(description.isEmpty() ? View.GONE : View.VISIBLE);
+        view.previewDescription.setText(description);
+        view.previewNote.setText(verified ? R.string.verified_note : R.string.pending_note);
+        view.previewRoute.setOnClickListener(v -> { sheet.dismiss(); ((MainActivity) requireActivity()).openRoutes(hazard.point); });
+        view.previewDetail.setOnClickListener(v -> {
+            sheet.dismiss();
+            ((MainActivity) requireActivity()).openFeatureFragment(
+                    com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(hazard.id));
+        });
+        sheet.setContentView(view.getRoot());
+        sheet.show();
     }
     @Override protected void onLocating(boolean loading) {
         if (binding != null) { binding.location.setEnabled(!loading); binding.location.setText(loading ? R.string.locating : R.string.my_location); }

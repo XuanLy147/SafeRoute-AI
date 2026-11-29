@@ -121,6 +121,24 @@ public class ScreenshotGalleryTest {
         }
     }
 
+    private void dialogShot(android.app.Dialog dialog, String name) throws Exception {
+        settle();
+        View root = dialog.getWindow().getDecorView();
+        Bitmap bitmap = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+        new Canvas(bitmap).drawColor(0xFF7A7F87);
+        root.draw(new Canvas(bitmap));
+        try (FileOutputStream stream = new FileOutputStream(new File(out, name + ".png"))) {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
+        }
+    }
+
+    @Test @Config(qualifiers = "w393dp-h852dp-port-night-xxhdpi")
+    public void darkMap() throws Exception {
+        signIn();
+        activity.openMap();
+        shot("10-map-dark");
+    }
+
     private void open(Fragment fragment, String name) throws Exception {
         activity.openFeatureFragment(fragment);
         shot(name);
@@ -138,6 +156,13 @@ public class ScreenshotGalleryTest {
         signIn();
         activity.openMap();
         shot("04-map");
+        android.view.ViewGroup list = activity.findViewById(R.id.report_list);
+        if (list != null && list.getChildCount() > 0) {
+            list.getChildAt(0).performClick();
+            settle();
+            android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            if (dialog != null) { dialogShot(dialog, "04b-hazard-preview"); dialog.dismiss(); settle(); }
+        }
         open(ReportWizardFragment.forNavigation(), "05-report-wizard");
         open(new MyReportsFragment(), "06-my-reports");
         open(ReportDetailFragment.at("12"), "07-report-detail");
