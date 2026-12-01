@@ -11,7 +11,14 @@ import java.util.function.Consumer;
 
 /** Shared, key-free map initialization. The fragment owns the native map lifecycle. */
 public final class MapsSupport {
-    private static final String STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+    private static final String STYLE_LIGHT = "https://tiles.openfreemap.org/styles/liberty";
+    private static final String STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
+
+    /** Free OpenFreeMap styles (no key); the dark one follows the app's night mode. */
+    public static String styleUrl(Context context) {
+        int mode = context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return mode == android.content.res.Configuration.UI_MODE_NIGHT_YES ? STYLE_DARK : STYLE_LIGHT;
+    }
 
     private MapsSupport() {}
 
@@ -32,7 +39,8 @@ public final class MapsSupport {
             owner.getChildFragmentManager().beginTransaction().replace(id, fragment).commitNow();
         }
         View view = owner.requireView();
-        fragment.getMapAsync(map -> map.setStyle(STYLE_URL, style -> {
+        String styleUrl = styleUrl(owner.requireContext());
+        fragment.getMapAsync(map -> map.setStyle(styleUrl, style -> {
             // Ignore callbacks from a view that was destroyed/replaced during download.
             if (owner.getView() == view) {
                 configureMapUi(map);

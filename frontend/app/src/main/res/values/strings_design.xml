@@ -74,6 +74,9 @@
     <string name="profile_stat_pending">Chờ duyệt</string>
     <string name="profile_logout">Đăng xuất</string>
     <string name="loading_content">Đang tải nội dung</string>
+    <string name="report_failure_inspect">Kiểm tra Báo cáo của tôi</string>
+    <string name="report_failure_login">Đăng nhập / đổi tài khoản</string>
+    <string name="report_failure_discard">Bỏ bản nháp để tạo báo cáo mới</string>
     <string name="route_search_title">Tìm đường</string>
     <string name="route_search_subtitle">So sánh các tuyến theo số nguy cơ mặt đường đã được ghi nhận.</string>
     <string name="route_pick_hint">Chạm bản đồ để đặt điểm đang chọn, hoặc nhập địa chỉ, tọa độ.</string>
