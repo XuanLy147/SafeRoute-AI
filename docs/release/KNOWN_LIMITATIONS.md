@@ -8,8 +8,8 @@
 - **Tuyến là tuyến ô tô.** OSRM công cộng không có hồ sơ xe máy hay giao thông trực tiếp và chỉ hợp cho demo nhỏ.
 - **Chưa có máy chủ công khai.** Backend chỉ chạy trên máy của người duy trì, một tiến trình.
 - **Không có thông báo đẩy hay email.** Thông báo nằm trong app; quên mật khẩu cần mã từ quản trị viên.
-- **Người bình chọn không thấy ảnh.** Ảnh chỉ mở cho người gửi và người kiểm duyệt; cho cộng đồng xem
-  là quyết định về quyền riêng tư, chưa thực hiện.
+- **Ảnh không được làm mờ tự động.** Người dùng đã đăng nhập xem được ảnh của báo cáo công khai; app nhắc đừng gửi ảnh
+  thấy rõ mặt người hoặc biển số, người kiểm duyệt cần từ chối ảnh như vậy.
 - Báo cáo chờ quá 7 ngày trên máy sẽ bị máy chủ từ chối; app nói rõ và giữ lại cho người dùng xóa.
 - Ảnh đã tải lên nhưng báo cáo không được gửi sẽ nằm lại riêng tư trên máy chủ.
 - Bản nháp chưa vào hàng chờ có thể phải chọn lại ảnh nếu app bị dừng hẳn hoặc ảnh gốc bị xóa.

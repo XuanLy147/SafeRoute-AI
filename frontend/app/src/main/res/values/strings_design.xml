@@ -17,7 +17,8 @@
     <string name="detail_retry">Thử lại</string>
     <string name="detail_photo">Ảnh hiện trường của báo cáo</string>
     <string name="detail_photo_loading">Đang tải ảnh…</string>
-    <string name="detail_photo_unavailable">Ảnh chỉ hiển thị với người gửi và người kiểm duyệt.</string>
+    <string name="detail_photo_unavailable">Không tải được ảnh.</string>
+    <string name="detail_photo_guest">Đăng nhập để xem ảnh hiện trường.</string>
     <string name="detail_meta">Báo cáo #%1$s · %2$s</string>
     <string name="detail_fact_location">Vị trí</string>
     <string name="detail_fact_open_map">Xem trên bản đồ</string>

@@ -131,6 +131,7 @@ public class ReportDetailFragment extends Fragment {
         binding.detailImageCard.setVisibility(View.VISIBLE);
         binding.detailImage.setVisibility(View.INVISIBLE);
         binding.detailImageStatus.setVisibility(View.VISIBLE);
+        if (!new SessionManager(requireContext()).isLoggedIn()) { binding.detailImageStatus.setText(R.string.detail_photo_guest); return; }
         binding.detailImageStatus.setText(R.string.detail_photo_loading);
         PrivateImage.load(getViewLifecycleOwner(), client(), r.getImageUrl(), binding.detailImage, loaded -> {
             if (binding == null) return;

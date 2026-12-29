@@ -51,6 +51,7 @@ SafeRoute AI — Hackathon SGU 2026–2027, nhóm COME FOR FOOD (5 thành viên)
 - Pending có thể hiển thị nếu **gắn nhãn chưa xác minh**; rejected không dùng để cảnh báo như report hợp lệ.
 - Không tự bình chọn hay tự duyệt báo cáo của chính mình; báo cáo đã có quyết định thì ngừng nhận bình chọn.
 - Công khai không lộ ai gửi hay ai duyệt (`user_id`, `actor_id` chỉ cho người gửi/REVIEWER/ADMIN); REJECTED không công khai.
+- Ảnh của báo cáo công khai: mọi người dùng đã đăng nhập xem được (quyết định của chủ dự án 29/12/2026). Ảnh của báo cáo REJECTED hoặc chưa gắn báo cáo chỉ người gửi và REVIEWER/ADMIN xem.
 - Routing chỉ dùng tuyến nhà cung cấp thực sự trả về; 1 tuyến thì hiển thị đúng 1; không dựng tuyến giả. Đề xuất là **ít nguy cơ đã ghi nhận hơn**, không chắc chắn an toàn.
 - GPS có thể bị từ chối; ảnh thiếu metadata, mất mạng/AI lỗi, timeout, no-hazard, empty list đều cần fallback.
 - Tọa độ PostGIS/GeoJSON: chú ý (longitude, latitude) khi lưu; Android LatLng thường (latitude, longitude).

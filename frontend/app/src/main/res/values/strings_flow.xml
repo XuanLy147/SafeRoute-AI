@@ -44,7 +44,7 @@
 <string name="report_severity_label">Mức độ nghiêm trọng</string>
 <string name="report_description">Mô tả hiện trường (không bắt buộc)</string>
 <string name="report_review_title">Kiểm tra &amp; gửi</string>
-<string name="report_review_note">Kiểm tra ảnh, vị trí và nhãn trước khi gửi. Báo cáo được gửi thành công sẽ ở trạng thái chờ xác minh.</string>
+<string name="report_review_note">Kiểm tra ảnh, vị trí và nhãn trước khi gửi. Báo cáo được gửi thành công sẽ ở trạng thái chờ xác minh.\n\nNgười dùng đã đăng nhập sẽ xem được ảnh này. Đừng gửi ảnh thấy rõ mặt người hoặc biển số xe.</string>
 <string name="report_consent">Tôi đã kiểm tra ảnh, vị trí và nội dung báo cáo</string>
 <string name="report_send">Gửi báo cáo</string>
 <string name="report_edit">Chỉnh sửa nội dung</string>
@@ -91,7 +91,7 @@
 <string name="flow_notifications">Thông báo</string>
 <string name="flow_settings">Cài đặt</string>
 <string name="flow_privacy">Quyền riêng tư</string>
-<string name="flow_privacy_body">Ứng dụng chỉ lấy vị trí khi bạn yêu cầu và chỉ đọc ảnh bạn chọn.\n\nẢnh được tải lên máy chủ khi phân tích AI hoặc gửi báo cáo; thông tin máy ảnh và vị trí trong tệp ảnh bị bỏ trước khi gửi. Chỉ người gửi và người kiểm duyệt xem được ảnh. Tên và email không hiện công khai.\n\nBáo cáo chờ gửi nằm trong bộ nhớ riêng của ứng dụng cho tới khi gửi xong hoặc bạn xóa.\n\nBạn có thể xóa tài khoản trong Cài đặt. Khi đó báo cáo đã xác minh ở lại bản đồ mà không gắn với bạn.</string>
+<string name="flow_privacy_body">Ứng dụng chỉ lấy vị trí khi bạn yêu cầu và chỉ đọc ảnh bạn chọn.\n\nẢnh được tải lên máy chủ khi phân tích AI hoặc gửi báo cáo; thông tin máy ảnh và vị trí trong tệp ảnh bị bỏ trước khi gửi. Người dùng đã đăng nhập xem được ảnh của báo cáo trên bản đồ; ảnh của báo cáo bị từ chối chỉ người gửi và người kiểm duyệt xem được. Tên và email không hiện công khai.\n\nBáo cáo chờ gửi nằm trong bộ nhớ riêng của ứng dụng cho tới khi gửi xong hoặc bạn xóa.\n\nBạn có thể xóa tài khoản trong Cài đặt. Khi đó báo cáo đã xác minh ở lại bản đồ mà không gắn với bạn.</string>
 <string name="flow_settings_body">Quản lý quyền truy cập của SafeRoute trong cài đặt Android hoặc xem lại phần giới thiệu.</string>
 <string name="flow_android_settings">Mở cài đặt quyền Android</string>
 <string name="flow_replay_intro">Xem lại giới thiệu</string>

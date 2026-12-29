@@ -42,3 +42,5 @@ Chỉ lưu `openapi.json` khi xuất được từ FastAPI thật (sinh lại b�
   đã xác minh hoặc đã sửa ở lại, không gắn với ai.
 - **Chấm điểm tuyến** `recorded-hazards-v2-2026-12-29` chạy ở mọi môi trường, `risk_policy_status` là `EXPERIMENTAL`.
   Các báo cáo cùng loại trong 15 m tính là một nguy cơ. `/ready` trả `risk_policy_revision` và `risk_policy_status`.
+- **Ảnh.** `GET /images/{id}`: người dùng đã đăng nhập xem được ảnh của báo cáo không bị từ chối; các ảnh khác vẫn chỉ dành
+  cho người gửi và REVIEWER/ADMIN (403). Khách nhận 401.

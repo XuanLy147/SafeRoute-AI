@@ -297,6 +297,25 @@ def test_deleting_an_account_removes_the_person_and_keeps_verified_hazards(http,
     account(http)  # the address is free again
 
 
+def test_voters_see_photos_of_public_reports_only(http, db):  # noqa: F811
+    _, user = account(http)
+    _, voter = account(http, "voter@example.com")
+    review = staff(http, db)
+
+    def upload():
+        return http.post(f"{API}/images", headers=user, files={"file": ("a.png", png(), "image/png")}).json()
+
+    def seen_by(headers, photo):
+        return http.get(photo["url"], headers=headers).status_code
+
+    photo = upload()
+    assert seen_by(voter, photo) == 403  # not part of a report yet
+    id_ = send(http, user, image_id=photo["image_id"]).json()["id"]
+    assert (seen_by(voter, photo), http.get(photo["url"]).status_code) == (200, 401)
+    decide(http, review, id_, "REJECTED")
+    assert (seen_by(voter, photo), seen_by(user, photo), seen_by(review, photo)) == (403, 200, 200)
+
+
 def test_last_admin_cannot_leave(http, db):  # noqa: F811
     boss = staff(http, db, UserRole.ADMIN, "boss@example.com")
     url, body = f"{API}/auth/delete-account", {"password": "fixture-password"}

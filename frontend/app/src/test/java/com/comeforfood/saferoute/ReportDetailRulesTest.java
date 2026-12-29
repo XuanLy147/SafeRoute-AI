@@ -27,10 +27,12 @@ public class ReportDetailRulesTest {
     private ActivityController<MainActivity> controller;
     private MainActivity activity;
     private MockWebServer server;
+    private String photo;
 
     private void open(String status, boolean mine, String role) throws Exception {
         String detail = SampleBackend.report(12, "D40", status, "HIGH", 2)
             .replace("{\"id\":12,", "{\"id\":12,\"is_mine\":" + mine + ",");
+        if (photo != null) detail = detail.replace("\"image_url\":null", "\"image_url\":\"" + photo + "\"");
         SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
         server = SampleBackend.install(app, detail);
         new SessionManager(app).clearSession();
@@ -96,6 +98,16 @@ public class ReportDetailRulesTest {
     }
 
     private int visible(int id) { return activity.findViewById(id).getVisibility(); }
+
+    @Test public void voterIsShownThePhotoBeforeVoting() throws Exception {
+        photo = "/api/v1/images/0123456789abcdef0123456789abcdef";
+        open("PENDING_VERIFICATION", false, "USER");
+        boolean asked = false;
+        for (okhttp3.mockwebserver.RecordedRequest r; (r = server.takeRequest(50, java.util.concurrent.TimeUnit.MILLISECONDS)) != null; )
+            asked |= photo.equals(r.getPath());
+        assertTrue(asked);
+        assertNotNull(activity.findViewById(R.id.voteSupport));
+    }
 
     @Test public void verifiedReportAsksEveryoneIfItIsStillThere() throws Exception {
         open("VERIFIED", false, "USER");

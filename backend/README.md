@@ -18,7 +18,8 @@ then from backend run `python -m alembic upgrade head` and
 `python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 
 /health is liveness; /ready checks DB/schema and reports AI/risk readiness.
-Private image URLs require uploader/reviewer Bearer. Routes are scored by one
+Image URLs require a Bearer token: any signed-in user for a public report, only the
+uploader and reviewers for a rejected or unsent one. Routes are scored by one
 recorded-hazard policy in every environment, labelled EXPERIMENTAL. Routing needs no key and has
 no fixture fallback. AI unavailable returns 503 and
 manual reporting remains available.
