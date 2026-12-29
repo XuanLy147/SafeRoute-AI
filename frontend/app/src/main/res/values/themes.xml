@@ -88,10 +88,10 @@
     </style>
     <style name="Theme.SafeRoute" parent="Theme.SafeRoute.Base" />
 
-    <!-- Launch screen (androidx core-splashscreen): brand blue with the shield mark. -->
+    <!-- Launch screen (androidx core-splashscreen): page colour with the pin badge. -->
     <style name="Theme.SafeRoute.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
         <item name="postSplashScreenTheme">@style/Theme.SafeRoute</item>
     </style>
 
@@ -102,7 +102,7 @@
         <item name="shapeAppearance">@style/ShapeAppearance.SafeRoute.Sheet</item>
         <item name="backgroundTint">@color/surface</item>
     </style>
-    <!-- Dialog actions stay plain text; only one sign per screen. -->
+    <!-- Dialog actions stay plain text. -->
     <style name="ThemeOverlay.SafeRoute.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.SafeRoute.Large</item>
         <item name="materialAlertDialogTitleTextStyle">@style/Widget.SafeRoute.DialogTitle</item>
@@ -119,8 +119,5 @@
     </style>
     <style name="Text.SafeRoute.Section" parent="TextAppearance.SafeRoute.TitleMedium" />
     <bool name="light_system_bars">true</bool>
-    <!-- Theme default. Attributes missing from an explicit style fall back to it, so it must not carry the sign line. -->
-    <style name="Widget.SafeRoute.Button" parent="Widget.SafeRoute.Primary">
-        <item name="android:foreground">@android:color/transparent</item>
-    </style>
+    <style name="Widget.SafeRoute.Button" parent="Widget.SafeRoute.Primary"/>
 </resources>

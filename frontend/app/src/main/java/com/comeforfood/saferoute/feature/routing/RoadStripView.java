@@ -18,15 +18,13 @@ public class RoadStripView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final List<Double> positions = new ArrayList<>();
     private final List<HazardSign> signs = new ArrayList<>();
-    private boolean onSign;
 
     public RoadStripView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); // The card says the same in words.
     }
 
-    public void show(Route route, boolean onSign) {
-        this.onSign = onSign;
+    public void show(Route route) {
         positions.clear();
         signs.clear();
         if (route.nearbyHazards != null) for (Hazard hazard : route.nearbyHazards) {
@@ -42,7 +40,7 @@ public class RoadStripView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         float width = getWidth(), middle = getHeight() / 2f, half = dp(ROAD_DP) / 2;
-        paint.setColor(getContext().getColor(onSign ? R.color.road_on_sign : R.color.road));
+        paint.setColor(getContext().getColor(R.color.road));
         canvas.drawRoundRect(0, middle - half, width, middle + half, dp(6), dp(6), paint);
         paint.setColor(0xE6FFFFFF);
         // Whole dashes only, spread evenly, so the line never ends in a stump.

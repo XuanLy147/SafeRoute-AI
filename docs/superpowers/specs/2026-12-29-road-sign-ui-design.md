@@ -2,6 +2,18 @@
 
 Ngày 29/12/2026. Chủ dự án đã xem ba hướng vẽ với nội dung thật của ứng dụng và chọn hướng này cho toàn bộ app.
 
+## Sửa đổi sau khi xem bản dựng (29/12/2026)
+
+Chủ dự án thấy các khối xanh đặc xấu. **Bỏ hoàn toàn tấm biển xanh và đường viền trắng bên trong.** Phần này thay cho mọi
+chỗ bên dưới nói về "tấm biển":
+
+- Ô tìm đường, thẻ tài khoản và tuyến đề xuất là thẻ trắng. Tuyến đề xuất nhận ra nhờ nhãn và số phút màu xanh.
+- Xanh đặc chỉ còn ở nút chính (`#2257D6`, bản tối `#3563D9`), phẳng, bo góc 14 dp. Lựa chọn đang bật dùng nền xanh rất nhạt.
+- Nền trang trung tính hơn: `#F3F6FB`. Chữ `#14213D`, chữ phụ `#566381`.
+- Màn chào là một cảnh đường qua đồi, không phải mảng xanh. Màn khởi động dùng màu nền trang.
+
+Giữ nguyên biển tam giác, dải đường, ảnh nhỏ, ảnh tràn ngang và nút quay lại.
+
 ## Mục đích
 
 Giao diện cũ dùng được nhưng màn nào cũng giống nhau: nền trắng, chữ đen, hộp xám, nút xanh; không có ảnh,

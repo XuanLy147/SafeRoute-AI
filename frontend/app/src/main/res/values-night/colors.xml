@@ -8,8 +8,8 @@
     <color name="accent_container">#4A3305</color>
     <color name="on_accent_container">#FFE2B3</color>
 
-    <color name="sign">#1D4CC2</color>
-    <color name="sign_pressed">#2A5BD6</color>
+    <color name="action">#3563D9</color>
+    <color name="action_pressed">#2A5BD6</color>
 
     <color name="background">#0B1426</color>
     <color name="surface">#13203A</color>
@@ -33,4 +33,6 @@
     <color name="severity_medium">#FF9A57</color>
     <color name="severity_high">#FF7F71</color>
     <color name="scrim">#99000000</color>
+    <color name="welcome_hill_far">#294B8F</color>
+    <color name="welcome_hill_near">#33589F</color>
 </resources>

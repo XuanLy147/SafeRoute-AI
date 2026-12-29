@@ -121,10 +121,9 @@ public class RouteResultFragment extends Fragment {
             item.reason.setVisibility(route.riskScore != null ? View.VISIBLE : View.GONE);
             item.reason.setText(route.reason.isEmpty() ? getString(R.string.no_reason) : route.reason);
             boolean active = route.id.equals(selected.id);
-            boolean sign = route.id.equals(comparison.recommendedId);
             item.getRoot().setSelected(active);
-            if (sign) asSign(item);
-            item.strip.show(route, sign);
+            if (route.id.equals(comparison.recommendedId)) item.duration.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary));
+            item.strip.show(route);
             item.strip.setVisibility(route.nearbyHazards == null ? View.GONE : View.VISIBLE);
             item.select.setText(active ? R.string.selected : R.string.view_route);
             item.select.setEnabled(!active);
@@ -132,14 +131,6 @@ public class RouteResultFragment extends Fragment {
             item.getRoot().setOnClickListener(v -> { if (!route.id.equals(selected.id)) select(route.id); });
             binding.routeList.addView(item.getRoot());
         }
-    }
-    /** The recommended route is drawn as a road sign. */
-    private void asSign(ItemRouteBinding item) {
-        item.getRoot().setBackgroundResource(R.drawable.bg_sign);
-        int on = ContextCompat.getColor(requireContext(), R.color.on_sign), quiet = ContextCompat.getColor(requireContext(), R.color.on_sign_muted);
-        for (android.widget.TextView text : new android.widget.TextView[]{item.duration, item.metrics, item.name, item.hazards, item.nearby, item.risk, item.select})
-            text.setTextColor(on);
-        item.reason.setTextColor(quiet);
     }
     /** "Fewer recorded hazards" is only said when the score is really below every other route's. */
     private boolean strictlyLowestRisk(Route route) {

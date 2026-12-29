@@ -1,3 +1,5 @@
 <resources>
-    <color name="splash_background">#1746B8</color>
+    <color name="splash_background">@color/background</color>
+    <color name="welcome_hill_far">#D3DFF7</color>
+    <color name="welcome_hill_near">#BFD0F0</color>
 </resources>

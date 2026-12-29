@@ -40,12 +40,12 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- The account sign: who you are and what you have contributed. -->
+            <!-- Who you are and what you have contributed. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_sign"
+                android:background="@drawable/bg_card_rounded"
                 android:orientation="vertical"
                 android:padding="20dp">
 
@@ -63,7 +63,7 @@
                         android:gravity="center"
                         android:importantForAccessibility="no"
                         android:textAppearance="@style/TextAppearance.SafeRoute.TitleLarge"
-                        android:textColor="@color/on_sign" />
+                        android:textColor="@color/on_primary_container" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -79,7 +79,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:textAppearance="@style/TextAppearance.SafeRoute.TitleLarge"
-                            android:textColor="@color/on_sign" />
+                            android:textColor="@color/ink" />
 
                         <TextView
                             android:id="@+id/tvEmail"
@@ -89,14 +89,14 @@
                             android:ellipsize="end"
                             android:maxLines="3"
                             android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
-                            android:textColor="@color/on_sign_muted" />
+                            android:textColor="@color/muted" />
 
                         <TextView
                             android:id="@+id/tvRole"
                             style="@style/Widget.SafeRoute.Tag"
                             android:layout_marginTop="8dp"
-                            android:backgroundTint="@color/sign_yellow"
-                            android:textColor="@color/on_sign_yellow" />
+                            android:backgroundTint="@color/primary_container"
+                            android:textColor="@color/on_primary_container" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -105,6 +105,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_soft_panel"
+                    android:paddingVertical="14dp"
                     android:orientation="horizontal"
                     android:visibility="gone">
 

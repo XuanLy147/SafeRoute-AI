@@ -30,7 +30,7 @@ public class ColorContrastTest {
         {R.color.warning, R.color.pending_container},
         {R.color.error, R.color.rejected_container}, {R.color.error, R.color.surface},
         {R.color.ink, R.color.background}, {R.color.muted, R.color.background}, {R.color.primary, R.color.background},
-        {R.color.on_sign, R.color.sign}, {R.color.on_sign_muted, R.color.sign}, {R.color.on_sign, R.color.road_on_sign},
+        {R.color.on_action, R.color.action}, {R.color.on_action, R.color.action_pressed},
         {R.color.on_sign_yellow, R.color.sign_yellow},
     };
     private static final int[][] GRAPHIC = {
@@ -38,7 +38,7 @@ public class ColorContrastTest {
         {R.color.severity_high, R.color.surface}, {R.color.accent, R.color.surface},
         {R.color.primary, R.color.primary_container},
         // The red border carries the warning sign on the page, on cards and on tiles.
-        {R.color.sign_red, R.color.on_sign}, {R.color.on_sign, R.color.road},
+        {R.color.sign_red, R.color.on_action}, {R.color.on_action, R.color.road},
     };
 
     @Test public void lightTheme() { check(); }

@@ -275,4 +275,6 @@ Chủ dự án chọn một trong ba hướng vẽ và áp dụng cho toàn bộ
 | Mọi màn, cỡ chữ 1,5 và xoay ngang | DONE_VERIFIED | `ScreenshotGalleryTest`, `AccessibilityAuditTest` |
 | Bản đồ thật, ảnh thật trên điện thoại | TODO | Chưa chạy bản này trên máy thật |
 
+Sau khi xem bản dựng, chủ dự án yêu cầu bỏ các khối xanh đặc; đã thay bằng thẻ trắng (xem đầu tài liệu thiết kế).
+
 Không đổi API, luồng hay quy tắc nghiệp vụ.

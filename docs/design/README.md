@@ -1,8 +1,8 @@
 # Design system — SafeRoute
 
-Hướng thiết kế: **biển chỉ đường**. Tấm xanh đặc với đường viền trắng mảnh nằm lùi vào trong, chỉ
-dành cho thứ quan trọng nhất của màn hình; mọi thứ còn lại nằm yên trên nền xanh nhạt và thẻ trắng.
-Ít icon, không dùng emoji. Lý do và các quyết định theo màn:
+Hướng thiết kế: sáng, thoáng, gợi đến đường sá. Thẻ trắng trên nền xanh xám rất nhạt; biển tam giác cảnh
+báo và dải mặt đường là hai hình riêng của ứng dụng. **Không dùng khối xanh đặc làm nền**: màu xanh chỉ ở
+nút chính, liên kết và lựa chọn đang bật. Ít icon, không dùng emoji. Lý do và các quyết định theo màn:
 `docs/superpowers/specs/2026-12-29-road-sign-ui-design.md`.
 
 | Thành phần | Vị trí |
@@ -12,7 +12,6 @@ dành cho thứ quan trọng nhất của màn hình; mọi thứ còn lại n�
 | Theme Material 3, splash | `res/values/themes.xml` |
 | Style component | `res/values/styles_polish.xml` |
 | Logo, launcher icon, splash | `scripts/design/generate_logo.py` (ghim bản đồ chứa con đường, chấm cam là nguy cơ; 4 hướng đã cân nhắc: `logo-concepts.png`) |
-| Tấm biển, viền trong của nút | `res/drawable/bg_sign.xml`, `fg_sign_line.xml` |
 | Biển tam giác (ghim, danh sách, dải đường) | `feature/map/HazardSign.java` |
 | Dải đường của một tuyến | `feature/routing/RoadStripView.java`, `RouteProgress.java` |
 | Ảnh nhỏ trong danh sách | `feature/reports/ReportThumbs.java` |
@@ -21,9 +20,8 @@ dành cho thứ quan trọng nhất của màn hình; mọi thứ còn lại n�
 
 Quy ước:
 
-- Bo góc: thẻ 16dp, nút và ô nhập 12dp, ảnh nhỏ 10dp, nhãn 7dp. Nút cao 54dp.
-- Nút chính dùng `Widget.SafeRoute.Primary` (có viền trong). Nút khai báo trong XML luôn ghi rõ `style`,
-  vì style mặc định của theme không mang viền này.
+- Bo góc: thẻ 16dp, nút 14dp, ô nhập 12dp, ảnh nhỏ 10dp, nhãn 7dp. Nút cao 54dp.
+- Mỗi màn chỉ có một nút xanh đặc: `Widget.SafeRoute.Primary`.
 - Xanh lá chỉ có nghĩa "đã xác minh". Mức độ đi theo vàng nâu, cam, đỏ và luôn có chữ hoặc kích thước đi kèm.
 - Biển viền liền là đã xác minh, viền đứt là chưa xác minh. Mức cao thì lớn hơn và nền đỏ.
 - Nút quay lại chỉ có một kiểu: `Widget.SafeRoute.Back`.

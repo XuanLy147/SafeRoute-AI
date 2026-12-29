@@ -1,36 +1,35 @@
 <resources>
     <!-- SafeRoute design tokens (light). Names kept stable; see values-night for dark. -->
-    <color name="primary">#1746B8</color>
+    <color name="primary">#2257D6</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="primary_container">#DCE6FB</color>
-    <color name="on_primary_container">#12389A</color>
+    <color name="primary_container">#E4ECFC</color>
+    <color name="on_primary_container">#1B449F</color>
     <color name="accent">#B5531A</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="accent_container">#FFF0C7</color>
     <color name="on_accent_container">#6B4300</color>
 
-    <!-- The road sign: a solid blue panel with a thin white line set inside it. Same idea in both themes. -->
-    <color name="sign">#1746B8</color>
-    <color name="sign_pressed">#12389A</color>
-    <color name="on_sign">#FFFFFF</color>
-    <color name="on_sign_muted">#D6E1FA</color>
-    <color name="sign_line">#D9FFFFFF</color>
+    <!-- Filled controls only. Panels and cards stay on "surface": blue is an accent, not a background. -->
+    <color name="action">#2257D6</color>
+    <color name="action_pressed">#1B47B4</color>
+    <color name="on_action">#FFFFFF</color>
+
+    <!-- The warning triangle and the road strip look the same in both themes. -->
     <color name="sign_yellow">#FFC928</color>
     <color name="on_sign_yellow">#3A2600</color>
     <color name="sign_red">#D8392B</color>
-    <color name="road">#33415F</color>
-    <color name="road_on_sign">#0C2E80</color>
+    <color name="road">#3A465E</color>
 
-    <color name="background">#EDF2FA</color>
+    <color name="background">#F3F6FB</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_dim">#E3EAF6</color>
-    <color name="ink">#0F2350</color>
-    <color name="muted">#50618A</color>
-    <color name="subtle">#6E7DA1</color>
-    <color name="outline">#C3D0E8</color>
+    <color name="surface_dim">#E8EDF6</color>
+    <color name="ink">#14213D</color>
+    <color name="muted">#566381</color>
+    <color name="subtle">#74809C</color>
+    <color name="outline">#CBD5E6</color>
 
-    <color name="info">#DCE6FB</color>
-    <color name="on_info">#12389A</color>
+    <color name="info">#E4ECFC</color>
+    <color name="on_info">#1B449F</color>
     <color name="warning">#855200</color>
     <color name="verified">#0B7A55</color>
     <color name="error">#B92C20</color>
@@ -43,5 +42,5 @@
     <color name="severity_low">#A87900</color>
     <color name="severity_medium">#D2601A</color>
     <color name="severity_high">#D8392B</color>
-    <color name="scrim">#660F2350</color>
+    <color name="scrim">#6614213D</color>
 </resources>
