@@ -25,7 +25,7 @@ def test_routing_compare_success(monkeypatch):
     assert len(data["routes"]) > 0
     assert "recommended_route_id" in data
     assert "disclaimer" in data
-    assert "SafeRoute AI không cam kết tuyến đường an toàn tuyệt đối" in data["disclaimer"]
+    assert "Ứng dụng không cam kết tuyến đường an toàn tuyệt đối" in data["disclaimer"]
 
 
 def test_routing_compare_identical_coordinates_returns_400():

@@ -119,7 +119,7 @@ class RouteCompareResponse(BaseModel):
         None, description="Explanation why this route is recommended based on recorded hazards."
     )
     disclaimer: str = Field(
-        default="SafeRoute AI không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế.",
+        default="Ứng dụng không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế.",
         description="Legal and safety disclaimer required by SafeRoute AI business rules.",
     )
     risk_assessment_status: Literal["AVAILABLE", "UNAVAILABLE", "PARTIAL", "INVALID"] | None = Field(

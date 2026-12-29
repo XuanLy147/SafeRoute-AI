@@ -278,3 +278,10 @@ Chủ dự án chọn một trong ba hướng vẽ và áp dụng cho toàn bộ
 Sau khi xem bản dựng, chủ dự án yêu cầu bỏ các khối xanh đặc; đã thay bằng thẻ trắng (xem đầu tài liệu thiết kế).
 
 Không đổi API, luồng hay quy tắc nghiệp vụ.
+
+## 26. Đổi tên hiển thị thành Saro — 29/12/2026
+
+Chủ dự án chọn tên **Saro** (viết gọn từ SafeRoute) và slogan "Cùng bạn đi đường an toàn".
+Đổi tên dưới icon, màn chào và mọi câu chữ người dùng thấy; `BrandNameTest` chặn tên cũ quay lại.
+Giữ nguyên `applicationId`, package, API và tên mô hình để bản mới cài đè được. Câu miễn trừ về tuyến đường
+không còn nhắc tên app.

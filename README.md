@@ -1,4 +1,7 @@
-# SafeRoute AI — COME FOR FOOD
+# Saro (SafeRoute AI) — COME FOR FOOD
+
+*Cùng bạn đi đường an toàn.* Saro là tên hiển thị của ứng dụng từ 29/12/2026, viết gọn từ SafeRoute.
+Repository, package Android, API và tên mô hình vẫn dùng SafeRoute.
 
 Ứng dụng Android Java 17/XML kết nối FastAPI, PostgreSQL/PostGIS, YOLOv12s v1.1
 và OSRM; bản đồ MapLibre Native/OpenFreeMap không cần Google Maps key. Báo cáo cộng đồng được người dùng xác nhận trước khi gửi ở

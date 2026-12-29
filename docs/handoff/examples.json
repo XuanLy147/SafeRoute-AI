@@ -44,7 +44,7 @@
     ],
     "recommended_route_id": "route_1",
     "recommendation_reason": "Tuyến 'Đ. Trần Hưng Đạo' được đề xuất dựa trên thời gian di chuyển dự kiến ngắn nhất (7 phút). Dữ liệu đánh giá nguy cơ mặt đường hiện chưa khả dụng.",
-    "disclaimer": "Tuyến đường được đề xuất dựa trên các nguy cơ mặt đường đã ghi nhận trong hệ thống. SafeRoute AI không cam kết tuyến đường an toàn tuyệt đối.",
+    "disclaimer": "Tuyến đường được đề xuất dựa trên các nguy cơ mặt đường đã ghi nhận trong hệ thống. Ứng dụng không cam kết tuyến đường an toàn tuyệt đối.",
     "risk_assessment_status": "UNAVAILABLE",
     "recommendation_basis": "DURATION_ETA_ONLY"
   },

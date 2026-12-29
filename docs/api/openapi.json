@@ -4994,7 +4994,7 @@
             "type": "string",
             "title": "Disclaimer",
             "description": "Legal and safety disclaimer required by SafeRoute AI business rules.",
-            "default": "SafeRoute AI không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế."
+            "default": "Ứng dụng không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế."
           },
           "risk_assessment_status": {
             "anyOf": [

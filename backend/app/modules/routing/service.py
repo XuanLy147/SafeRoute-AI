@@ -7,7 +7,7 @@ from .osrm_adapter import OsrmRoutesAdapter
 from .schemas import EvaluatedRoute, LatLng, RouteCandidate, RouteCompareResponse, TravelMode
 
 SAFE_ROUTE_DISCLAIMER = (
-    "SafeRoute AI không cam kết tuyến đường an toàn tuyệt đối. "
+    "Ứng dụng không cam kết tuyến đường an toàn tuyệt đối. "
     "Luôn quan sát điều kiện giao thông thực tế."
 )
 
