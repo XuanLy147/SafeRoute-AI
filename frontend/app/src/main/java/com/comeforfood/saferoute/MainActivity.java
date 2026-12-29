@@ -73,6 +73,7 @@ public class MainActivity extends AppCompatActivity {
         session.changes().observe(this, ignored -> {
             if(getSupportFragmentManager().isStateSaved())return;
             if(hadSession && !session.isLoggedIn()) {
+                com.comeforfood.saferoute.feature.auth.AccountDeletion.settle(this,false);
                 new ViewModelProvider(this).get(com.comeforfood.saferoute.feature.report.ReportDraft.class).clear();
                 LoginFragment login=new LoginFragment();Bundle args=new Bundle();args.putBoolean("expired",true);login.setArguments(args);
                 openRoot(login,R.id.nav_profile);
@@ -108,7 +109,7 @@ public class MainActivity extends AppCompatActivity {
         checkingSession=true;
         String token=session.getToken();long generation=session.generation();
         com.comeforfood.saferoute.core.network.ApiCalls.enqueueDetailed(this,((SafeRouteApp)getApplication()).api().service.me(),p->{
-            checkingSession=false;
+            checkingSession=false;com.comeforfood.saferoute.feature.auth.AccountDeletion.settle(this,true);
             if(SessionManager.knownRole(p.getRole()))session.saveIfUnchanged(generation,token,p.getEmail(),p.getRole(),p.getFullName());
         },(code,error)->{ checkingSession=false; /* 401 is handled centrally; offline keeps credentials. */ });
     }

@@ -35,20 +35,20 @@ public class AuthViewModel extends AndroidViewModel {
         boolean login=name==null;
         start(login?api.login(new AuthDto.LoginRequest(email,password)):api.register(new AuthDto.RegisterRequest(name,email,password)),
             !login,code->authMessage(code,!login),login?"Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.":
-                "Chưa xác nhận được đăng ký. Hãy thử đăng nhập trước khi đăng ký lại.");
+                "Chưa xác nhận được đăng ký. Hãy thử đăng nhập trước khi đăng ký lại.",false);
     }
     /** Ends every other session; this one continues with the new token. */
     public void changePassword(String current, String replacement) {
         start(api.changePassword(new AuthDto.ChangePasswordRequest(current,replacement)),false,
             code->code==403?"Mật khẩu hiện tại không đúng.":code==400?"Mật khẩu mới phải khác mật khẩu hiện tại.":ApiCalls.message(code),
-            "Chưa xác nhận được việc đổi mật khẩu. Thử đăng nhập bằng mật khẩu mới trước khi đổi lại.");
+            "Chưa xác nhận được việc đổi mật khẩu. Thử đăng nhập bằng mật khẩu mới trước khi đổi lại.",true);
     }
     public void resetPassword(String email, String code, String replacement) {
         start(api.resetPassword(new AuthDto.ResetPasswordRequest(email,code,replacement)),false,
             status->status==400||status==422?"Email hoặc mã không đúng, hoặc mã đã hết hạn.":ApiCalls.message(status),
-            "Chưa xác nhận được việc đặt lại. Thử đăng nhập bằng mật khẩu mới trước.");
+            "Chưa xác nhận được việc đặt lại. Thử đăng nhập bằng mật khẩu mới trước.",true);
     }
-    private void start(Call<AuthDto.AuthResponse> request, boolean registering, java.util.function.IntFunction<String> error, String offline) {
+    private void start(Call<AuthDto.AuthResponse> request, boolean registering, java.util.function.IntFunction<String> error, String offline, boolean passwordSet) {
         if (state.getValue().loading) return;
         registered=false; long id=++attempt, generation=session.generation();
         state.setValue(new State(true,false,""));
@@ -64,6 +64,14 @@ public class AuthViewModel extends AndroidViewModel {
                 AuthDto.AuthResponse body=r.body();
                 if(body.getAccessToken()==null || body.getAccessToken().isEmpty() || !"bearer".equalsIgnoreCase(body.getTokenType())) {
                     fail("Máy chủ trả thông tin đăng nhập chưa hợp lệ. Vui lòng thử lại.");return;
+                }
+                if(passwordSet) {
+                    // The old password and token no longer work: a failed /me call must not lose this answer.
+                    if(SessionManager.knownRole(body.getRole()) && body.getEmail()!=null
+                            && session.saveIfUnchanged(generation,body.getAccessToken(),body.getEmail(),body.getRole(),body.getFullName()))
+                        state.setValue(new State(false,true,""));
+                    else fail("Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.");
+                    return;
                 }
                 verify(body.getAccessToken(),generation,id);
             }
@@ -91,6 +99,8 @@ public class AuthViewModel extends AndroidViewModel {
                 if(!SessionManager.knownRole(p.getRole()) || p.getEmail()==null) {
                     fail("Không xác minh được quyền tài khoản. Vui lòng thử lại.");return;
                 }
+                // A new account cannot own reports written before it existed (same address, deleted account).
+                if(registered)com.comeforfood.saferoute.feature.report.ReportQueue.removeAll(getApplication(),p.getEmail());
                 if(!session.saveIfUnchanged(generation,token,p.getEmail(),p.getRole(),p.getFullName())) {
                     fail("Phiên đã thay đổi. Vui lòng đăng nhập lại.");return;
                 }

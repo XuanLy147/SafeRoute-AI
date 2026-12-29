@@ -45,9 +45,9 @@ class ReportCreateRequest(BaseModel):
         if value is None:
             return None
         now = datetime.now(UTC)
-        if value > now + timedelta(minutes=10) or value < now - MAX_QUEUED:
+        if value < now - MAX_QUEUED:
             raise ValueError("Thời điểm ghi nhận phải trong 7 ngày gần đây")
-        return min(value, now)
+        return min(value, now)  # A phone clock that runs fast must not lose the report.
 
 
 class VotesSummary(BaseModel):

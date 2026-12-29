@@ -30,6 +30,8 @@ public class ReportQueueTest {
     private static final String ME = "me@example.invalid";
     private final List<String> uploads = Collections.synchronizedList(new ArrayList<>());
     private final List<String> creates = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> senders = Collections.synchronizedList(new ArrayList<>());
+    private volatile Runnable duringUpload = () -> {};
     private volatile int uploadCode = 200, createCode = 201;
     private SafeRouteApp app;
     private ApiService api;
@@ -41,6 +43,8 @@ public class ReportQueueTest {
         server.setDispatcher(new Dispatcher() {
             @Override public MockResponse dispatch(RecordedRequest request) {
                 boolean photo = !request.getPath().equals("/api/v1/reports");
+                senders.add(request.getHeader("Authorization"));
+                if (photo) duringUpload.run();
                 (photo ? uploads : creates).add(request.getBody().readUtf8());
                 int code = photo ? uploadCode : createCode;
                 String body = code >= 400 ? "{}" : photo ? "{\"image_id\":\"photo-" + uploads.size() + "\"}"
@@ -64,7 +68,7 @@ public class ReportQueueTest {
 
     @Test public void sentReportLeavesTheQueue() throws Exception {
         String id = add(ME, Instant.now());
-        assertFalse(ReportQueue.send(app, api, ME));
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
         assertEquals(1, creates.size());
         assertTrue(creates.get(0), creates.get(0).contains(id) && creates.get(0).contains("photo-1") && creates.get(0).contains("observed_at"));
         assertTrue(ReportQueue.isEmpty(app));
@@ -73,10 +77,10 @@ public class ReportQueueTest {
     @Test public void serverErrorKeepsTheReportAndItsUploadedPhoto() throws Exception {
         String id = add(ME, Instant.now());
         createCode = 503;
-        assertTrue("Must be tried again", ReportQueue.send(app, api, ME));
+        assertTrue("Must be tried again", ReportQueue.send(app, api, ME, "token-me"));
         assertEquals(1, ReportQueue.items(app, ME).size());
         createCode = 201;
-        assertFalse(ReportQueue.send(app, api, ME));
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
         assertEquals("The photo is uploaded once", 1, uploads.size());
         assertEquals(2, creates.size());
         for (String body : creates) assertTrue("Same id every time", body.contains(id));
@@ -86,14 +90,14 @@ public class ReportQueueTest {
     @Test public void noNetworkKeepsTheReport() throws Exception {
         add(ME, Instant.now());
         server.shutdown();
-        assertTrue(ReportQueue.send(app, api, ME));
+        assertTrue(ReportQueue.send(app, api, ME, "token-me"));
         assertEquals(1, ReportQueue.items(app, ME).size());
         assertNull(ReportQueue.items(app, ME).get(0).problem);
     }
 
     @Test public void anotherAccountsReportIsNeitherSentNorShown() throws Exception {
         add("other@example.invalid", Instant.now());
-        assertFalse(ReportQueue.send(app, api, ME));
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
         assertTrue(creates.isEmpty() && uploads.isEmpty());
         assertTrue(ReportQueue.items(app, ME).isEmpty());
         assertEquals(1, ReportQueue.items(app, "other@example.invalid").size());
@@ -102,11 +106,11 @@ public class ReportQueueTest {
     @Test public void refusedReportStaysWithAReasonAndDoesNotBlockTheNext() throws Exception {
         add(ME, Instant.now().minus(Duration.ofDays(9)));
         createCode = 422;
-        assertFalse(ReportQueue.send(app, api, ME));
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
         assertEquals(app.getString(R.string.queue_too_old), ReportQueue.items(app, ME).get(0).problem);
         createCode = 201;
         add(ME, Instant.now());
-        assertFalse(ReportQueue.send(app, api, ME));
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
         assertEquals("Refused one is not resent by itself", 2, creates.size());
         assertEquals(1, ReportQueue.items(app, ME).size());
     }
@@ -114,8 +118,45 @@ public class ReportQueueTest {
     @Test public void expiredSessionStopsWithoutLosingAnything() throws Exception {
         add(ME, Instant.now());
         uploadCode = 401;
-        assertFalse(ReportQueue.send(app, api, ME));
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
         assertEquals(1, ReportQueue.items(app, ME).size());
         assertNull(ReportQueue.items(app, ME).get(0).problem);
+    }
+
+    @Test public void redirectIsNotMistakenForSuccess() throws Exception {
+        add(ME, Instant.now());
+        createCode = 302;
+        assertTrue(ReportQueue.send(app, api, ME, "token-me"));
+        assertEquals(1, ReportQueue.items(app, ME).size());
+        uploadCode = 308;
+        add(ME, Instant.now());
+        assertTrue(ReportQueue.send(app, api, ME, "token-me"));
+        assertEquals(2, ReportQueue.items(app, ME).size());
+    }
+
+    @Test public void accountSwitchWhileSendingKeepsTheWritersIdentity() throws Exception {
+        add(ME, Instant.now());
+        duringUpload = () -> new com.comeforfood.saferoute.core.session.SessionManager(app)
+            .saveSession("token-other", "other@example.invalid", "USER", "Other");
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
+        assertEquals(java.util.Arrays.asList("Bearer token-me", "Bearer token-me"), senders);
+        new com.comeforfood.saferoute.core.session.SessionManager(app).clearSession();
+    }
+
+    @Test public void reportDeletedWhileSendingIsNotPublished() throws Exception {
+        add(ME, Instant.now().minusSeconds(60));
+        String second = add(ME, Instant.now());
+        duringUpload = () -> ReportQueue.remove(app, second);
+        assertFalse(ReportQueue.send(app, api, ME, "token-me"));
+        assertEquals(1, creates.size());
+        assertFalse(creates.get(0).contains(second));
+    }
+
+    @Test public void retryDoesNotReviveAReportThatWasSent() throws Exception {
+        add(ME, Instant.now());
+        ReportQueue.Item shown = ReportQueue.items(app, ME).get(0);
+        ReportQueue.send(app, api, ME, "token-me");
+        ReportQueue.retry(app, shown);
+        assertTrue(ReportQueue.isEmpty(app));
     }
 }

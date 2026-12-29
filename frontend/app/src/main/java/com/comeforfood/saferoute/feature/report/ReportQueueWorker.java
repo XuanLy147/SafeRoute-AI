@@ -13,8 +13,12 @@ public class ReportQueueWorker extends Worker {
     @NonNull @Override public Result doWork() {
         SessionManager session = new SessionManager(getApplicationContext());
         if (!session.isLoggedIn()) return Result.success(); // Scheduled again after sign-in.
+        String token = session.getToken(), owner = session.getEmail();
+        if (token == null || !token.equals(session.getToken())) return Result.retry(); // Another account signed in between.
         boolean again = ReportQueue.send(getApplicationContext(),
-                ((SafeRouteApp) getApplicationContext()).api().service, session.getEmail());
-        return again ? Result.retry() : Result.success();
+                ((SafeRouteApp) getApplicationContext()).api().service, owner, token);
+        // A new token (password changed, other account) still has its own reports to send.
+        boolean changed = session.isLoggedIn() && !token.equals(session.getToken());
+        return again || changed ? Result.retry() : Result.success();
     }
 }

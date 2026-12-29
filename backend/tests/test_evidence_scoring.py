@@ -111,6 +111,13 @@ def test_repaired_patch_is_listed_but_adds_no_risk():
     compare([a])
     assert a.risk.score==0 and a.risk.hazards_count==1
 
+def test_repaired_patch_never_outranks_real_potholes():
+    patched=route("patched",100,[hazard(category="Repair")])
+    potholes=route("potholes",100,[hazard(id=str(i),severity="MEDIUM",lat=10+i) for i in range(3)])
+    result=compare([patched,potholes])
+    assert patched.verified_high_count==0
+    assert result.recommended_route_id=="patched"
+
 def test_single_route_no_fake_alternatives():
     result=compare([route("a",100,[])])
     assert len(result.routes)==1 and result.recommendation_basis=="SINGLE_ROUTE"

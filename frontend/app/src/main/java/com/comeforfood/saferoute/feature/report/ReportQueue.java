@@ -94,7 +94,10 @@ public final class ReportQueue {
     public static void retry(Context context, Item item) throws IOException {
         item.problem = null;
         item.report.setImageId(null); // The server may have dropped a photo that was never used.
-        synchronized (FILES) { save(context, item); }
+        synchronized (FILES) {
+            if (!entry(context, item.id).exists()) return; // Sent or deleted meanwhile.
+            save(context, item);
+        }
         schedule(context);
     }
 
@@ -107,15 +110,21 @@ public final class ReportQueue {
         WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, work);
     }
 
-    /** Blocking; call from a worker thread. @return true when something should be tried again later */
-    public static boolean send(Context context, ApiService api, String owner) {
+    /**
+     * Blocking; call from a worker thread. The token must be the owner's: it is used for every
+     * request, so a report cannot end up in the account that signs in meanwhile.
+     * @return true when something should be tried again later
+     */
+    public static boolean send(Context context, ApiService api, String owner, String token) {
         synchronized (SENDING) {
             for (Item item : items(context, owner)) {
                 if (item.problem != null) continue;
                 try {
-                    int code = sendOne(context, api, item);
+                    int code = sendOne(context, api, item, "Bearer " + token);
+                    if (code == GONE) continue;
                     if (code == 401) return false; // Signed out: continues after the next sign-in.
                     if (code == 429 || code >= 500) return true;
+                    if (code < 200 || code >= 300 && code < 400) return true; // A proxy page, not our server.
                     if (code >= 400) {
                         item.problem = tooOld(item) ? context.getString(R.string.queue_too_old) : ApiCalls.message(code);
                         synchronized (FILES) { if (entry(context, item.id).exists()) save(context, item); }
@@ -126,17 +135,25 @@ public final class ReportQueue {
         }
     }
 
-    private static int sendOne(Context context, ApiService api, Item item) throws IOException {
+    private static final int GONE = -1;
+
+    private static boolean waiting(Context context, Item item) {
+        synchronized (FILES) { return entry(context, item.id).exists(); }
+    }
+
+    private static int sendOne(Context context, ApiService api, Item item, String bearer) throws IOException {
+        if (!waiting(context, item)) return GONE; // Deleted by the user after the list was read.
         if (item.report.getImageId() == null) {
             File photo = photo(context, item.id);
             if (!photo.isFile()) return 400;
-            Response<JsonObject> uploaded = api.upload(ImageUpload.part(Files.readAllBytes(photo.toPath()))).execute();
+            Response<JsonObject> uploaded = api.uploadAs(bearer, ImageUpload.part(Files.readAllBytes(photo.toPath()))).execute();
             if (!uploaded.isSuccessful()) return code(uploaded);
             if (uploaded.body() == null || !uploaded.body().has("image_id")) return 502;
             item.report.setImageId(uploaded.body().get("image_id").getAsString());
             synchronized (FILES) { if (entry(context, item.id).exists()) save(context, item); }
         }
-        return code(api.create(item.report).execute());
+        if (!waiting(context, item)) return GONE;
+        return code(api.createAs(bearer, item.report).execute());
     }
 
     /** The server takes observations up to 7 days old. */

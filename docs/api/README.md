@@ -34,9 +34,11 @@ Chỉ lưu `openapi.json` khi xuất được từ FastAPI thật (sinh lại b�
 - `GET`/`PUT /reports/{id}/condition` với `state` là `STILL_THERE` hoặc `FIXED`, chỉ cho báo cáo VERIFIED. Người gửi
   không tự xác nhận "vẫn còn" (403). `GET /review/fixed-claims` liệt kê báo cáo được báo là đã sửa.
 - **Gửi lặp an toàn.** `POST /reports` nhận `client_request_id` (UUID; gửi lại trả 200 cùng báo cáo) và `observed_at`
-  (có múi giờ, tối đa 7 ngày trước). `category_user` chỉ nhận danh sách cố định. Giới hạn 30 báo cáo/10 phút.
+  (có múi giờ, tối đa 7 ngày trước; giờ ở tương lai được lưu thành lúc nhận). `category_user` chỉ nhận danh sách cố định. Giới hạn 30 báo cáo/10 phút.
 - **Thông báo.** `GET /notifications`, `POST /notifications/read?up_to=<id>`.
 - **Tài khoản.** `POST /auth/change-password`, `/auth/reset-password`, `/auth/delete-account`,
   `POST /admin/users/{id}/reset-code`. Mật khẩu mới tối thiểu 8 ký tự. Đổi hoặc đặt lại mật khẩu kết thúc các phiên cũ.
+  Xóa tài khoản: báo cáo chờ duyệt bị xóa; báo cáo bị từ chối mất ảnh và mô tả nhưng giữ quyết định kiểm duyệt; báo cáo
+  đã xác minh hoặc đã sửa ở lại, không gắn với ai.
 - **Chấm điểm tuyến** `recorded-hazards-v2-2026-12-29` chạy ở mọi môi trường, `risk_policy_status` là `EXPERIMENTAL`.
   Các báo cáo cùng loại trong 15 m tính là một nguy cơ. `/ready` trả `risk_policy_revision` và `risk_policy_status`.

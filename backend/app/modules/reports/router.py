@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import error_responses
 from app.core.rate_limit import reports_limit
-from app.core.security import get_current_user, get_optional_user, is_reviewer
+from app.core.security import get_current_user, get_optional_user, is_reviewer, require_active
 from app.db.geo import make_point, point_to_coords
 from app.db.session import get_db
 from app.models.entities import (
@@ -24,7 +24,7 @@ from app.models.entities import (
 from app.modules.ai.verification import CLIENT, SERVER, verify_report_photo
 from app.modules.images.router import find_image
 from app.modules.images.service import image_url as private_image_url
-from app.modules.reports.lifecycle import active_filter, is_expired
+from app.modules.reports.lifecycle import active_filter, is_expired, last_seen_column
 from app.modules.reports.schemas import (
     ConditionRequest,
     ConditionResponse,
@@ -105,6 +105,7 @@ def create_report(
     if (saved := already_saved()) is not None:
         response.status_code = status.HTTP_200_OK
         return report_item(saved, current_user)
+    require_active(db, user_id)
     now = datetime.now(UTC)
     report = Report(
         user_id=current_user.id,
@@ -215,7 +216,8 @@ def get_reports(
                 func.ST_MakeEnvelope(west, south, east, north, 4326),
             )
         )
-    reports = query.order_by(Report.observed_at.desc(), Report.id.desc()).offset(offset).limit(limit).all()
+    # Same time as active_filter: a hazard confirmed today is as current as one reported today.
+    reports = query.order_by(last_seen_column().desc(), Report.id.desc()).offset(offset).limit(limit).all()
     return [report_item(r, viewer) for r in reports]
 
 
@@ -357,10 +359,12 @@ def set_condition(
     now = datetime.now(UTC)
     check = next((c for c in report.condition_checks if c.user_id == current_user.id), None)
     if check is None:
-        db.add(ReportConditionCheck(report_id=report.id, user_id=current_user.id, state=request.state, created_at=now))
+        report.condition_checks.append(ReportConditionCheck(user_id=current_user.id, state=request.state, created_at=now))
     else:
         check.state, check.created_at = request.state, now
-    if request.state == "STILL_THERE":
-        report.last_confirmed_at = now
+    # Recomputed, so changing the answer to FIXED also takes the confirmation back.
+    report.last_confirmed_at = max(
+        (c.created_at for c in report.condition_checks if c.state == "STILL_THERE"), default=None
+    )
     db.commit()
     return _condition(db, report, current_user)

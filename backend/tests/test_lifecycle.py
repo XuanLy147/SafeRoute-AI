@@ -160,9 +160,37 @@ def test_late_report_keeps_its_time_within_seven_days(http):  # noqa: F811
     seen = datetime.now(UTC) - timedelta(days=2)
     saved = send(http, user, observed_at=seen.isoformat()).json()
     assert datetime.fromisoformat(saved["observed_at"]) == seen
-    for bad in (datetime.now(UTC) - timedelta(days=8), datetime.now(UTC) + timedelta(hours=1)):
-        assert send(http, user, observed_at=bad.isoformat()).status_code == 422
+    old = datetime.now(UTC) - timedelta(days=8)
+    assert send(http, user, observed_at=old.isoformat()).status_code == 422
+    # A phone clock that runs fast: accepted, but never stored in the future.
+    ahead = send(http, user, observed_at=(datetime.now(UTC) + timedelta(hours=1)).isoformat())
+    assert ahead.status_code == 201
+    assert datetime.fromisoformat(ahead.json()["observed_at"]) <= datetime.now(UTC)
     assert send(http, user, observed_at="2026-12-29T08:00:00").status_code == 422  # no time zone
+
+
+def test_taking_back_a_confirmation_ends_its_effect(http, db):  # noqa: F811
+    _, user = account(http)
+    _, other = account(http, "other@example.com")
+    id_ = send(http, user).json()["id"]
+    decide(http, staff(http, db), id_, "VERIFIED")
+    age(db, id_, 200)
+    url = f"{API}/reports/{id_}/condition"
+    http.put(url, headers=other, json={"state": "STILL_THERE"})
+    assert id_ in public_ids(http)
+    assert http.put(url, headers=other, json={"state": "FIXED"}).json()["last_confirmed_at"] is None
+    assert id_ not in public_ids(http)
+
+
+def test_public_list_puts_recently_confirmed_first(http, db):  # noqa: F811
+    _, user = account(http)
+    review = staff(http, db)
+    old, new = send(http, user).json()["id"], send(http, user).json()["id"]
+    for id_ in (old, new):
+        decide(http, review, id_, "VERIFIED")
+    age(db, old, 170, confirmed=0)
+    age(db, new, 5)
+    assert public_ids(http, "?limit=1") == [old]
 
 
 # ---- notifications
@@ -242,12 +270,20 @@ def test_deleting_an_account_removes_the_person_and_keeps_verified_hazards(http,
     decide(http, review, kept, "VERIFIED")
     theirs = send(http, other).json()["id"]
     http.post(f"{API}/reports/{theirs}/votes", headers=user, json={"vote_type": "SUPPORT"})
-    assert len(list(Path(settings.UPLOAD_DIR).iterdir())) == 3
+    rejected = send(http, user, image_id=with_photo(), description="Biển số 59X").json()["id"]
+    decide(http, review, rejected, "REJECTED")
+    # A photo stored before keys carried the extension.
+    legacy = db.scalar(select(ReportImage).where(ReportImage.report_id == gone))
+    legacy.object_key = legacy.object_key.split(".")[0]
+    db.commit()
+    assert len(list(Path(settings.UPLOAD_DIR).iterdir())) == 4
 
     url = f"{API}/auth/delete-account"
     assert http.post(url, headers=user, json={"password": "wrong"}).status_code == 403
     assert http.post(url, headers=user, json={"password": "fixture-password"}).json() == {"deleted": True}
     db.expire_all()
+    refused = db.get(Report, rejected)
+    assert (refused.description, refused.images, len(refused.review_logs)) == (None, [], 1)
     row = db.get(User, data["user_id"])
     assert (row.full_name, row.password_hash, row.email) == (None, "!", f"deleted-{row.id}@deleted.invalid")
     assert db.get(Report, gone) is None and db.get(Report, kept).description is None

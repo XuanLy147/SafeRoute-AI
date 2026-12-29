@@ -8,11 +8,11 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import error_responses
 from app.core.rate_limit import upload_limit
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_active
 from app.db.session import get_db
 from app.models.entities import ReportImage, User, UserRole
 from app.modules.images.schemas import ImageUploadResponse
-from app.modules.images.service import save_uploaded_image
+from app.modules.images.service import save_uploaded_image, stored_file
 
 router = APIRouter(responses=error_responses(400, 401, 403, 404, 413, 429, 503))
 
@@ -43,6 +43,7 @@ def upload_image(
         height=metadata["height"],
     )
     try:
+        require_active(db, current_user.id)
         db.add(row)
         db.commit()
     except Exception:
@@ -57,23 +58,15 @@ def get_image(image_id: str, current_user: User = Depends(get_current_user), db:
     row = find_image(db, image_id)
     if row.owner_id != current_user.id and current_user.role not in (UserRole.REVIEWER, UserRole.ADMIN):
         raise HTTPException(403, "Private image access denied")
-    keys = (
-        [row.object_key]
-        if Path(row.object_key).suffix
-        else [row.object_key + e for e in (".jpg", ".png", ".webp", ".jpeg")]
+    path = stored_file(row.object_key)
+    if path is None:
+        raise HTTPException(404, "Image object missing")
+    return FileResponse(
+        path,
+        media_type=row.mime,
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'",
+        },
     )
-    for key in keys:
-        if not re.fullmatch(r"[a-f0-9]{32}\.(jpg|jpeg|png|webp)", key):
-            continue
-        path = Path(settings.UPLOAD_DIR) / key
-        if path.is_file():
-            return FileResponse(
-                path,
-                media_type=row.mime,
-                headers={
-                    "Cache-Control": "private, no-store",
-                    "X-Content-Type-Options": "nosniff",
-                    "Content-Security-Policy": "default-src 'none'",
-                },
-            )
-    raise HTTPException(404, "Image object missing")

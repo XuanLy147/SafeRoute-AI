@@ -62,9 +62,10 @@
 
     <string name="account_delete">Xóa tài khoản</string>
     <string name="account_delete_question">Xóa tài khoản vĩnh viễn?</string>
-    <string name="account_delete_body">Tên, email, bình chọn, thông báo, các báo cáo chờ duyệt hoặc bị từ chối cùng ảnh của chúng sẽ bị xóa và không khôi phục được.\n\nBáo cáo đã xác minh ở lại bản đồ kèm ảnh để cảnh báo người khác, không còn mô tả và không gắn với bạn.</string>
+    <string name="account_delete_body">Tên, email, bình chọn, thông báo và báo cáo chờ duyệt sẽ bị xóa và không khôi phục được. Báo cáo bị từ chối mất ảnh và mô tả, chỉ còn lại quyết định kiểm duyệt.\n\nBáo cáo đã xác minh ở lại bản đồ kèm ảnh để cảnh báo người khác, không còn mô tả và không gắn với bạn.</string>
     <string name="account_delete_keep">Giữ tài khoản</string>
     <string name="account_delete_last_admin">Đây là quản trị viên cuối cùng. Cấp quyền cho người khác trước.</string>
+    <string name="account_delete_unknown">Chưa biết máy chủ đã xóa hay chưa. Kiểm tra mạng rồi thử lại.</string>
     <string name="account_deleted">Đã xóa tài khoản.</string>
 
     <string name="admin_reset_code">Cấp mã mật khẩu</string>

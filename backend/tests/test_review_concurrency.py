@@ -1,12 +1,14 @@
 """Transaction races on a disposable, explicitly opted-in PostGIS database only."""
 import os
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import create_engine, delete, event, select
+from sqlalchemy import create_engine, delete, event, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
@@ -130,3 +132,86 @@ def test_same_report_sent_twice_at_once_is_saved_once(committed_fixture):
         with Session(engine) as db:
             db.execute(delete(Report).where(Report.client_request_id == str(request.client_request_id)))
             db.commit()
+
+
+@pytest.fixture
+def submitter(committed_fixture):
+    """A user with a password and one pending report, next to the reviewer of committed_fixture."""
+    from app.core.security import get_password_hash
+
+    engine, (reviewer_id, _, _) = committed_fixture
+    with Session(engine) as db:
+        user = User(email=f"sender-{uuid.uuid4().hex}@example.invalid", password_hash=get_password_hash("fixture-password"))
+        db.add(user)
+        db.flush()
+        report = Report(user_id=user.id, category_user="D40", severity="LOW",
+                        status=ReportStatus.PENDING_VERIFICATION, location=make_point(106.678, 10.755))
+        db.add(report)
+        db.commit()
+        ids = user.id, report.id
+    try:
+        yield engine, reviewer_id, *ids
+    finally:
+        with Session(engine) as db:
+            db.execute(delete(ReviewLog).where(ReviewLog.report_id == ids[1]))
+            db.execute(delete(Report).where(Report.user_id == ids[0]))
+            db.execute(delete(User).where(User.id == ids[0]))
+            db.commit()
+
+
+def wait_until_blocked(engine):
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as probe:
+        for _ in range(100):
+            if probe.scalar(text("SELECT count(*) FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0")):
+                return
+            time.sleep(0.05)
+    raise AssertionError("Nothing is waiting for a lock")
+
+
+def test_deleting_an_account_during_a_review_does_not_deadlock(submitter):
+    from app.modules.auth.account import delete_account
+
+    engine, reviewer_id, user_id, report_id = submitter
+
+    def leave():
+        with Session(engine, autoflush=False) as db:
+            delete_account(db, db.get(User, user_id), "fixture-password")
+
+    with ThreadPoolExecutor(max_workers=1) as worker, Session(engine) as db:
+        db.query(Report).filter(Report.id == report_id).with_for_update().one()  # The review has the report.
+        leaving = worker.submit(leave)
+        wait_until_blocked(engine)
+        review_report_status(report_id, ReviewStatusPatchRequest(status=ReportStatus.VERIFIED, reason="QA lock order"),
+                             current_user=db.get(User, reviewer_id), db=db)
+        leaving.result(timeout=10)
+    with Session(engine) as db:
+        assert db.get(User, user_id).deleted_at is not None
+        assert db.get(Report, report_id).status == ReportStatus.VERIFIED
+
+
+def test_nothing_is_added_for_an_account_being_deleted(submitter):
+    from fastapi import BackgroundTasks, Response
+
+    from app.modules.reports.router import create_report
+    from app.modules.reports.schemas import ReportCreateRequest
+
+    engine, _, user_id, _ = submitter
+    signed_in = threading.Event()
+
+    def send():
+        with Session(engine, autoflush=False) as db:
+            sender = db.get(User, user_id)
+            signed_in.set()
+            with pytest.raises(HTTPException) as refused:
+                create_report(ReportCreateRequest(latitude=10, longitude=106, category_user="D40"),
+                              BackgroundTasks(), Response(), current_user=sender, db=db)
+            return refused.value.status_code
+
+    with ThreadPoolExecutor(max_workers=1) as worker, Session(engine) as db:
+        user = db.query(User).filter(User.id == user_id).with_for_update().one()
+        sending = worker.submit(send)
+        assert signed_in.wait(5)
+        wait_until_blocked(engine)
+        user.deleted_at = datetime.now(UTC)
+        db.commit()
+        assert sending.result(timeout=10) == 401

@@ -36,6 +36,9 @@ public interface ApiService {
     @GET("api/v1/reports/mine") Call<List<ReportDto.ReportResponse>> mine();
     @GET("api/v1/reports/{id}") Call<ReportDto.ReportResponse> detail(@Path("id") String id);
     @POST("api/v1/reports") Call<ReportDto.ReportResponse> create(@Body ReportDto.CreateRequest body);
+    /** For the queue: sent as the account that wrote the report, whoever is signed in now. */
+    @POST("api/v1/reports") Call<ReportDto.ReportResponse> createAs(@Header("Authorization") String bearer, @Body ReportDto.CreateRequest body);
+    @Multipart @POST("api/v1/images") Call<JsonObject> uploadAs(@Header("Authorization") String bearer, @Part MultipartBody.Part file);
     @POST("api/v1/reports/{id}/votes") Call<JsonObject> vote(@Path("id") String id, @Body ReportDto.VoteRequest body);
     @GET("api/v1/review/queue") Call<List<ReportDto.ReportResponse>> queue();
     @PATCH("api/v1/reports/{id}/status") Call<JsonObject> review(@Path("id") String id, @Body ReportDto.ReviewDecisionRequest body);

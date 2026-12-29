@@ -5,13 +5,11 @@ import hmac
 import logging
 import secrets
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
 from app.models.entities import (
     CommunityVote,
@@ -23,6 +21,7 @@ from app.models.entities import (
     User,
     UserRole,
 )
+from app.modules.images.service import stored_file
 
 logger = logging.getLogger(__name__)
 RESET_CODE_MINUTES = 30
@@ -65,10 +64,15 @@ def reset_code_matches(user: User | None, code: str) -> bool:
 def delete_account(db: Session, user: User, password: str) -> None:
     """Remove the person, keep the public road evidence.
 
-    Undecided and rejected reports go, with their photos. Verified and resolved hazards stay
-    on the map without a description and point to an account row that identifies nobody.
+    Undecided reports go, with their photos. Rejected ones lose photo and description; the row
+    stays because reviewers' decisions are an append-only record. Verified and resolved hazards
+    stay on the map without a description. All point to an account row that identifies nobody.
     """
     db.execute(text(ADMIN_LOCK))
+    # Lock order everywhere: report, then user. A reviewer deciding one of these reports holds
+    # the report and then needs this user row for the notification.
+    mine = select(Report).where(Report.user_id == user.id).order_by(Report.id).with_for_update()
+    db.scalars(mine).all()
     db.refresh(user, with_for_update=True)
     if user.deleted_at is not None or not verify_password(password, user.password_hash):
         raise HTTPException(403, "Mật khẩu không chính xác.")
@@ -79,15 +83,19 @@ def delete_account(db: Session, user: User, password: str) -> None:
         )
         if not others:
             raise HTTPException(409, "Đây là quản trị viên cuối cùng. Hãy cấp quyền cho người khác trước.")
-    kept = (ReportStatus.VERIFIED, ReportStatus.RESOLVED)
     photos: list[str] = []
-    for report in db.scalars(select(Report).where(Report.user_id == user.id).with_for_update()):
-        if report.status in kept:
-            report.description = None
-            report.client_request_id = None
-        else:
+    # Read again: nothing can be added now that the user row is locked.
+    for report in db.scalars(mine.execution_options(populate_existing=True)).all():
+        if report.status in (ReportStatus.PENDING_VERIFICATION, ReportStatus.REJECTED):
             photos += [i.object_key for i in report.images]
+        if report.status == ReportStatus.PENDING_VERIFICATION:
             db.delete(report)
+            continue
+        report.description = None
+        report.client_request_id = None
+        if report.status == ReportStatus.REJECTED:
+            for image in list(report.images):
+                db.delete(image)
     db.flush()
     unattached = db.scalars(
         select(ReportImage).where(ReportImage.owner_id == user.id, ReportImage.report_id.is_(None))
@@ -107,6 +115,10 @@ def delete_account(db: Session, user: User, password: str) -> None:
     db.commit()
     for key in photos:
         try:
-            (Path(settings.UPLOAD_DIR) / key).unlink(missing_ok=True)
+            path = stored_file(key)
+            if path is None:
+                logger.warning("A photo of a deleted account was not on disk")
+            else:
+                path.unlink(missing_ok=True)
         except OSError:
             logger.exception("Could not remove a photo of a deleted account")

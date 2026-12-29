@@ -1,6 +1,7 @@
 package com.comeforfood.saferoute.feature.auth;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
@@ -16,9 +17,16 @@ import com.comeforfood.saferoute.core.network.ApiCalls;
 import com.comeforfood.saferoute.core.session.SessionManager;
 import com.comeforfood.saferoute.feature.report.ReportQueue;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.gson.JsonObject;
+import java.util.function.BiConsumer;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 /** Says exactly what goes and what stays, then asks for the password. */
 public final class AccountDeletion {
+    private static final String EMAIL = "email";
+
     private AccountDeletion() {}
 
     public static void ask(Fragment screen) {
@@ -44,21 +52,54 @@ public final class AccountDeletion {
                 if (password.getText().length() == 0) { password.setError(context.getString(R.string.password_current_rule)); return; }
                 confirm.setEnabled(false);
                 SafeRouteApp app = (SafeRouteApp) screen.requireActivity().getApplication();
-                MainActivity host = (MainActivity) screen.requireActivity();
-                String email = new SessionManager(context).getEmail();
-                ApiCalls.enqueueDetailed(screen.getViewLifecycleOwner(),
-                        app.api().service.deleteAccount(new AuthDto.DeleteAccountRequest(password.getText().toString())), done -> {
-                    dialog.dismiss();
-                    ReportQueue.removeAll(app, email);
+                send(app, password.getText().toString(), () -> {
+                    if (dialog.isShowing()) dialog.dismiss();
                     Toast.makeText(app, R.string.account_deleted, Toast.LENGTH_LONG).show();
-                    host.logout();
+                    if (screen.isAdded()) ((MainActivity) screen.requireActivity()).logout();
                 }, (code, message) -> {
+                    if (!dialog.isShowing()) return;
                     confirm.setEnabled(true);
-                    password.setError(code == 403 ? context.getString(R.string.password_wrong)
-                            : code == 409 ? context.getString(R.string.account_delete_last_admin) : message);
+                    password.setError(code == 403 ? app.getString(R.string.password_wrong)
+                            : code == 409 ? app.getString(R.string.account_delete_last_admin) : message);
                 });
             });
         });
         dialog.show();
+    }
+
+    /** Not tied to the screen: rotating or leaving must not hide that the account is gone. */
+    private static void send(SafeRouteApp app, String password, Runnable done, BiConsumer<Integer, String> refused) {
+        SessionManager session = new SessionManager(app);
+        String email = session.getEmail(), token = session.getToken();
+        pending(app).edit().putString(EMAIL, email).apply();
+        app.api().service.deleteAccount(new AuthDto.DeleteAccountRequest(password)).enqueue(new Callback<JsonObject>() {
+            @Override public void onResponse(Call<JsonObject> call, Response<JsonObject> response) {
+                if (response.isSuccessful()) {
+                    ReportQueue.removeAll(app, email);
+                    pending(app).edit().clear().apply();
+                    done.run();
+                    session.expireIfTokenMatches(token); // Also when the screen that asked is gone.
+                    return;
+                }
+                if (response.errorBody() != null) response.errorBody().close();
+                pending(app).edit().clear().apply();
+                refused.accept(response.code(), ApiCalls.message(response.code()));
+            }
+            @Override public void onFailure(Call<JsonObject> call, Throwable error) {
+                refused.accept(0, app.getString(R.string.account_delete_unknown)); // Settled by the next answer from the server.
+            }
+        });
+    }
+
+    /** The answer was lost: signed out by the server means deleted, a working session means not. */
+    public static void settle(Context context, boolean signedIn) {
+        String email = pending(context).getString(EMAIL, null);
+        if (email == null) return;
+        if (!signedIn) ReportQueue.removeAll(context, email);
+        pending(context).edit().clear().apply();
+    }
+
+    private static SharedPreferences pending(Context context) {
+        return context.getApplicationContext().getSharedPreferences("saferoute_account_deletion", Context.MODE_PRIVATE);
     }
 }

@@ -149,7 +149,9 @@ class RouteCompareResponse(BaseModel):
             sources = [id for h in hs for id in h.source_report_ids]
             if len(sources) != len(set(sources)) or any(h.id not in h.source_report_ids for h in hs):
                 raise ValueError("Duplicate/missing source reports")
-            if r.severity_counts != levels or r.verified_high_count != sum(h.status == "VERIFIED" and h.severity == "HIGH" for h in hs):
+            if r.severity_counts != levels or r.verified_high_count != sum(
+                h.status == "VERIFIED" and h.severity == "HIGH" and h.score_contribution != 0 for h in hs
+            ):
                 raise ValueError("Severity/evidence mismatch")
             if r.unscored_hazards_count != sum(h.score_contribution is None for h in hs):
                 raise ValueError("Incomplete count mismatch")

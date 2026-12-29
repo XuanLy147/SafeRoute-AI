@@ -1,6 +1,7 @@
 """Bounded image validation and private local-volume storage."""
 
 import io
+import re
 import uuid
 import warnings
 from pathlib import Path
@@ -40,6 +41,17 @@ def validate_image(file: UploadFile):
     except Exception:
         raise HTTPException(400, "Invalid or truncated image") from None
     return contents, fmt, width, height
+
+
+def stored_file(object_key: str) -> Path | None:
+    """The photo on disk. Early keys were stored without the file extension."""
+    keys = [object_key] if Path(object_key).suffix else [object_key + e for e in (".jpg", ".png", ".webp", ".jpeg")]
+    for key in keys:
+        if re.fullmatch(r"[a-f0-9]{32}\.(jpg|jpeg|png|webp)", key):
+            path = Path(settings.UPLOAD_DIR) / key
+            if path.is_file():
+                return path
+    return None
 
 
 def image_url(object_key: str) -> str:

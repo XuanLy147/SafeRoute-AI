@@ -76,7 +76,9 @@ def score_route(route, now):
     route.nearby_hazards = sorted(evidence, key=lambda h: h.id)
     levels = Counter(h.severity if h.severity in SEVERITY_WEIGHTS else "UNKNOWN" for h in evidence)
     route.severity_counts = {k: levels[k] for k in ("LOW", "MEDIUM", "HIGH", "UNKNOWN")}
-    route.verified_high_count = sum(h.severity == "HIGH" and h.status == "VERIFIED" for h in evidence)
+    # Evidence worth nothing (a repaired patch) must not outrank real hazards.
+    route.verified_high_count = sum(h.severity == "HIGH" and h.status == "VERIFIED" and h.score_contribution != 0
+                                    for h in evidence)
     route.unscored_hazards_count = sum(h.score_contribution is None for h in evidence)
     if route.unscored_hazards_count:
         route.risk = None

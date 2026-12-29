@@ -450,12 +450,13 @@ public class ReportWizardFragment extends LocationAwareFragment {
     private void failed(int code,String message){busy=false;if(binding!=null){binding.btnQueueReport.setVisibility(code==0?View.VISIBLE:View.GONE);com.comeforfood.saferoute.feature.shared.Haptics.reject(binding.getRoot());enable(binding.getRoot(),true);go(7);notice(message);}}
     private void createReport(){
         com.comeforfood.saferoute.core.model.ReportDto.CreateRequest request=ReportSubmission.from(draft);
+        boolean unknownBefore=draft.uncertain();
         draft.uncertain(true);draft.attempted(ReportSubmission.fingerprint(draft)); // Persist before sending.
         com.comeforfood.saferoute.core.network.ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api().create(request),response->{
             if(response.getId()==null){failed(502,"Chưa xác nhận mã báo cáo. Kiểm tra Báo cáo của tôi.");return;}
             busy=false;com.comeforfood.saferoute.feature.shared.Haptics.confirm(binding.getRoot());draft.clear();getParentFragmentManager().setFragmentResult(MainActivity.REPORTS_CHANGED,new Bundle());
             ((MainActivity)requireActivity()).openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(response.getId()));
-        },(code,error)->{if(code>=400&&code<500)draft.uncertain(false);failed(code,error);});
+        },(code,error)->{if(code>=400&&code<500&&!unknownBefore)draft.uncertain(false);failed(code,error); /* A refusal now does not prove an earlier try was not saved. */});
     }
     /** Hand the finished report to the queue; it is sent when a network is available. */
     private void queue(){

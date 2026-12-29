@@ -50,47 +50,61 @@ idempotent so Android can safely queue it with WorkManager.
 Files: `backend/app/modules/routing/{evidence_scoring,hazards,router,service,schemas}.py`,
 `core/config.py`, `main.py`, `moderation/router.py`; delete `modules/risk/`, `routing/adapter.py`.
 Produces: `REVISION`, `assess_comparison(result, now=None)`, `cluster(hazards)`.
-- [ ] Tests: production compare returns `SAFETY_LOWEST_RISK`; clustering at 10 m and 40 m; Repair is 0
-- [ ] Implement, remove the legacy scorer, its settings and the Google adapter
-- [ ] Full backend suite passes; commit
+- [x] Tests: production compare returns `SAFETY_LOWEST_RISK`; clustering at 10 m and 40 m; Repair is 0
+- [x] Implement, remove the legacy scorer, its settings and the Google adapter
+- [x] Full backend suite passes; commit
 
 ### Task 2: Report life cycle
 Files: migration `0005_report_lifecycle`, `entities.py`, `reports/`, `review/`, `moderation/`.
 Produces: `active_filter(now)`; `PUT /reports/{id}/condition {state: STILL_THERE|FIXED}`;
 `GET /review/fixed-claims`; `last_confirmed_at`, `still_there_count`, `fixed_count`, `is_expired`.
-- [ ] Tests: allowed categories; RESOLVED transitions; expiry; confirmation extends life
-- [ ] Implement; migration up, down and up again; commit
+- [x] Tests: allowed categories; RESOLVED transitions; expiry; confirmation extends life
+- [x] Implement; migration up, down and up again; commit
 
 ### Task 3: Notifications and idempotent sending
 Produces: `GET /notifications` → `{unread, items[]}`, `POST /notifications/read`;
 `client_request_id` (UUID) on `POST /reports`.
-- [ ] Tests: decision notifies only the submitter; same request id returns the same report
-- [ ] Implement; commit
+- [x] Tests: decision notifies only the submitter; same request id returns the same report
+- [x] Implement; commit
 
 ### Task 4: Account
 Produces: `POST /auth/change-password`, `POST /auth/reset-password`, `DELETE /auth/me`,
 `POST /admin/users/{id}/reset-code`; token claim `ver`.
-- [ ] Tests: old token refused; code works once and expires; deletion anonymises; last admin kept
-- [ ] Implement; commit
+- [x] Tests: old token refused; code works once and expires; deletion anonymises; last admin kept
+- [x] Implement; commit
 
 ### Task 5: Operations
-- [ ] `scripts/ops/backup.sh` and `restore.sh`, proven by a real backup and restore round trip
-- [ ] Android CI failures on Linux fixed and reproduced in a Linux container
-- [ ] README, runbook, OpenAPI export; commit
+- [x] `scripts/ops/backup.sh` and `restore.sh`, proven by a real backup and restore round trip
+- [x] Android CI failures on Linux fixed; reproduced with a dual-stack localhost (`-PtestHostsFile`), not in a Linux container
+- [x] README, runbook, OpenAPI export; commit
 
 ### Task 6: Android
-- [ ] Detail: "still there" / "fixed", reviewer marks as resolved, new status styling
-- [ ] Notifications screen with unread mark; placeholder entries removed
-- [ ] Change password, forgotten password, delete account
-- [ ] Offline queue with WorkManager; submission logic leaves `ReportWizardFragment`
-- [ ] JVM tests, lint, screenshots reviewed; commit
+- [x] Detail: "still there" / "fixed", reviewer marks as resolved, new status styling
+- [x] Notifications screen with unread mark; placeholder entries removed
+- [x] Change password, forgotten password, delete account
+- [x] Offline queue with WorkManager; submission logic leaves `ReportWizardFragment`
+- [x] JVM tests, lint, screenshots reviewed; commit
 
 ### Task 7: Final gate
-- [ ] Backend, Android, lint, zero-cost and contract gates; live end-to-end on a production-mode backend
-- [ ] Code review of the whole branch, fixes, report
+- [x] Backend, Android, lint, zero-cost and contract gates; live end-to-end on a production-mode backend
+- [x] Code review of the whole branch, fixes, report
 
 ## Not solvable in code alone
 
 - AI accuracy on Vietnamese roads needs labelled phone photos taken by people.
 - The licence of the third-party checkpoint must be confirmed with its author.
 - A public server needs a machine the owner controls; motorbike routing needs a self-hosted OSRM.
+
+## Result (2026-12-29)
+
+| Check | Result |
+|---|---|
+| Backend suite and lint | 193 passed |
+| New backend tests on the code before the review fixes | 7 failed, as they should |
+| Android JVM tests | 129 passed; 5 screenshot tests run only with `-Pscreenshots` |
+| Android lint, debug, test and signed release APK | PASS, 0 lint errors |
+| Live check: two production-mode deployments, real AI and OSRM, backup and restore | PASS |
+| Container, contract and zero-cost gates | PASS |
+| Whole-branch review | 19 findings, all fixed |
+
+Not run: this version on a phone or emulator (none connected), GitHub Actions (nothing pushed).

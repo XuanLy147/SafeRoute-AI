@@ -113,6 +113,16 @@ def get_current_user(
     return user
 
 
+def require_active(db: Session, user_id: int) -> None:
+    """Call before adding something owned by the user: waits for an account deletion in progress."""
+    row = (
+        db.query(User).filter(User.id == user_id, User.deleted_at.is_(None))
+        .populate_existing().with_for_update(read=True, key_share=True).first()
+    )
+    if row is None:
+        raise HTTPException(status_code=401, detail="User no longer exists")
+
+
 def get_optional_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),

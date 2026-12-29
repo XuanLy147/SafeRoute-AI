@@ -56,7 +56,7 @@ public class AccountLifecycleTest {
                 MockResponse json = new MockResponse().setHeader("Content-Type", "application/json");
                 if (path.startsWith("/api/v1/notifications?")) return json.setBody(inbox);
                 if (path.endsWith("-password")) return json.setResponseCode(writeCode)
-                    .setBody("{\"access_token\":\"token-after\",\"token_type\":\"bearer\"}");
+                    .setBody("{\"access_token\":\"token-after\",\"token_type\":\"bearer\",\"role\":\"USER\",\"email\":\"" + EMAIL + "\",\"full_name\":\"An\"}");
                 if (path.endsWith("/delete-account")) return json.setResponseCode(writeCode).setBody("{\"deleted\":true}");
                 return sample.dispatch(request);
             }
@@ -146,6 +146,30 @@ public class AccountLifecycleTest {
         activity.findViewById(R.id.passwordSubmit).performClick();
         until(() -> "token-after".equals(token()));
         assertNull(sent("/api/v1/auth/reset-password").getHeader("Authorization"));
+    }
+
+    @Test public void aRotatedScreenStillFinishesTheDeletion() throws Exception {
+        signIn();
+        enqueue();
+        AlertDialog dialog = askToDelete();
+        ((EditText) dialog.findViewById(R.id.deletePassword)).setText("right-password");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        controller.recreate();
+        activity = controller.get();
+        until(() -> token() == null);
+        assertTrue(ReportQueue.isEmpty(activity));
+    }
+
+    @Test public void lostDeletionAnswerIsSettledByTheNextOne() throws Exception {
+        signIn();
+        enqueue();
+        android.content.SharedPreferences pending = activity.getSharedPreferences("saferoute_account_deletion", 0);
+        pending.edit().putString("email", EMAIL).apply();
+        com.comeforfood.saferoute.feature.auth.AccountDeletion.settle(activity, true);
+        assertFalse("A working session means the account still exists", ReportQueue.isEmpty(activity));
+        pending.edit().putString("email", EMAIL).apply();
+        com.comeforfood.saferoute.feature.auth.AccountDeletion.settle(activity, false);
+        assertTrue(ReportQueue.isEmpty(activity));
     }
 
     private AlertDialog askToDelete() throws Exception {
