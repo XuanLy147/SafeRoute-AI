@@ -101,7 +101,9 @@ public class AuthViewModel extends AndroidViewModel {
                 }
                 // A new account cannot own reports written before it existed (same address, deleted account).
                 if(registered)com.comeforfood.saferoute.feature.report.ReportQueue.removeAll(getApplication(),p.getEmail());
-                if(!session.saveIfUnchanged(generation,token,p.getEmail(),p.getRole(),p.getFullName())) {
+                // Two open windows check the same session at start: the slower one must not report a change.
+                boolean settled=session.isVerified() && token.equals(session.getToken());
+                if(!settled && !session.saveIfUnchanged(generation,token,p.getEmail(),p.getRole(),p.getFullName())) {
                     fail("Phiên đã thay đổi. Vui lòng đăng nhập lại.");return;
                 }
                 state.setValue(new State(false,true,""));

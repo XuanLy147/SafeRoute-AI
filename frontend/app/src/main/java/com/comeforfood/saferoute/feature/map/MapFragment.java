@@ -64,14 +64,12 @@ public class MapFragment extends LocationAwareFragment {
         binding.openFilters.setOnClickListener(v -> ((MainActivity)requireActivity()).openFeatureFragment(MapFlowFragment.at("filters",null)));
         binding.openNearby.setOnClickListener(v -> ((MainActivity)requireActivity()).openFeatureFragment(MapFlowFragment.at("nearby",null)));
         model.reports().observe(getViewLifecycleOwner(), this::render);
+        binding.mapOverlay.addOnLayoutChangeListener((v, l, t, r, bottom, ol, ot, or, ob) -> { if (t != ot || bottom != ob) v.post(this::fitVisibleArea); });
         if (MapsSupport.configured(requireContext())) {
             binding.mapPlaceholder.setVisibility(View.GONE);
             MapsSupport.attach(this, R.id.map, ready -> {
                 map = ready;
-                
-                float density = getResources().getDisplayMetrics().density;
-                map.setPadding(0, Math.round(130 * density), 0, Math.round(230 * density));
-                map.getUiSettings().setAttributionMargins(8, 0, 0, Math.round(240 * density));
+                fitVisibleArea();
                 map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(10.7554, 106.6782), 13f));
                 if (getArguments()!=null && getArguments().containsKey("center.lat")) map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(getArguments().getDouble("center.lat"),getArguments().getDouble("center.lon")),16f));
                 if (binding != null) binding.mapStatus.setText(R.string.map_ready);
@@ -96,6 +94,20 @@ public class MapFragment extends LocationAwareFragment {
             binding.badgeNotification.setVisibility(View.VISIBLE);
             binding.btnNotification.setContentDescription(getResources().getQuantityString(R.plurals.notifications_unread, inbox.unread, inbox.unread));
         }, error -> {});
+    }
+    /** The centre of the map is the centre of what is not covered by the search bar and the panel. */
+    private void fitVisibleArea() {
+        if (map == null || binding == null || binding.mapOverlay.getHeight() == 0) return;
+        float density = getResources().getDisplayMetrics().density;
+        int top = Math.round(130 * density), covered = binding.mapOverlay.getHeight();
+        // Landscape or a small screen: keep a usable strip instead of an impossible padding.
+        int bottom = Math.min(covered, Math.max(0, binding.getRoot().getHeight() - top - Math.round(80 * density)));
+        if (java.util.Arrays.equals(map.getPadding(), new int[]{0, top, 0, bottom})) return;
+        LatLng looking = map.getCameraPosition().target;
+        map.setPadding(0, top, 0, bottom);
+        // The padding alone does not move the picture: what was in the middle would slide under the panel.
+        if (looking != null) map.moveCamera(CameraUpdateFactory.newLatLng(looking));
+        map.getUiSettings().setAttributionMargins(8, 0, 0, bottom + Math.round(8 * density));
     }
     @SuppressLint("ClickableViewAccessibility")
     private void configureHazardPanel() {

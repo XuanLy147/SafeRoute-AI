@@ -14,14 +14,8 @@ def make_point(longitude: float, latitude: float) -> WKTElement:
 def point_to_coords(geography_point) -> tuple[float, float]:
     """
     Chuyển đổi PostGIS Geography Point thành (latitude, longitude).
-    Trả về: (lat, lon)
+    Lỗi thì báo lỗi: trả 0,0 sẽ đặt báo cáo ra ngoài khơi châu Phi mà không ai biết.
     """
-    if geography_point is None:
-        return 0.0, 0.0
-    try:
-        shape = to_shape(geography_point)
-        # shape.x is longitude, shape.y is latitude
-        return shape.y, shape.x
-    except Exception:
-        # Fallback if text or already parsed
-        return 0.0, 0.0
+    shape = to_shape(geography_point)
+    # shape.x is longitude, shape.y is latitude
+    return shape.y, shape.x

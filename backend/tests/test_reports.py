@@ -239,7 +239,7 @@ def test_training_export_takes_only_verified_consented_reports_without_identitie
     boxed = {"class_code": "D40", "confidence": 0.8, "bbox": [0.2, 0.3, 0.6, 0.7]}
     verified_boxed = _report_with_photo(user_auth_header, ai_detections=[boxed])
     verified_manual = _report_with_photo(user_auth_header)
-    pending = _report_with_photo(user_auth_header, ai_detections=[boxed])
+    _report_with_photo(user_auth_header, ai_detections=[boxed])  # stays pending
     old = _report_with_photo(user_auth_header, ai_detections=[boxed])
     for id_ in (verified_boxed, verified_manual, old):
         db.get(Report, id_).status = ReportStatus.VERIFIED
@@ -256,4 +256,6 @@ def test_training_export_takes_only_verified_consented_reports_without_identitie
     assert label[0] == "3" and [round(float(v), 3) for v in label[1:]] == [0.4, 0.5, 0.4, 0.4]
     rows = list(csv.DictReader((out / "manifest.csv").open(encoding="utf-8")))
     assert set(rows[0]) == {"report_id", "image", "boxes", "classes", "area"}  # no account data
-    assert str(pending) not in (out / "manifest.csv").read_text() + (out / "needs_boxes.csv").read_text()
+    rows += csv.DictReader((out / "needs_boxes.csv").open(encoding="utf-8"))
+    assert {int(r["report_id"]) for r in rows} == {verified_boxed, verified_manual}  # neither pending nor old
+    assert {r["area"] for r in rows} == {"10.76,106.66"}

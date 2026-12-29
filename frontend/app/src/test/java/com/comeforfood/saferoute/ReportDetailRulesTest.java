@@ -77,6 +77,25 @@ public class ReportDetailRulesTest {
         assertTrue(voteText().contains(activity.getString(R.string.detail_vote_closed)));
     }
 
+    @Test public void reportWithoutAnyAiFindingShowsNoTechnicalCode() throws Exception {
+        String detail = SampleBackend.report(12, "D40", "PENDING_VERIFICATION", "HIGH", 2)
+            .replace("}}", "},\"model_version\":\"USER_CONFIRMED\",\"server_detections\":[]}");
+        SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
+        server = SampleBackend.install(app, detail);
+        controller = Robolectric.buildActivity(MainActivity.class).setup();
+        activity = controller.get();
+        activity.openFeatureFragment(ReportDetailFragment.at("12"));
+        for (int i = 0; i < 30; i++) {
+            shadowOf(Looper.getMainLooper()).idle();
+            activity.getSupportFragmentManager().executePendingTransactions();
+            Thread.sleep(10);
+        }
+        StringBuilder facts = new StringBuilder();
+        collect(activity.findViewById(R.id.detailFacts), facts);
+        assertFalse(facts.toString(), facts.toString().contains("USER_CONFIRMED"));
+        assertTrue(facts.toString(), facts.toString().contains(activity.getString(R.string.detail_fact_server_ai_none)));
+    }
+
     @Test public void serverAiCheckIsShownBesideTheSubmittersLabel() throws Exception {
         String detail = SampleBackend.report(12, "D40", "PENDING_VERIFICATION", "HIGH", 2)
             .replace("}}", "},\"server_detections\":[{\"class_code\":\"D20\",\"confidence\":0.61,"

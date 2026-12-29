@@ -32,12 +32,10 @@ public final class MapsSupport {
 
     public static void attach(Fragment owner, int id, Consumer<MapLibreMap> ready) {
         MapLibre.getInstance(owner.requireContext());
-        Fragment old = owner.getChildFragmentManager().findFragmentById(id);
-        SupportMapFragment fragment = old instanceof SupportMapFragment
-                ? (SupportMapFragment) old : SupportMapFragment.newInstance();
-        if (!(old instanceof SupportMapFragment)) {
-            owner.getChildFragmentManager().beginTransaction().replace(id, fragment).commitNow();
-        }
+        // Always a new one. After its view is rebuilt (back from another screen), a SupportMapFragment
+        // still hands out the map it destroyed: the visible map would stay on the whole world, without pins.
+        SupportMapFragment fragment = SupportMapFragment.newInstance();
+        owner.getChildFragmentManager().beginTransaction().replace(id, fragment).commitNow();
         View view = owner.requireView();
         String styleUrl = styleUrl(owner.requireContext());
         fragment.getMapAsync(map -> map.setStyle(styleUrl, style -> {

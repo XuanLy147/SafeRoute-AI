@@ -55,6 +55,17 @@ public class AuthFlowTest {
         assertEquals("existing",session.getToken());
         assertFalse(model.state.getValue().complete);
     }
+    @Test public void twoWindowsCheckingOneSessionBothSucceed() throws Exception {
+        session.saveSession("existing","a@example.com","USER","A");
+        AuthViewModel other=new AuthViewModel(RuntimeEnvironment.getApplication(),
+            new ApiClient(RuntimeEnvironment.getApplication(),LocalServer.url(server)).service);
+        String me="{\"email\":\"a@example.com\",\"role\":\"USER\",\"full_name\":\"A\"}";
+        json(200,me);json(200,me);
+        other.restore();model.restore();complete();
+        AuthViewModel first=model;model=other;complete();
+        assertTrue(first.state.getValue().message,first.state.getValue().complete);
+        assertTrue(other.state.getValue().message,other.state.getValue().complete);
+    }
     @Test public void expiredRestoreClearsSession() throws Exception {
         session.saveSession("existing","a@example.com","USER","A");
         json(401,"{}");model.restore();complete();

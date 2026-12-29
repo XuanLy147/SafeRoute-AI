@@ -24,12 +24,12 @@ public final class RoutePolylineRenderer {
     public void render(Context context, MapLibreMap map, RouteComparison comparison, String selected,
                        Point origin, Point destination, Consumer<String> selection) {
         clear();
-        float density = context.getResources().getDisplayMetrics().density;
-        for (Route route : comparison.routes) {
+        List<Route> order = new ArrayList<>(comparison.routes);
+        order.sort(java.util.Comparator.comparing(route -> route.id.equals(selected))); // The chosen one on top.
+        for (Route route : order) {
             boolean active = route.id.equals(selected);
             PolylineOptions options = new PolylineOptions().color(ContextCompat.getColor(context,
-                    active ? R.color.primary : R.color.route_alternative)).width((active ? 6 : 4) * density)
-                    ;
+                    active ? R.color.primary : R.color.route_alternative)).width(active ? 6 : 4); // Already in dp.
             for (Point point : route.points) options.add(MapsSupport.latLng(point));
             Polyline line = map.addPolyline(options); polylines.add(line);
         }
@@ -42,9 +42,10 @@ public final class RoutePolylineRenderer {
         Marker marker = map.addMarker(new MarkerOptions().position(MapsSupport.latLng(point)).title(label));
         if (marker != null) endpoints.add(marker);
     }
-    public void fit(Context context, MapLibreMap map, Route selected) {
+    /** Every route stays in view, so switching between them never hides one. */
+    public void fit(Context context, MapLibreMap map, RouteComparison comparison) {
         LatLngBounds.Builder bounds = new LatLngBounds.Builder();
-        for (Point point : selected.points) bounds.include(MapsSupport.latLng(point));
+        for (Route route : comparison.routes) for (Point point : route.points) bounds.include(MapsSupport.latLng(point));
         int padding = Math.round(48 * context.getResources().getDisplayMetrics().density);
         try {
             map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), padding), 400, null);

@@ -157,8 +157,6 @@ def create_report(
         # After the response: the server's own model looks at the stored photo.
         background.add_task(verify_report_photo, report.id)
     lat, lon = point_to_coords(report.location)
-    if lat == 0.0 and lon == 0.0:
-        lat, lon = request.latitude, request.longitude
     return ReportItemResponse(
         id=report.id,
         user_id=report.user_id,

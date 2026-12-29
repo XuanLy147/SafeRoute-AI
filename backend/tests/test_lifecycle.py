@@ -51,6 +51,23 @@ def near_route(db):
     return [int(h.id) for h in route.nearby_hazards]
 
 
+# ---- place
+
+def test_every_reader_gets_the_place_that_was_sent(http, db):  # noqa: F811
+    _, sender = account(http)
+    admin = staff(http, db, UserRole.ADMIN)
+    id_ = send(http, sender, latitude=10.7554, longitude=106.6782).json()["id"]
+    answers = {
+        "public": http.get(f"{API}/reports").json()[0],
+        "mine": http.get(f"{API}/reports/mine", headers=sender).json()[0],
+        "detail": http.get(f"{API}/reports/{id_}", headers=sender).json(),
+        "queue": http.get(f"{API}/admin/reports", headers=admin).json()[0],
+    }
+    assert {name: (r["id"], r["latitude"], r["longitude"]) for name, r in answers.items()} == dict.fromkeys(
+        answers, (id_, 10.7554, 106.6782)
+    )
+
+
 # ---- categories
 
 @pytest.mark.parametrize("value,stored", [("D40", "D40"), ("ổ gà", "D40"), (" nứt đường ", "Nứt đường"), ("repair", "Repair")])

@@ -15,7 +15,8 @@ no create_all, implicit demo accounts or in-memory persistence fallback exists.
 Host development: install requirements.txt plus requirements-ai.txt in an isolated
 Python 3.11 venv. Configure DATABASE_URL/SECRET_KEY in environment or backend/.env,
 then from backend run `python -m alembic upgrade head` and
-`python -m uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+`python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75`
+(the app drops idle connections after 30 s; the server must keep them longer).
 
 /health is liveness; /ready checks DB/schema and reports AI/risk readiness.
 Image URLs require a Bearer token: any signed-in user for a public report, only the

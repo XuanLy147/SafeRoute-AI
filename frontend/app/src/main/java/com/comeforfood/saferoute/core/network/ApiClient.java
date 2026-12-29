@@ -19,7 +19,9 @@ public final class ApiClient {
                 || !origin.password().isEmpty() || (!BuildConfig.DEBUG && !origin.isHttps()))
             throw new IllegalArgumentException("API_BASE_URL must be an origin; release requires HTTPS");
         SessionManager session = new SessionManager(context);
-        ConnectionPool pool = new ConnectionPool();
+        // Let go of an idle connection well before the server does (75 s, backend/Dockerfile).
+        // A write sent into a connection the server just closed fails, and writes are never repeated.
+        ConnectionPool pool = new ConnectionPool(5, 30, TimeUnit.SECONDS);
         OkHttpClient client = new OkHttpClient.Builder().connectionPool(pool)
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(25, TimeUnit.SECONDS)
             .writeTimeout(25, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS)

@@ -155,7 +155,7 @@ public class RouteResultFragment extends Fragment {
         mapView.post(() -> {
             if (binding != null && binding.mapContainer == mapView && map != null && selected != null
                     && mapView.getWidth() > 0 && mapView.getHeight() > 0)
-                renderer.fit(requireContext(), map, selected);
+                renderer.fit(requireContext(), map, comparison);
         });
     }
     private int errorText(MapRoutingDataSource.Failure error) {
