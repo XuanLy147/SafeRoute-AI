@@ -66,6 +66,7 @@ public class ReportDetailFragment extends Fragment {
         });
         binding.reviewApprove.setOnClickListener(v -> review("VERIFIED"));
         binding.reviewReject.setOnClickListener(v -> review("REJECTED"));
+        binding.reviewResolve.setOnClickListener(v -> review(ReportDto.STATUS_RESOLVED));
         load();
     }
 
@@ -105,11 +106,16 @@ public class ReportDetailFragment extends Fragment {
         renderImage(r);
         renderFacts(r);
         renderVotes(r);
+        renderCondition(r);
 
         SessionManager session = new SessionManager(requireContext());
         // The server refuses self-review; hide the form rather than offer a dead end.
-        boolean canReview = session.isReviewerOrAdmin() && ReportDto.STATUS_PENDING.equals(r.getStatus()) && !r.isMine();
+        boolean undecided = ReportDto.STATUS_PENDING.equals(r.getStatus()), verified = ReportDto.STATUS_VERIFIED.equals(r.getStatus());
+        boolean canReview = session.isReviewerOrAdmin() && (undecided || verified) && !r.isMine();
         binding.reviewArea.setVisibility(canReview ? View.VISIBLE : View.GONE);
+        binding.reviewDecision.setVisibility(undecided ? View.VISIBLE : View.GONE);
+        binding.reviewResolve.setVisibility(verified ? View.VISIBLE : View.GONE);
+        binding.reviewReason.setHint(verified ? R.string.detail_resolve_hint : R.string.detail_review_hint);
 
         binding.historyList.removeAllViews();
         for (ReportDto.AuditLogEntry entry : r.getAuditLogs()) {
@@ -170,6 +176,61 @@ public class ReportDetailFragment extends Fragment {
         else if (new SessionManager(requireContext()).isLoggedIn()) loadVote();
         else button(binding.voteArea, getString(R.string.detail_vote_login), true,
                 () -> host().openFeatureFragment(new com.comeforfood.saferoute.feature.auth.LoginFragment()));
+    }
+
+    /** Roads change: anyone signed in can say what a verified hazard looks like now. */
+    private void renderCondition(ReportDto.ReportResponse r) {
+        LinearLayout area = binding.conditionArea;
+        area.removeAllViews();
+        boolean verified = ReportDto.STATUS_VERIFIED.equals(r.getStatus());
+        area.setVisibility(verified || r.isExpired() ? View.VISIBLE : View.GONE);
+        if (!verified) {
+            if (r.isExpired()) note(area, getString(R.string.condition_expired_pending));
+            return;
+        }
+        TextView title = new TextView(requireContext());
+        title.setText(R.string.condition_title);
+        title.setTextAppearance(R.style.TextAppearance_SafeRoute_TitleMedium);
+        area.addView(title);
+        if (r.getStillThereCount() + r.getFixedCount() > 0)
+            note(area, getString(R.string.condition_counts, r.getStillThereCount(), r.getFixedCount()));
+        if (r.getLastConfirmedAt() != null) note(area, getString(R.string.condition_last, DisplayText.time(r.getLastConfirmedAt())));
+        if (r.isExpired()) note(area, getString(R.string.condition_expired));
+        if (!new SessionManager(requireContext()).isLoggedIn()) { note(area, getString(R.string.condition_guest)); return; }
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(10);
+        area.addView(row, p);
+        // The sender cannot confirm their own report, but may say it has been repaired.
+        if (!r.isMine()) conditionButton(row, R.id.conditionStill, R.string.condition_still, ReportDto.CONDITION_STILL_THERE, 0);
+        conditionButton(row, R.id.conditionFixed, R.string.condition_fixed, ReportDto.CONDITION_FIXED, r.isMine() ? 0 : 8);
+        note(area, getString(R.string.condition_note));
+    }
+
+    private void conditionButton(LinearLayout row, int id, @StringRes int label, String state, int startMargin) {
+        MaterialButton b = (MaterialButton) getLayoutInflater().inflate(R.layout.item_secondary_button, row, false);
+        b.setId(id);
+        b.setText(label);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
+        p.setMarginStart(dp(startMargin));
+        row.addView(b, p);
+        b.setOnClickListener(v -> {
+            if (pending) return;
+            pending = true;
+            setActions(false);
+            ApiCalls.enqueueDetailed(getViewLifecycleOwner(), client().service.setCondition(id(), new ReportDto.Condition(state)), saved -> {
+                pending = false;
+                com.comeforfood.saferoute.feature.shared.Haptics.confirm(binding.conditionArea);
+                getParentFragmentManager().setFragmentResult(MainActivity.REPORTS_CHANGED, new Bundle());
+                Snackbar.make(binding.getRoot(), R.string.condition_saved, Snackbar.LENGTH_LONG).show();
+                load();
+            }, (code, error) -> {
+                pending = false;
+                Snackbar.make(binding.getRoot(), error, Snackbar.LENGTH_LONG).show();
+                load();
+            });
+        });
     }
 
     private void loadVote() {
@@ -333,6 +394,7 @@ public class ReportDetailFragment extends Fragment {
 
     private void setActions(boolean enabled) {
         setEnabled(binding.voteArea, enabled);
+        setEnabled(binding.conditionArea, enabled);
         setEnabled(binding.reviewArea, enabled);
     }
 

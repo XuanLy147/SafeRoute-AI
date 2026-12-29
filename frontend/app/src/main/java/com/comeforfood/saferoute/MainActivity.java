@@ -130,6 +130,7 @@ public class MainActivity extends AppCompatActivity {
     public void openSessionHome() {
         SessionManager session = new SessionManager(this);
         if(session.isLoggedIn()&&!session.isVerified()){openRoot(new SessionGateFragment(),R.id.nav_profile);return;}
+        if(session.isVerified())com.comeforfood.saferoute.feature.report.ReportQueue.schedule(this);
         if(session.isVerified() && pendingDestination!=0) {
             int destination=pendingDestination;pendingDestination=0;
             if(destination==R.id.nav_report){openRoot(ReportWizardFragment.forNavigation(),destination);return;}
@@ -139,6 +140,7 @@ public class MainActivity extends AppCompatActivity {
         else openMap();
     }
     private Fragment rolePage(FlowPageFragment.Page page) {
+        if(page==FlowPageFragment.Page.NOTIFICATIONS)return new com.comeforfood.saferoute.feature.profile.NotificationsFragment();
         if(com.comeforfood.saferoute.feature.review.ModerationFragment.supports(page))return com.comeforfood.saferoute.feature.review.ModerationFragment.at(page);
         return page==FlowPageFragment.Page.ADMIN_USERS||page==FlowPageFragment.Page.ADMIN_ROLES
             ?new com.comeforfood.saferoute.feature.admin.AdminUsersFragment():FlowPageFragment.at(page);
@@ -201,7 +203,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         boolean fullScreen = current instanceof WelcomeFragment || current instanceof OnboardingFragment
-                || current instanceof LoginFragment || current instanceof RegisterFragment || current instanceof SessionGateFragment || current instanceof ReportWizardFragment
+                || current instanceof LoginFragment || current instanceof RegisterFragment || current instanceof SessionGateFragment || current instanceof ReportWizardFragment || current instanceof PasswordFragment
                 || (current instanceof FlowPageFragment && ((FlowPageFragment)current).isDecision());
         binding.navigation.setVisibility(keyboardVisible || fullScreen ? View.GONE : View.VISIBLE);
         if (current == null) return;

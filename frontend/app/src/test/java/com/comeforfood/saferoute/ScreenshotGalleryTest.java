@@ -102,6 +102,25 @@ public class ScreenshotGalleryTest {
         open(new ProfileFragment(), "13-profile-guest");
     }
 
+    @Test public void lifecycleScreens() throws Exception {
+        open(com.comeforfood.saferoute.feature.auth.PasswordFragment.reset("an.nguyen@example.com"), "14-reset-password");
+        signIn();
+        com.comeforfood.saferoute.core.model.ReportDto.CreateRequest waiting = new com.comeforfood.saferoute.core.model.ReportDto.CreateRequest(
+            null, 10.7626, 106.6602, "D40", "HIGH", "", new java.util.ArrayList<>());
+        waiting.setClientRequestId(java.util.UUID.randomUUID().toString());
+        waiting.setObservedAt(java.time.Instant.now().toString());
+        com.comeforfood.saferoute.feature.report.ReportQueue.add(activity, "an.nguyen@example.com", waiting, new byte[]{1});
+        open(new MyReportsFragment(), "15-waiting-report");
+        activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.NOTIFICATIONS);
+        shot("16-notifications");
+        activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.SETTINGS);
+        shot("17-settings");
+        open(com.comeforfood.saferoute.feature.auth.PasswordFragment.change(), "18-change-password");
+        open(ReportDetailFragment.at("12"), "19-condition");
+        ((android.widget.ScrollView) ((android.view.ViewGroup) activity.findViewById(R.id.content)).getChildAt(0)).fullScroll(View.FOCUS_DOWN);
+        shot("19b-condition-bottom");
+    }
+
     @Test public void reportWizardSteps() throws Exception {
         signIn();
         com.comeforfood.saferoute.feature.report.ReportDraft draft =

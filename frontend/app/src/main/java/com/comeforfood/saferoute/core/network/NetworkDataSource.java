@@ -80,7 +80,7 @@ public final class NetworkDataSource implements MapRoutingDataSource {
                         Hazard.Severity.parse(h.has("severity")&&!h.get("severity").isJsonNull()?h.get("severity").getAsString():null)));
                 }
             }
-            if ("recorded-hazards-v1-2026-11-08".equals(string(body,"risk_policy_revision"))) {
+            if (string(body,"risk_policy_revision").startsWith("recorded-hazards-")) {
                 if (risk != null) {
                     if (hazards == null || hazards.size() != verified+pending) throw new IllegalArgumentException("Evidence/count mismatch");
                     int verifiedActual=0;

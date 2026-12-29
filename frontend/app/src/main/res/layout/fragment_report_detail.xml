@@ -208,6 +208,15 @@
                 android:layout_marginTop="14dp"
                 android:orientation="vertical" />
 
+            <!-- Verified hazards: is it still there? -->
+            <LinearLayout
+                android:id="@+id/conditionArea"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
             <!-- Reviewer decision -->
             <LinearLayout
                 android:id="@+id/reviewArea"
@@ -235,7 +244,17 @@
                     android:maxLength="1000"
                     android:minLines="3" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/reviewResolve"
+                    style="@style/Widget.SafeRoute.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/detail_resolve"
+                    android:visibility="gone" />
+
                 <LinearLayout
+                    android:id="@+id/reviewDecision"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"

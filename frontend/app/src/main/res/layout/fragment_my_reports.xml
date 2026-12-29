@@ -57,6 +57,13 @@
                 android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
                 android:textColor="@color/muted" />
 
+            <!-- Reports on this phone that the server does not have yet -->
+            <LinearLayout
+                android:id="@+id/queuedRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -88,6 +95,11 @@
                         android:id="@+id/chipFilterVerified"
                         style="@style/Widget.SafeRoute.FilterChip"
                         android:text="@string/verified" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterResolved"
+                        style="@style/Widget.SafeRoute.FilterChip"
+                        android:text="@string/status_resolved" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipFilterRejected"

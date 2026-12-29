@@ -19,11 +19,11 @@ import com.google.android.material.snackbar.Snackbar;
 public class FlowPageFragment extends Fragment {
     public enum Page {
         REVIEW_HOME(R.string.role_review_home), REVIEW_QUEUE(R.string.role_review_queue), REVIEW_DETAIL(R.string.role_detail),
-        REVIEW_APPROVE(R.string.role_approve), REVIEW_REJECT(R.string.role_reject), REVIEW_HISTORY(R.string.role_review_history),
+        REVIEW_APPROVE(R.string.role_approve), REVIEW_REJECT(R.string.role_reject), REVIEW_HISTORY(R.string.role_review_history), REVIEW_FIXED(R.string.role_review_fixed),
         DUPLICATES(R.string.role_duplicates), ADMIN_HOME(R.string.role_admin_home), ADMIN_REPORTS(R.string.role_admin_reports),
         ADMIN_REVIEW(R.string.role_detail), ADMIN_AUDIT(R.string.role_admin_audit), ADMIN_USERS(R.string.role_admin_users),
         ADMIN_ROLES(R.string.role_admin_roles), ADMIN_METRICS(R.string.role_admin_metrics), ADMIN_SETTINGS(R.string.role_admin_settings),
-        SAVED(R.string.flow_saved), NOTIFICATIONS(R.string.flow_notifications), SETTINGS(R.string.flow_settings), PRIVACY(R.string.flow_privacy);
+        NOTIFICATIONS(R.string.flow_notifications), SETTINGS(R.string.flow_settings), PRIVACY(R.string.flow_privacy);
         public final int title;
         Page(int title) {this.title=title;}
         public boolean admin() { return name().startsWith("ADMIN_"); }
@@ -58,8 +58,8 @@ public class FlowPageFragment extends Fragment {
         if(!allowed)return;
         binding.flowBody.setText(R.string.role_unavailable);
         switch(page) {
-            case REVIEW_HOME: binding.flowBody.setText("Không gian xét duyệt: mở hàng đợi để kiểm tra và xác minh báo cáo.");link(Page.REVIEW_QUEUE);link(Page.REVIEW_HISTORY);link(Page.DUPLICATES);account();break;
-            case ADMIN_HOME: binding.flowBody.setText("Quản lý báo cáo và quyền tài khoản. Mỗi lần cấp hoặc thu hồi quyền đều được ghi lịch sử.");link(Page.ADMIN_REPORTS);link(Page.ADMIN_AUDIT);link(Page.ADMIN_USERS);link(Page.ADMIN_METRICS);link(Page.ADMIN_SETTINGS);account();break;
+            case REVIEW_HOME: binding.flowBody.setText("Không gian xét duyệt: mở hàng đợi để kiểm tra và xác minh báo cáo.");link(Page.REVIEW_QUEUE);link(Page.REVIEW_FIXED);link(Page.REVIEW_HISTORY);link(Page.DUPLICATES);account();break;
+            case ADMIN_HOME: binding.flowBody.setText("Quản lý báo cáo và quyền tài khoản. Mỗi lần cấp hoặc thu hồi quyền đều được ghi lịch sử.");link(Page.ADMIN_REPORTS);link(Page.REVIEW_FIXED);link(Page.ADMIN_AUDIT);link(Page.ADMIN_USERS);link(Page.ADMIN_METRICS);link(Page.ADMIN_SETTINGS);account();break;
             case REVIEW_QUEUE: case ADMIN_REPORTS: loadQueue();break;
             case DUPLICATES:
                 EditText search=new EditText(requireContext());search.setHint(R.string.role_search);search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
@@ -90,13 +90,18 @@ public class FlowPageFragment extends Fragment {
                 });break;
             case ADMIN_USERS: binding.flowBody.setText(R.string.role_proposal);link(Page.ADMIN_ROLES);break;
             case ADMIN_ROLES: binding.flowBody.setText(R.string.role_no_user);break;
-            case ADMIN_METRICS: case ADMIN_SETTINGS: case SAVED: case NOTIFICATIONS:
+            case ADMIN_METRICS: case ADMIN_SETTINGS: case NOTIFICATIONS: case REVIEW_FIXED:
                 binding.flowBody.setText(R.string.role_proposal);break;
             case SETTINGS:
                 binding.flowBody.setText(R.string.flow_settings_body);
                 action(R.string.flow_android_settings,"permissions",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+requireContext().getPackageName()))));
                 action(R.string.flow_replay_intro,"intro",()->((MainActivity)requireActivity()).openFeatureFragment(OnboardingFragment.at(0)));
-                link(Page.PRIVACY);break;
+                link(Page.PRIVACY);
+                if(session.isLoggedIn()) {
+                    action(R.string.password_change_title,"password",()->((MainActivity)requireActivity()).openFeatureFragment(PasswordFragment.change()));
+                    action(R.string.account_delete,"delete-account",()->AccountDeletion.ask(this)).setTextColor(requireContext().getColor(R.color.error));
+                }
+                break;
             case PRIVACY: binding.flowBody.setText(R.string.flow_privacy_body);break;
         }
     }

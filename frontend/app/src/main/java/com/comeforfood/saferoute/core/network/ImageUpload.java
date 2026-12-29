@@ -36,7 +36,7 @@ public final class ImageUpload {
         String type = resolver.getType(uri);
         if (!Arrays.asList("image/jpeg", "image/png", "image/webp").contains(type))
             throw new IllegalArgumentException("Chỉ hỗ trợ JPEG, PNG, WEBP.");
-        RequestBody body = new RequestBody() {
+        return part(new RequestBody() {
             @Override public MediaType contentType() { return MediaType.get("image/jpeg"); }
             @Override public boolean isOneShot() { return true; }
             @Override public void writeTo(@NonNull BufferedSink sink) throws IOException {
@@ -46,7 +46,13 @@ public final class ImageUpload {
                     return stream;
                 }));
             }
-        };
+        });
+    }
+
+    /** A photo already prepared by {@link #encode}. */
+    public static MultipartBody.Part part(byte[] jpeg) { return part(RequestBody.create(jpeg, MediaType.get("image/jpeg"))); }
+
+    private static MultipartBody.Part part(RequestBody body) {
         return MultipartBody.Part.createFormData("file", "report.jpg", body);
     }
 

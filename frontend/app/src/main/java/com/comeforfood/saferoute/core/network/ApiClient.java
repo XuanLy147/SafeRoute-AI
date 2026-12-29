@@ -28,7 +28,8 @@ public final class ApiClient {
                 Request request = chain.request();
                 if (!sameOrigin(request.url())) throw new java.io.IOException("Cross-origin request rejected");
                 boolean credentials = request.url().encodedPath().equals("/api/v1/auth/login")
-                    || request.url().encodedPath().equals("/api/v1/auth/register");
+                    || request.url().encodedPath().equals("/api/v1/auth/register")
+                    || request.url().encodedPath().equals("/api/v1/auth/reset-password");
                 String bearer = request.header("Authorization");
                 String token = credentials ? null : bearer != null && bearer.startsWith("Bearer ")
                     ? bearer.substring(7) : session.getToken();

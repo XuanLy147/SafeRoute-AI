@@ -18,6 +18,7 @@ import com.comeforfood.saferoute.databinding.FragmentMyReportsBinding;
 import com.comeforfood.saferoute.databinding.ItemMyReportBinding;
 import com.comeforfood.saferoute.feature.map.Hazard;
 import com.comeforfood.saferoute.feature.map.HazardStyle;
+import com.comeforfood.saferoute.feature.report.ReportQueue;
 import com.comeforfood.saferoute.feature.shared.AppNavigation;
 import com.comeforfood.saferoute.feature.shared.DisplayText;
 import java.util.ArrayList;
@@ -41,7 +42,50 @@ public class MyReportsFragment extends Fragment {
                 ((com.google.android.material.bottomnavigation.BottomNavigationView)
                         requireActivity().findViewById(R.id.navigation)).setSelectedItemId(R.id.nav_report));
         binding.chipGroupFilter.setOnCheckedStateChangeListener((group, ids) -> renderList());
+        renderQueue();
+        if (binding.queuedRows.getChildCount() > 0) watchQueue();
         load();
+    }
+
+    /** Reload once the background sender has finished a run. */
+    private void watchQueue() {
+        final boolean[] working = {false};
+        androidx.work.WorkManager.getInstance(requireContext()).getWorkInfosForUniqueWorkLiveData(ReportQueue.WORK)
+                .observe(getViewLifecycleOwner(), runs -> {
+            boolean busy = false;
+            for (androidx.work.WorkInfo run : runs) busy |= run.getState() == androidx.work.WorkInfo.State.RUNNING;
+            if (working[0] && !busy) { renderQueue(); load(); }
+            working[0] = busy;
+        });
+    }
+
+    private void renderQueue() {
+        binding.queuedRows.removeAllViews();
+        String owner = new com.comeforfood.saferoute.core.session.SessionManager(requireContext()).getEmail();
+        for (ReportQueue.Item item : ReportQueue.items(requireContext(), owner)) {
+            ItemMyReportBinding row = ItemMyReportBinding.inflate(getLayoutInflater(), binding.queuedRows, false);
+            row.getRoot().setId(R.id.queuedReport);
+            row.rowTitle.setText(HazardLabel.display(item.report.getCategoryUser()));
+            StatusStyle.apply(row.rowStatus, item.problem == null ? ReportDto.STATUS_PENDING : ReportDto.STATUS_REJECTED);
+            row.rowStatus.setText(item.problem == null ? R.string.queue_waiting : R.string.queue_problem);
+            row.rowDot.setBackgroundTintList(ColorStateList.valueOf(
+                    HazardStyle.severityColor(requireContext(), Hazard.Severity.parse(item.report.getSeverity()))));
+            row.rowMeta.setText(DisplayText.time(item.report.getObservedAt()));
+            row.rowDescription.setText(item.problem == null ? getString(R.string.queue_waiting_note) : item.problem);
+            row.getRoot().setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(row.rowTitle.getText()).setMessage(row.rowDescription.getText())
+                    .setPositiveButton(R.string.queue_retry, (d, w) -> {
+                        try { ReportQueue.retry(requireContext(), item); } catch (java.io.IOException e) { return; }
+                        renderQueue();
+                        watchQueue();
+                    })
+                    .setNegativeButton(R.string.queue_delete, (d, w) -> {
+                        ReportQueue.remove(requireContext(), item.id);
+                        renderQueue();
+                    })
+                    .setNeutralButton(R.string.queue_close, null).show());
+            binding.queuedRows.addView(row.getRoot());
+        }
     }
 
     private void load() {
@@ -58,7 +102,7 @@ public class MyReportsFragment extends Fragment {
             binding.reportsUnavailable.setText(getString(R.string.my_reports_summary, result.size(), verified));
             binding.reportsUnavailable.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
             binding.chipGroupFilter.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
-            binding.emptyState.setVisibility(result.isEmpty() ? View.VISIBLE : View.GONE);
+            binding.emptyState.setVisibility(result.isEmpty() && binding.queuedRows.getChildCount() == 0 ? View.VISIBLE : View.GONE);
             renderList();
         }, error -> {
             com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.reportSkeleton);
@@ -71,6 +115,7 @@ public class MyReportsFragment extends Fragment {
         int id = binding.chipGroupFilter.getCheckedChipId();
         if (id == R.id.chipFilterPending) return ReportDto.STATUS_PENDING;
         if (id == R.id.chipFilterVerified) return ReportDto.STATUS_VERIFIED;
+        if (id == R.id.chipFilterResolved) return ReportDto.STATUS_RESOLVED;
         if (id == R.id.chipFilterRejected) return ReportDto.STATUS_REJECTED;
         return null;
     }

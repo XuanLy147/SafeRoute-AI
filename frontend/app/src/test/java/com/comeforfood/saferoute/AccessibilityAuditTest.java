@@ -81,6 +81,7 @@ public class AccessibilityAuditTest {
         for (int step = 0; step <= 3; step++) screen("onboarding " + step, OnboardingFragment.at(step));
         screen("login", new LoginFragment());
         screen("register", new RegisterFragment());
+        screen("reset password", com.comeforfood.saferoute.feature.auth.PasswordFragment.reset(""));
         screen("profile (guest)", new ProfileFragment());
         report();
     }
@@ -93,6 +94,11 @@ public class AccessibilityAuditTest {
         screen("my reports", new MyReportsFragment());
         screen("report detail", ReportDetailFragment.at("12"));
         screen("profile", new ProfileFragment());
+        screen("change password", com.comeforfood.saferoute.feature.auth.PasswordFragment.change());
+        activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.NOTIFICATIONS);
+        audit("notifications");
+        activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.SETTINGS);
+        audit("settings");
         activity.openRoutes(null);
         audit("route search");
         MapRoutingViewModel model = new ViewModelProvider(activity).get(MapRoutingViewModel.class);

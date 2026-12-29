@@ -157,7 +157,7 @@ public class ApiContractTest {
 
     @Test public void scoredEvidenceMustAgreeWithDisplayedCountsAndSum() {
         JsonObject payload=route("AVAILABLE",risk);
-        payload.addProperty("risk_policy_revision","recorded-hazards-v1-2026-11-08");
+        payload.addProperty("risk_policy_revision","recorded-hazards-v2-2026-12-29");
         JsonObject r=payload.getAsJsonArray("routes").get(0).getAsJsonObject();
         r.addProperty("hazard_radius_meters",30);
         JsonObject h=new JsonObject();

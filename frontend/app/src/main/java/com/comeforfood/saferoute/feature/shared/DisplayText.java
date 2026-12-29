@@ -22,6 +22,7 @@ public final class DisplayText {
     public static String status(String value) {
         if("VERIFIED".equals(value))return "Đã xác minh";
         if("REJECTED".equals(value))return "Từ chối";
+        if("RESOLVED".equals(value))return "Đã sửa";
         if("PENDING_VERIFICATION".equals(value))return "Chờ xác minh";
         return value==null?"Chưa có trạng thái":value;
     }

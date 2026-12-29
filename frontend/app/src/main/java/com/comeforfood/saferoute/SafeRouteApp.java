@@ -8,11 +8,16 @@ import com.comeforfood.saferoute.feature.routing.RouteComparison;
 import java.util.List;
 import java.util.Objects;
 
-public class SafeRouteApp extends Application {
+public class SafeRouteApp extends Application implements androidx.work.Configuration.Provider {
+    /** WorkManager starts on first use (a queued report), not on every app start. */
+    @androidx.annotation.NonNull @Override public androidx.work.Configuration getWorkManagerConfiguration() {
+        return new androidx.work.Configuration.Builder().build();
+    }
     @Override public void onCreate() {
         super.onCreate();
         if (com.comeforfood.saferoute.feature.shared.MapsSupport.configured(this))
             org.maplibre.android.MapLibre.getInstance(this);
+        com.comeforfood.saferoute.feature.report.ReportQueue.schedule(this);
     }
     private com.comeforfood.saferoute.feature.routing.AddressSearch addressSearch;
     public com.comeforfood.saferoute.feature.routing.AddressSearch getAddressSearch() {

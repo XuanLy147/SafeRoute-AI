@@ -95,6 +95,45 @@ public class ReportDetailRulesTest {
         assertTrue(facts.toString(), facts.toString().contains("61%"));
     }
 
+    private int visible(int id) { return activity.findViewById(id).getVisibility(); }
+
+    @Test public void verifiedReportAsksEveryoneIfItIsStillThere() throws Exception {
+        open("VERIFIED", false, "USER");
+        assertNotNull(activity.findViewById(R.id.conditionStill));
+        assertNotNull(activity.findViewById(R.id.conditionFixed));
+        assertEquals(View.GONE, visible(R.id.reviewArea));
+        activity.findViewById(R.id.conditionFixed).performClick();
+        String sent = null;
+        for (int i = 0; i < 40 && sent == null; i++) {
+            shadowOf(Looper.getMainLooper()).idle();
+            okhttp3.mockwebserver.RecordedRequest r = server.takeRequest(50, java.util.concurrent.TimeUnit.MILLISECONDS);
+            if (r != null && "PUT".equals(r.getMethod())) sent = r.getPath() + " " + r.getBody().readUtf8();
+        }
+        assertNotNull(sent);
+        assertTrue(sent, sent.startsWith("/api/v1/reports/12/condition ") && sent.contains("\"state\":\"FIXED\""));
+    }
+
+    @Test public void senderMaySayFixedButNotConfirmTheirOwnReport() throws Exception {
+        open("VERIFIED", true, "REVIEWER");
+        assertNull(activity.findViewById(R.id.conditionStill));
+        assertNotNull(activity.findViewById(R.id.conditionFixed));
+        assertEquals("No self-review", View.GONE, visible(R.id.reviewArea));
+    }
+
+    @Test public void reviewerCanOnlyMarkAVerifiedReportAsRepaired() throws Exception {
+        open("VERIFIED", false, "REVIEWER");
+        assertEquals(View.VISIBLE, visible(R.id.reviewResolve));
+        assertEquals(View.GONE, visible(R.id.reviewDecision));
+    }
+
+    @Test public void repairedReportIsClosed() throws Exception {
+        open("RESOLVED", false, "REVIEWER");
+        assertEquals(View.GONE, visible(R.id.conditionArea));
+        assertEquals(View.GONE, visible(R.id.reviewArea));
+        assertEquals(activity.getString(R.string.status_resolved),
+            ((TextView) activity.findViewById(R.id.detailStatus)).getText().toString());
+    }
+
     @Test public void someoneElsesPendingReportCanBeVotedAndReviewed() throws Exception {
         open("PENDING_VERIFICATION", false, "REVIEWER");
         assertNotNull(activity.findViewById(R.id.voteSupport));

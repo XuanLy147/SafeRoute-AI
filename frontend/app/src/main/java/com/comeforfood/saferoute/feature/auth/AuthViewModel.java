@@ -32,19 +32,35 @@ public class AuthViewModel extends AndroidViewModel {
         super(app);session=new SessionManager(app);this.api=api;
     }
     public void submit(String name, String email, String password) {
+        boolean login=name==null;
+        start(login?api.login(new AuthDto.LoginRequest(email,password)):api.register(new AuthDto.RegisterRequest(name,email,password)),
+            !login,code->authMessage(code,!login),login?"Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.":
+                "Chưa xác nhận được đăng ký. Hãy thử đăng nhập trước khi đăng ký lại.");
+    }
+    /** Ends every other session; this one continues with the new token. */
+    public void changePassword(String current, String replacement) {
+        start(api.changePassword(new AuthDto.ChangePasswordRequest(current,replacement)),false,
+            code->code==403?"Mật khẩu hiện tại không đúng.":code==400?"Mật khẩu mới phải khác mật khẩu hiện tại.":ApiCalls.message(code),
+            "Chưa xác nhận được việc đổi mật khẩu. Thử đăng nhập bằng mật khẩu mới trước khi đổi lại.");
+    }
+    public void resetPassword(String email, String code, String replacement) {
+        start(api.resetPassword(new AuthDto.ResetPasswordRequest(email,code,replacement)),false,
+            status->status==400||status==422?"Email hoặc mã không đúng, hoặc mã đã hết hạn.":ApiCalls.message(status),
+            "Chưa xác nhận được việc đặt lại. Thử đăng nhập bằng mật khẩu mới trước.");
+    }
+    private void start(Call<AuthDto.AuthResponse> request, boolean registering, java.util.function.IntFunction<String> error, String offline) {
         if (state.getValue().loading) return;
         registered=false; long id=++attempt, generation=session.generation();
         state.setValue(new State(true,false,""));
-        call=name==null?api.login(new AuthDto.LoginRequest(email,password)):
-            api.register(new AuthDto.RegisterRequest(name,email,password));
+        call=request;
         call.enqueue(new Callback<AuthDto.AuthResponse>() {
             public void onResponse(Call<AuthDto.AuthResponse> c, Response<AuthDto.AuthResponse> r) {
                 if (id!=attempt) return;
                 if (!r.isSuccessful() || r.body()==null) {
                     if(r.errorBody()!=null)r.errorBody().close();
-                    fail(authMessage(r.code(),name!=null));return;
+                    fail(error.apply(r.code()));return;
                 }
-                registered=name!=null;
+                registered=registering;
                 AuthDto.AuthResponse body=r.body();
                 if(body.getAccessToken()==null || body.getAccessToken().isEmpty() || !"bearer".equalsIgnoreCase(body.getTokenType())) {
                     fail("Máy chủ trả thông tin đăng nhập chưa hợp lệ. Vui lòng thử lại.");return;
@@ -52,8 +68,7 @@ public class AuthViewModel extends AndroidViewModel {
                 verify(body.getAccessToken(),generation,id);
             }
             public void onFailure(Call<AuthDto.AuthResponse> c, Throwable t) {
-                if(id==attempt)fail(name==null?"Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.":
-                    "Chưa xác nhận được đăng ký. Hãy thử đăng nhập trước khi đăng ký lại.");
+                if(id==attempt)fail(offline);
             }
         });
     }

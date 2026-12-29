@@ -3,4 +3,8 @@
     <item type="id" name="voteOppose"/>
     <item type="id" name="voteUnsure"/>
     <item type="id" name="skeleton_pulse"/>
+    <item name="deletePassword" type="id" />
+    <item name="conditionStill" type="id" />
+    <item name="conditionFixed" type="id" />
+    <item name="queuedReport" type="id" />
 </resources>

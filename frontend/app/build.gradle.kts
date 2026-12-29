@@ -18,8 +18,8 @@ android {
         applicationId = "com.comeforfood.saferoute"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1-tv1"
+        versionCode = 2
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -27,10 +27,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { viewBinding = true; buildConfig = true }
+    // Release key stays outside the repository; without it the release APK is unsigned.
+    val keystore = providers.environmentVariable("SAFEROUTE_KEYSTORE").orNull
+    if (keystore != null) signingConfigs.create("release") {
+        storeFile = file(keystore)
+        storePassword = providers.environmentVariable("SAFEROUTE_KEYSTORE_PASSWORD").get()
+        keyAlias = providers.environmentVariable("SAFEROUTE_KEY_ALIAS").get()
+        keyPassword = providers.environmentVariable("SAFEROUTE_KEY_PASSWORD").get()
+    }
     buildTypes {
         debug { buildConfigField("String", "API_BASE_URL", "\"" + debugApiBaseUrl.get() + "\"") }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
             buildConfigField("String", "API_BASE_URL", "\"" + providers.gradleProperty("API_BASE_URL").orElse("https://localhost/").get() + "\"")
         }
     }
@@ -76,6 +85,7 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.work:work-runtime:2.9.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-savedstate:2.8.7")
     implementation("androidx.lifecycle:lifecycle-livedata:2.8.7")
     implementation("org.maplibre.gl:android-sdk:11.8.0")

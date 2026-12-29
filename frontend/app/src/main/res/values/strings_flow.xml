@@ -88,11 +88,10 @@
 <string name="role_all">Tất cả</string>
 <string name="role_verified">Đã xác minh</string>
 <string name="role_rejected">Đã từ chối</string>
-<string name="flow_saved">Điểm đã lưu</string>
 <string name="flow_notifications">Thông báo</string>
 <string name="flow_settings">Cài đặt</string>
 <string name="flow_privacy">Quyền riêng tư</string>
-<string name="flow_privacy_body">Ứng dụng lấy vị trí khi bạn yêu cầu và chỉ đọc ảnh bạn chọn. Khi dùng phân tích AI hoặc gửi báo cáo, ảnh được tải lên máy chủ để xử lý. Bạn có thể quản lý quyền truy cập trong Cài đặt Android.</string>
+<string name="flow_privacy_body">Ứng dụng chỉ lấy vị trí khi bạn yêu cầu và chỉ đọc ảnh bạn chọn.\n\nẢnh được tải lên máy chủ khi phân tích AI hoặc gửi báo cáo; thông tin máy ảnh và vị trí trong tệp ảnh bị bỏ trước khi gửi. Chỉ người gửi và người kiểm duyệt xem được ảnh. Tên và email không hiện công khai.\n\nBáo cáo chờ gửi nằm trong bộ nhớ riêng của ứng dụng cho tới khi gửi xong hoặc bạn xóa.\n\nBạn có thể xóa tài khoản trong Cài đặt. Khi đó báo cáo đã xác minh ở lại bản đồ mà không gắn với bạn.</string>
 <string name="flow_settings_body">Quản lý quyền truy cập của SafeRoute trong cài đặt Android hoặc xem lại phần giới thiệu.</string>
 <string name="flow_android_settings">Mở cài đặt quyền Android</string>
 <string name="flow_replay_intro">Xem lại giới thiệu</string>

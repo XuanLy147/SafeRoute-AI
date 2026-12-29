@@ -14,6 +14,11 @@ public class ReportDraft extends ViewModel {
     public void modelVersion(String value){state.set("modelVersion",value);}
     public String uploadedId(){return state.get("uploadedId");}
     public void uploadedId(String id){state.set("uploadedId",id);}
+    /** Identifies this report to the server, so sending it again never creates a second one. */
+    public String requestId(){String v=state.get("requestId");if(v==null){v=java.util.UUID.randomUUID().toString();state.set("requestId",v);}return v;}
+    /** Content of the last attempt whose result is unknown. */
+    public String attempted(){return state.get("attempted");}
+    public void attempted(String fingerprint){state.set("attempted",fingerprint);}
     public boolean uncertain(){return Boolean.TRUE.equals(state.get("uncertain"));}
     public void uncertain(boolean value){state.set("uncertain",value);}
     public void detections(java.util.List<com.comeforfood.saferoute.core.model.DetectionDto> value){state.set("detections",new java.util.ArrayList<>(value));}

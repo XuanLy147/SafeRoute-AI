@@ -23,6 +23,15 @@ public interface ApiService {
     @POST("api/v1/auth/register") Call<AuthDto.AuthResponse> register(@Body AuthDto.RegisterRequest body);
     @GET("api/v1/auth/me") Call<AuthDto.AuthResponse> me();
     @GET("api/v1/auth/me") Call<AuthDto.AuthResponse> meWithToken(@Header("Authorization") String bearer);
+    @POST("api/v1/auth/change-password") Call<AuthDto.AuthResponse> changePassword(@Body AuthDto.ChangePasswordRequest body);
+    @POST("api/v1/auth/reset-password") Call<AuthDto.AuthResponse> resetPassword(@Body AuthDto.ResetPasswordRequest body);
+    @POST("api/v1/auth/delete-account") Call<JsonObject> deleteAccount(@Body AuthDto.DeleteAccountRequest body);
+    @POST("api/v1/admin/users/{id}/reset-code") Call<AdminDto.ResetCode> resetCode(@Path("id") long id);
+    @GET("api/v1/notifications") Call<NotificationDto.Inbox> notifications(@Query("limit") int limit);
+    @POST("api/v1/notifications/read") Call<NotificationDto.Unread> notificationsRead(@Query("up_to") long newest);
+    @GET("api/v1/reports/{id}/condition") Call<ReportDto.Condition> condition(@Path("id") String id);
+    @PUT("api/v1/reports/{id}/condition") Call<ReportDto.Condition> setCondition(@Path("id") String id, @Body ReportDto.Condition body);
+    @GET("api/v1/review/fixed-claims") Call<List<ReportDto.ReportResponse>> fixedClaims(@Query("offset") int offset,@Query("limit") int limit);
     @GET("api/v1/reports") Call<List<ReportDto.ReportResponse>> reports();
     @GET("api/v1/reports/mine") Call<List<ReportDto.ReportResponse>> mine();
     @GET("api/v1/reports/{id}") Call<ReportDto.ReportResponse> detail(@Path("id") String id);

@@ -30,7 +30,6 @@ public class MapFragment extends LocationAwareFragment {
     private MapLibreMap map;
     private final HazardMarkerRenderer markers = new HazardMarkerRenderer();
     private List<Hazard> visibleReports = Collections.emptyList();
-    private boolean hasUnreadNotification = true;
     private boolean panelExpanded = true;
     private float panelTouchY;
     private static final String PANEL_EXPANDED = "map.hazardPanelExpanded";
@@ -45,12 +44,10 @@ public class MapFragment extends LocationAwareFragment {
         binding.verified.setChecked(model.verifiedOnly());
         binding.verified.setOnCheckedChangeListener((button, checked) -> updateFilters());
         binding.refresh.setOnClickListener(v -> model.refreshReports());
-        binding.badgeNotification.setVisibility(hasUnreadNotification ? View.VISIBLE : View.GONE);
-        binding.btnNotification.setOnClickListener(v -> {
-            hasUnreadNotification = false;
-            binding.badgeNotification.setVisibility(View.GONE);
-            ((MainActivity) requireActivity()).openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.NOTIFICATIONS);
-        });
+        binding.badgeNotification.setVisibility(View.GONE);
+        binding.btnNotification.setOnClickListener(v -> ((MainActivity) requireActivity())
+                .openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.NOTIFICATIONS));
+        loadUnread();
         binding.routes.setOnClickListener(v -> ((MainActivity) requireActivity()).openRoutes(null));
         binding.location.setOnClickListener(v -> useLocation(location -> {
             Point point = new Point(location.getLatitude(), location.getLongitude());
@@ -89,6 +86,16 @@ public class MapFragment extends LocationAwareFragment {
                 markers.render(requireContext(), map, visibleReports);
             });
         }
+    }
+    /** The dot means real unread decisions; it stays hidden when that is unknown. */
+    private void loadUnread() {
+        if (!new com.comeforfood.saferoute.core.session.SessionManager(requireContext()).isVerified()) return;
+        com.comeforfood.saferoute.core.network.ApiCalls.enqueue(getViewLifecycleOwner(),
+                ((com.comeforfood.saferoute.SafeRouteApp) requireActivity().getApplication()).api().service.notifications(1), inbox -> {
+            if (binding == null || inbox.unread <= 0) return;
+            binding.badgeNotification.setVisibility(View.VISIBLE);
+            binding.btnNotification.setContentDescription(getResources().getQuantityString(R.plurals.notifications_unread, inbox.unread, inbox.unread));
+        }, error -> {});
     }
     @SuppressLint("ClickableViewAccessibility")
     private void configureHazardPanel() {

@@ -21,4 +21,10 @@ public final class AdminDto {
         @SerializedName("created_at") public String createdAt;
         public String reason;
     }
+
+    /** Shown once to the admin; the server keeps only a hash. */
+    public static class ResetCode {
+        public String code;
+        @com.google.gson.annotations.SerializedName("expires_at") public String expiresAt;
+    }
 }

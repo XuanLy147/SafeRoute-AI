@@ -53,7 +53,6 @@ public class ProfileFragment extends Fragment {
 
         binding.btnMyReports.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_myReports));
         binding.btnFeedback.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_feedback));
-        binding.btnSaved.setOnClickListener(v -> host().openFlow(FlowPageFragment.Page.SAVED));
         binding.btnNotifications.setOnClickListener(v -> host().openFlow(FlowPageFragment.Page.NOTIFICATIONS));
         binding.btnReviewer.setVisibility(session.isReviewerOrAdmin() ? View.VISIBLE : View.GONE);
         binding.btnReviewer.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_reviewer));
