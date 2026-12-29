@@ -6,7 +6,7 @@ from app.models.entities import ReportStatus
 
 
 class ReviewStatusPatchRequest(BaseModel):
-    status: ReportStatus = Field(..., description="Trạng thái phê duyệt mới: VERIFIED hoặc REJECTED")
+    status: ReportStatus = Field(..., description="Trạng thái mới: VERIFIED, REJECTED, hoặc RESOLVED (đã sửa)")
     reason: str = Field(..., min_length=5, description="Lý do xác minh hoặc từ chối (bắt buộc tối thiểu 5 ký tự)")
 
 

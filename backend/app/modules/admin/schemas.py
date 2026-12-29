@@ -42,3 +42,8 @@ class RoleAuditResponse(BaseModel):
     to_role: UserRole
     reason: str
     created_at: datetime
+
+
+class ResetCodeResponse(BaseModel):
+    code: str
+    expires_at: datetime

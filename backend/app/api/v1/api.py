@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from app.modules.ai.router import router as ai_router
 from app.modules.auth.router import router as auth_router
 from app.modules.images.router import router as images_router
+from app.modules.notifications.router import router as notifications_router
 from app.modules.reports.router import router as reports_router
 from app.modules.review.router import review_report_status
 from app.modules.review.router import router as review_router
@@ -47,6 +48,8 @@ api_router.add_api_route(
     tags=["Review & Audit"],
     summary="Xét duyệt báo cáo (Alias endpoint: PATCH /api/v1/reports/{id}/status)",
 )
+
+api_router.include_router(notifications_router, prefix="/notifications", tags=["Notifications"])
 
 # 6. Gắn AI Inference router: /api/v1/ai/detect
 api_router.include_router(ai_router, prefix="/ai", tags=["AI Inference"])

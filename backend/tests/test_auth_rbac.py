@@ -101,7 +101,7 @@ def bearer(user_id, role="ADMIN"):
 
 def test_registration_never_grants_privileged_role():
     for role in ("ADMIN", "REVIEWER"):
-        r = client.post("/api/v1/auth/register", json={"email": "new@example.com", "password": "abcdef", "role": role})
+        r = client.post("/api/v1/auth/register", json={"email": "new@example.com", "password": "abcdefgh", "role": role})
         assert r.status_code == 403
 
 

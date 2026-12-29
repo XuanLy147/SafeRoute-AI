@@ -103,3 +103,30 @@ def test_two_concurrent_decisions_create_exactly_one_audit(committed_fixture):
         logs = db.scalars(select(ReviewLog).where(ReviewLog.report_id == report_id)).all()
         assert len(logs) == 1
         assert logs[0].to_status == db.get(Report, report_id).status
+
+
+def test_same_report_sent_twice_at_once_is_saved_once(committed_fixture):
+    from fastapi import BackgroundTasks, Response
+
+    from app.modules.reports.router import create_report
+    from app.modules.reports.schemas import ReportCreateRequest
+
+    engine, (_, admin_id, _) = committed_fixture
+    request = ReportCreateRequest(client_request_id=uuid.uuid4(), latitude=10, longitude=106, category_user="D40")
+    barrier = threading.Barrier(2)
+
+    def send():
+        with Session(engine, autoflush=False) as db:
+            sender, response = db.get(User, admin_id), Response()
+            barrier.wait(timeout=5)
+            saved = create_report(request, BackgroundTasks(), response, current_user=sender, db=db)
+            return saved.id, response.status_code
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            results = [f.result(timeout=10) for f in [workers.submit(send), workers.submit(send)]]
+        assert results[0][0] == results[1][0]
+    finally:
+        with Session(engine) as db:
+            db.execute(delete(Report).where(Report.client_request_id == str(request.client_request_id)))
+            db.commit()

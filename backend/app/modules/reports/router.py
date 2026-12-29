@@ -1,20 +1,33 @@
 import json
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from geoalchemy2 import Geometry
 from sqlalchemy import cast, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import error_responses
+from app.core.rate_limit import reports_limit
 from app.core.security import get_current_user, get_optional_user, is_reviewer
 from app.db.geo import make_point, point_to_coords
 from app.db.session import get_db
-from app.models.entities import AiDetection, AiPrediction, Report, ReportStatus, User, VoteType
+from app.models.entities import (
+    AiDetection,
+    AiPrediction,
+    Report,
+    ReportConditionCheck,
+    ReportStatus,
+    User,
+    VoteType,
+)
 from app.modules.ai.verification import CLIENT, SERVER, verify_report_photo
 from app.modules.images.router import find_image
 from app.modules.images.service import image_url as private_image_url
+from app.modules.reports.lifecycle import active_filter, is_expired
 from app.modules.reports.schemas import (
+    ConditionRequest,
+    ConditionResponse,
     ReportCreateRequest,
     ReportDetailResponse,
     ReportItemResponse,
@@ -23,9 +36,8 @@ from app.modules.reports.schemas import (
 
 router = APIRouter(responses=error_responses(400, 401, 403, 404, 409, 503))
 
-# Images and votes are read for every listed report; load them in two batched queries
-# instead of two queries per report.
-LIST_LOADS = (selectinload(Report.images), selectinload(Report.votes))
+# Read for every listed report; load each in one batched query instead of one per report.
+LIST_LOADS = (selectinload(Report.images), selectinload(Report.votes), selectinload(Report.condition_checks))
 
 
 def _get_votes_summary(report, memory_item=None) -> VotesSummary:
@@ -35,6 +47,11 @@ def _get_votes_summary(report, memory_item=None) -> VotesSummary:
         uns = sum(1 for v in report.votes if v.vote == VoteType.UNSURE)
         return VotesSummary(support=sup, oppose=opp, unsure=uns, total=len(report.votes))
     return VotesSummary()
+
+
+def _condition_counts(r: Report) -> dict[str, int]:
+    fixed = sum(c.state == "FIXED" for c in r.condition_checks)
+    return {"fixed_count": fixed, "still_there_count": len(r.condition_checks) - fixed}
 
 
 def report_item(r: Report, viewer: User | None = None, model=ReportItemResponse, **extra):
@@ -55,6 +72,9 @@ def report_item(r: Report, viewer: User | None = None, model=ReportItemResponse,
         description=r.description,
         image_url=private_image_url(r.images[0].object_key) if r.images else None,
         votes=_get_votes_summary(r),
+        last_confirmed_at=r.last_confirmed_at,
+        **_condition_counts(r),
+        is_expired=is_expired(r),
         **extra,
     )
 
@@ -69,9 +89,22 @@ def report_item(r: Report, viewer: User | None = None, model=ReportItemResponse,
 def create_report(
     request: ReportCreateRequest,
     background: BackgroundTasks,
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(reports_limit),
 ):
+    user_id = current_user.id
+    request_id = str(request.client_request_id) if request.client_request_id else None
+
+    def already_saved():
+        if request_id is None:
+            return None
+        return db.query(Report).filter(Report.user_id == user_id, Report.client_request_id == request_id).first()
+
+    if (saved := already_saved()) is not None:
+        response.status_code = status.HTTP_200_OK
+        return report_item(saved, current_user)
     now = datetime.now(UTC)
     report = Report(
         user_id=current_user.id,
@@ -79,11 +112,20 @@ def create_report(
         status=ReportStatus.PENDING_VERIFICATION,
         severity=request.severity,
         location=make_point(request.longitude, request.latitude),
-        observed_at=now,
+        observed_at=request.observed_at or now,
         description=request.description,
+        client_request_id=request_id,
     )
     db.add(report)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        # The same request arrived twice at once and the other one won.
+        db.rollback()
+        if (saved := already_saved()) is None:
+            raise
+        response.status_code = status.HTTP_200_OK
+        return report_item(saved, db.get(User, user_id))
     image_url = None
     if request.image_id:
         rep_img = find_image(db, request.image_id)
@@ -136,7 +178,10 @@ def create_report(
     "",
     response_model=list[ReportItemResponse],
     summary="Lấy danh sách báo cáo công khai trên bản đồ",
-    description="Mặc định LOẠI BỎ hoàn toàn các báo cáo bị REJECTED khỏi bản đồ chung. Có hỗ trợ lọc theo trạng thái và khu vực.",
+    description=(
+        "Báo cáo còn hiệu lực: đã xác minh trong 180 ngày hoặc đang chờ trong 30 ngày, tính từ lần ghi nhận "
+        "hoặc xác nhận gần nhất. status=RESOLVED xem các chỗ đã sửa. REJECTED không bao giờ công khai."
+    ),
 )
 def get_reports(
     status_filter: ReportStatus | None = Query(None, alias="status", description="Lọc theo trạng thái"),
@@ -151,9 +196,13 @@ def get_reports(
     db: Session = Depends(get_db),
 ):
     # QUY TẮC CỐT LÕI: Không trả về REJECTED trên bản đồ công khai, kể cả khi lọc theo status.
-    query = db.query(Report).options(*LIST_LOADS).filter(Report.status != ReportStatus.REJECTED)
-    if status_filter:
-        query = query.filter(Report.status == status_filter)
+    query = db.query(Report).options(*LIST_LOADS)
+    if status_filter == ReportStatus.RESOLVED:
+        query = query.filter(Report.status == ReportStatus.RESOLVED)
+    else:
+        query = query.filter(active_filter())
+        if status_filter:
+            query = query.filter(Report.status == status_filter)
     if category:
         query = query.filter(Report.category_user == category)
     bounds = (west, south, east, north)
@@ -264,3 +313,54 @@ def get_report_detail(
         ],
         review_logs=review_logs,
     )
+
+
+def _condition(db: Session, report: Report, user: User) -> ConditionResponse:
+    db.refresh(report)
+    mine = next((c.state for c in report.condition_checks if c.user_id == user.id), None)
+    return ConditionResponse(state=mine, last_confirmed_at=report.last_confirmed_at, **_condition_counts(report))
+
+
+def _verified_report(db: Session, report_id: int, lock: bool = False) -> Report:
+    query = db.query(Report).filter(Report.id == report_id, Report.status != ReportStatus.REJECTED)
+    report = (query.with_for_update() if lock else query).first()
+    if report is None:
+        raise HTTPException(404, "Không tìm thấy báo cáo yêu cầu.")
+    return report
+
+
+@router.get("/{report_id}/condition", response_model=ConditionResponse, summary="Tình trạng hiện tại do người dùng ghi nhận")
+def get_condition(report_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _condition(db, _verified_report(db, report_id), current_user)
+
+
+@router.put(
+    "/{report_id}/condition",
+    response_model=ConditionResponse,
+    summary="Cho biết chỗ hư hỏng vẫn còn hay đã sửa",
+    description=(
+        "Chỉ cho báo cáo VERIFIED. STILL_THERE giữ báo cáo trên bản đồ thêm 180 ngày; người gửi không tự xác nhận "
+        "STILL_THERE cho báo cáo của mình. FIXED chỉ là ý kiến: REVIEWER/ADMIN mới chuyển sang RESOLVED."
+    ),
+)
+def set_condition(
+    report_id: int,
+    request: ConditionRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    report = _verified_report(db, report_id, lock=True)
+    if report.status != ReportStatus.VERIFIED:
+        raise HTTPException(409, "Chỉ ghi nhận tình trạng cho báo cáo đã xác minh.")
+    if request.state == "STILL_THERE" and report.user_id == current_user.id:
+        raise HTTPException(403, "Không thể tự xác nhận báo cáo của chính mình.")
+    now = datetime.now(UTC)
+    check = next((c for c in report.condition_checks if c.user_id == current_user.id), None)
+    if check is None:
+        db.add(ReportConditionCheck(report_id=report.id, user_id=current_user.id, state=request.state, created_at=now))
+    else:
+        check.state, check.created_at = request.state, now
+    if request.state == "STILL_THERE":
+        report.last_confirmed_at = now
+    db.commit()
+    return _condition(db, report, current_user)

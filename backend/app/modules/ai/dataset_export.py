@@ -4,7 +4,7 @@ This is how the model can learn Vietnamese roads: photos taken by users, labels 
 user confirmed or corrected in the app, decision made by a reviewer.
 
 Rules
-- Only VERIFIED reports with a photo, created on or after --since. Set --since to the
+- Only VERIFIED (or since RESOLVED) reports with a photo, created on or after --since. Set --since to the
   date the in-app privacy notice started telling users their photos may be used to
   improve the model; reports sent before that are never exported.
 - Boxes come from the submitter's confirmed detections (AI box, user-chosen class).
@@ -53,7 +53,7 @@ def export(db: Session, out: Path, since: datetime, upload_dir: str | None = Non
     reports = (
         db.query(Report)
         .options(selectinload(Report.images), selectinload(Report.predictions))
-        .filter(Report.status == ReportStatus.VERIFIED, Report.observed_at >= since)
+        .filter(Report.status.in_([ReportStatus.VERIFIED, ReportStatus.RESOLVED]), Report.observed_at >= since)
         .order_by(Report.id)
         .all()
     )

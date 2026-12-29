@@ -25,6 +25,17 @@ def no_rate_limits(monkeypatch):
     rate_limit.reset_all()
 
 
+@pytest.fixture(autouse=True, scope="session")
+def cheap_bcrypt():
+    """Same algorithm, lowest cost: the suite hashes hundreds of passwords."""
+    import bcrypt
+
+    original = bcrypt.gensalt
+    bcrypt.gensalt = lambda rounds=4, prefix=b"2b": original(4, prefix)
+    yield
+    bcrypt.gensalt = original
+
+
 @pytest.fixture(autouse=True)
 def legacy_database(request, monkeypatch, tmp_path):
     if request.module.__name__.split(".")[-1] not in {"test_auth_rbac", "test_reports", "test_votes_review", "test_moderation"}:

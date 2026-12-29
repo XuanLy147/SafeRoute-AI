@@ -101,8 +101,14 @@ def get_current_user(
     if not isinstance(user_id_str, str) or not user_id_str.isdecimal():
         raise HTTPException(status_code=401, detail="Invalid token subject")
     user = db.get(User, int(user_id_str))
-    if user is None:
+    if user is None or user.deleted_at is not None:
         raise HTTPException(status_code=401, detail="User no longer exists")
+    if payload.get("ver", 0) != user.token_version:
+        raise HTTPException(
+            status_code=401,
+            detail="Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     return user
 
