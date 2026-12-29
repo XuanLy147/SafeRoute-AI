@@ -21,7 +21,7 @@ public class ApiContractTest {
     @Before public void start() throws Exception {
         server=new MockWebServer();server.start();
         session=new SessionManager(RuntimeEnvironment.getApplication());session.clearSession();
-        client=new ApiClient(RuntimeEnvironment.getApplication(),server.url("/").toString());
+        client=new ApiClient(RuntimeEnvironment.getApplication(),LocalServer.url(server));
     }
     @After public void stop() throws Exception { session.clearSession();server.shutdown(); }
     private void json(int code,String body){server.enqueue(new MockResponse().setResponseCode(code).setHeader("Content-Type","application/json").setBody(body));}
@@ -38,10 +38,10 @@ public class ApiContractTest {
         json(401,"{\"detail\":\"Expired\"}");client.service.me().execute();assertFalse(session.isLoggedIn());
     }
     @Test public void privateImagesNeverSendTokensToOtherOrigins() {
-        assertEquals(server.url("/api/v1/images/abc").toString(),client.imageUrl("/api/v1/images/abc"));
+        assertEquals(LocalServer.url(server,"/api/v1/images/abc"),client.imageUrl("/api/v1/images/abc"));
         assertThrows(IllegalArgumentException.class,()->client.imageUrl("https://example.com/api/v1/images/abc"));
         assertThrows(IllegalArgumentException.class,()->client.imageUrl("/api/v1/images/abc?token=secret"));
-        assertThrows(IllegalArgumentException.class,()->new ApiClient(RuntimeEnvironment.getApplication(),server.url("/api/v1/").toString()));
+        assertThrows(IllegalArgumentException.class,()->new ApiClient(RuntimeEnvironment.getApplication(),LocalServer.url(server,"/api/v1/")));
     }
     @Test public void numericReportIdsAndNullableMetadataAreNotInvented() {
         ReportDto.ReportResponse r=new Gson().fromJson("{\"id\":123,\"status\":\"PENDING_VERIFICATION\",\"image_url\":null}",ReportDto.ReportResponse.class);
@@ -141,7 +141,7 @@ public class ApiContractTest {
     }
     @Test public void deniedImageKeepsVerifiedRoleButExplicitRoleDenialInvalidatesIt() throws Exception {
         session.saveSession("token","a@example.com","USER","A");
-        json(403,"{}");client.service.image(server.url("/api/v1/images/test").toString()).execute();
+        json(403,"{}");client.service.image(LocalServer.url(server,"/api/v1/images/test")).execute();
         assertTrue(session.isVerified());
         server.enqueue(new MockResponse().setResponseCode(403).setHeader("X-SafeRoute-Role-Refresh","required").setBody("{}"));
         client.service.queue().execute();

@@ -55,7 +55,7 @@ final class SampleBackend {
         server.start();
         java.lang.reflect.Field field = SafeRouteApp.class.getDeclaredField("api");
         field.setAccessible(true);
-        field.set(app, new ApiClient(app, server.url("/").toString()));
+        field.set(app, new ApiClient(app, LocalServer.url(server)));
         return server;
     }
 }

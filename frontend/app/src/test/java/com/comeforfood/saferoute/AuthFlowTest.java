@@ -19,7 +19,7 @@ public class AuthFlowTest {
     @Before public void setup() throws Exception {
         server=new MockWebServer();server.start();
         session=new SessionManager(RuntimeEnvironment.getApplication());session.clearSession();
-        model=new AuthViewModel(RuntimeEnvironment.getApplication(),new ApiClient(RuntimeEnvironment.getApplication(),server.url("/").toString()).service);
+        model=new AuthViewModel(RuntimeEnvironment.getApplication(),new ApiClient(RuntimeEnvironment.getApplication(),LocalServer.url(server)).service);
     }
     @After public void close() throws Exception {session.clearSession();server.shutdown();}
     private void json(int code,String body){server.enqueue(new MockResponse().setResponseCode(code).setHeader("Content-Type","application/json").setBody(body));}

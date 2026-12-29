@@ -34,7 +34,7 @@ public class HtmlFlowTest {
         });server.start();
         SafeRouteApp app=(SafeRouteApp)RuntimeEnvironment.getApplication();
         java.lang.reflect.Field field=SafeRouteApp.class.getDeclaredField("api");field.setAccessible(true);
-        field.set(app,new com.comeforfood.saferoute.core.network.ApiClient(app,server.url("/").toString()));
+        field.set(app,new com.comeforfood.saferoute.core.network.ApiClient(app,LocalServer.url(server)));
         controller=Robolectric.buildActivity(MainActivity.class).setup();activity=controller.get();settle();
     }
     @After public void finish() throws Exception {new SessionManager(activity).clearSession();controller.pause().stop().destroy();server.shutdown();}

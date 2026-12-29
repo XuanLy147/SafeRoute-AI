@@ -37,10 +37,14 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // Test classes are independent: each fork has its own Robolectric sandbox.
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 3).coerceIn(1, 4)
             // Optional Windows 8.3 path for Robolectric runtime caches under a user name with spaces.
             providers.gradleProperty("robolectricRuntimeDir").orNull?.let { directory ->
                 it.systemProperty("robolectric.dependency.dir", directory)
             }
+            // Reproduce Linux CI name resolution (localhost = 127.0.0.1 and ::1): -PtestHostsFile=path
+            providers.gradleProperty("testHostsFile").orNull?.let { file -> it.systemProperty("jdk.net.hosts.file", file) }
             // Design review gallery (ScreenshotGalleryTest): -Pscreenshots[=outputDir]
             providers.gradleProperty("screenshots").orNull?.let { dir ->
                 it.systemProperty("saferoute.screenshots", "true")
