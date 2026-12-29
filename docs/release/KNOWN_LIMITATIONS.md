@@ -1,26 +1,21 @@
-# Known limitations
+# Giới hạn đã biết (cập nhật 2026-12-29)
 
-- Main merge is conditional; see RELEASE_READINESS.md for current evidence.
-- Production risk policy remains unapproved. Default risk is UNAVAILABLE and
-  recommendation is ETA-based. Never enable demo policy implicitly.
-- Cloud Run/IAM/private persistent storage and cost are not verified or deployed.
-- Maps and Routes live now pass with new restricted keys; see GOOGLE_PROVIDER_SETUP.md.
-  Routes local key permits the configured IPv4 egress only. Native Windows requests
-  preferring IPv6 are denied; tested Docker path works. Changing network/server
-  requires reviewing the allowed egress IP. Map loading can remain pending after
-  future SDK authorization failures; report list remains available.
-- No social authentication, refresh-token or password-reset contract exists.
-- Admin users/metrics/role management and aggregate review history lack endpoints;
-  UI remains explicitly unavailable/read-only. Report detail has actual audit logs.
-- Draft uses SavedStateHandle and persisted gallery URI grants. Force-stop/clear-data,
-  revoked URI access and deleted camera cache may require selecting the image again.
-- On an uncertain report write, check My Reports before starting another report;
-  no server idempotency key contract exists. A canceled upload may leave an orphan
-  private image; it cannot be displayed publicly or assigned to another user.
-- Map list is currently server default page size (200); it does not claim exhaustive
-  road coverage. No recorded hazards never means guaranteed safety.
-- Local synthetic image/coordinate tests do not establish accuracy, field safety,
-  production latency, cloud cost or accessibility across all devices.
+- **AI chưa được đo trên đường Việt Nam.** Model học từ dữ liệu nước ngoài; chưa có ảnh điện thoại
+  chụp đường Việt Nam đã gắn nhãn để đo hay huấn luyện thêm. Giấy phép của checkpoint gốc cần được
+  xác nhận trước khi phân phối rộng.
+- **Thang điểm nguy cơ là bản thử nghiệm.** Trọng số do nhóm chọn, chưa kiểm chứng ngoài thực địa.
+  Không có cảnh báo không có nghĩa là đường an toàn.
+- **Tuyến là tuyến ô tô.** OSRM công cộng không có hồ sơ xe máy hay giao thông trực tiếp và chỉ hợp cho demo nhỏ.
+- **Chưa có máy chủ công khai.** Backend chỉ chạy trên máy của người duy trì, một tiến trình.
+- **Không có thông báo đẩy hay email.** Thông báo nằm trong app; quên mật khẩu cần mã từ quản trị viên.
+- **Người bình chọn không thấy ảnh.** Ảnh chỉ mở cho người gửi và người kiểm duyệt; cho cộng đồng xem
+  là quyết định về quyền riêng tư, chưa thực hiện.
+- Báo cáo chờ quá 7 ngày trên máy sẽ bị máy chủ từ chối; app nói rõ và giữ lại cho người dùng xóa.
+- Ảnh đã tải lên nhưng báo cáo không được gửi sẽ nằm lại riêng tư trên máy chủ.
+- Bản nháp chưa vào hàng chờ có thể phải chọn lại ảnh nếu app bị dừng hẳn hoặc ảnh gốc bị xóa.
+- Test với ảnh và tọa độ tổng hợp không chứng minh độ chính xác hay độ an toàn ngoài thực địa.
+
+Phần dưới là ghi chép lịch sử, không mô tả trạng thái hiện tại.
 
 ## Provider retest and local cleanup — 2026-11-07
 

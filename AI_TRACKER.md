@@ -249,3 +249,14 @@ Kết quả sửa các phát hiện ở mục 10: triển khai trên `local/main
 - Build, JVM, lint, 244 backend tests + 12 subtests, Ruff, OpenAPI PASS.
 - APK installed via USB; backend health/ready 200; live OSRM comparison 200 (2 routes).
 - Device visual/E2E verification pending; see [migration report](docs/qa/FREE_MAP_MIGRATION_2026-11-18.md).
+
+## 24. Hoàn thiện sản phẩm (giai đoạn H) — 29/12/2026
+
+Kế hoạch: [2026-12-29-product-completion](docs/superpowers/plans/2026-12-29-product-completion.md). Nhánh
+`feature/h-product-completion`, chưa push.
+
+- Một bộ chấm điểm cho mọi môi trường, gộp báo cáo trùng trong 15 m. Bỏ cổng phê duyệt risk policy riêng của
+  production; thay bằng nhãn EXPERIMENTAL trong mọi phản hồi.
+- Vòng đời báo cáo (RESOLVED, quá hạn, xác nhận lại), thông báo trong app, gửi lặp an toàn, hàng chờ khi mất mạng.
+- Đổi, đặt lại mật khẩu, xóa tài khoản, sao lưu và khôi phục, cấu hình ký bản phát hành.
+- Kết quả kiểm thử và phần chưa kiểm: xem cuối kế hoạch.

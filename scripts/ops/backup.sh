@@ -14,6 +14,6 @@ mkdir -p "$OUT"
 docker exec "$DB" sh -c 'pg_dump -U "${POSTGRES_USER:-postgres}" -d "$POSTGRES_DB" -Fc' >"$OUT/database.dump"
 docker exec "$APP" tar -C /srv/uploads -cf - . >"$OUT/photos.tar"
 docker exec -i "$DB" pg_restore --list <"$OUT/database.dump" >/dev/null
-tar -tf "$OUT/photos.tar" >/dev/null
+tar -tf - <"$OUT/photos.tar" >/dev/null # stdin: tar reads "C:/..." as a host name
 (cd "$OUT" && sha256sum database.dump photos.tar >SHA256SUMS)
 echo "$OUT"

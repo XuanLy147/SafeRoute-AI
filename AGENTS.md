@@ -42,7 +42,9 @@ SafeRoute AI — Hackathon SGU 2026–2027, nhóm COME FOR FOOD (5 thành viên)
 - Repository `SafeRoute-AI_Demo` là nguồn tham khảo code thử nghiệm riêng; không tuyên bố repo chính đã tích hợp nếu chưa có commit.
 
 ## 6. Business rules không được phá
-- Report mới: `PENDING_VERIFICATION`; quyết định chính thức chỉ bởi REVIEWER/ADMIN: `VERIFIED` hoặc `REJECTED`. Vote cộng đồng không thay thế xác minh.
+- Report mới: `PENDING_VERIFICATION`; quyết định chính thức chỉ bởi REVIEWER/ADMIN: `VERIFIED` hoặc `REJECTED`, sau đó `VERIFIED` → `RESOLVED` khi đã sửa. Vote cộng đồng không thay thế xác minh.
+- Báo cáo quá hạn rời bản đồ và không tính điểm: 180 ngày từ lần xác nhận cuối (VERIFIED), 30 ngày (PENDING). "Vẫn còn" gia hạn; "Đã sửa" chỉ là gợi ý cho reviewer.
+- Gửi báo cáo phải kèm `client_request_id`; gửi lại không được tạo báo cáo thứ hai. Báo cáo chờ trên máy chỉ được gửi bởi đúng tài khoản đã viết.
 - No-detection: vẫn cho nhập nhãn thủ công. User có thể sửa đề xuất AI.
 - `Repair` là class của AI, **không** phải trạng thái `RESOLVED`.
 - `confidence` AI ≠ mức độ nguy hiểm (`severity`).
