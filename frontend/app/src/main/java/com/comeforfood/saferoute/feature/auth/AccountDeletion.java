@@ -35,6 +35,7 @@ public final class AccountDeletion {
         password.setId(R.id.deletePassword);
         password.setHint(R.string.password_current_label);
         password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setTypeface(android.graphics.Typeface.DEFAULT); // The password type switches to a fixed-width font.
         password.setSaveEnabled(false);
         password.setMinHeight(Math.round(48 * context.getResources().getDisplayMetrics().density));
         FrameLayout frame = new FrameLayout(context);

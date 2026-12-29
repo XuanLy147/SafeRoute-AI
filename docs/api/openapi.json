@@ -716,6 +716,7 @@
           "Images"
         ],
         "summary": "Get Image",
+        "description": "Signed-in users see the photo of any report they can open, so that they vote on evidence.\nPhotos of rejected reports, and photos not attached to a report, stay with sender and reviewers.",
         "operationId": "get_image_api_v1_images__image_id__get",
         "security": [
           {

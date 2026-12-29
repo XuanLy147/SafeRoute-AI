@@ -99,12 +99,33 @@ Produces: `POST /auth/change-password`, `POST /auth/reset-password`, `DELETE /au
 
 | Check | Result |
 |---|---|
-| Backend suite and lint | 193 passed |
+| Backend suite and lint | 195 passed |
 | New backend tests on the code before the review fixes | 7 failed, as they should |
-| Android JVM tests | 129 passed; 5 screenshot tests run only with `-Pscreenshots` |
+| Android JVM tests | 132 passed; 5 screenshot tests run only with `-Pscreenshots` |
 | Android lint, debug, test and signed release APK | PASS, 0 lint errors |
 | Live check: two production-mode deployments, real AI and OSRM, backup and restore | PASS |
 | Container, contract and zero-cost gates | PASS |
 | Whole-branch review | 19 findings, all fixed |
 
-Not run: this version on a phone or emulator (none connected), GitHub Actions (nothing pushed).
+Run on a Redmi phone over USB against a local server, evening of 2026-12-29:
+
+| On the phone | Result |
+|---|---|
+| Registration, map, pins, list, opening a report | works after the fixes below |
+| Photo of someone else's report, vote, "still there / repaired" | works |
+| Notification and bell dot after a decision | works |
+| Report written while the server was down | sent by itself 8 s after it returned, once |
+| Password change, account deletion | works; old session and old password refused |
+| Route comparison with a hazard on one route | recommends the route without it |
+| Rotation | map and pins kept; landscape is cramped |
+
+Defects this run found, all fixed:
+
+- Positions of stored reports were read as 0,0 since phase F (`shapely` removed, error swallowed), so no hazard pin
+  was ever visible and the training export had no usable area. Tests had passed on the echo of the request.
+- Returning to a map screen showed the whole world; the panel covered pins; route lines were too thick.
+- Two windows checking one session signed the slower one out of its check.
+- One write failed once after a pause. The cause is probably a connection the server had just closed: the attempt to
+  reproduce it (9 writes around the 5 s limit) did not fail. Idle limits now differ (server 75 s, app 30 s).
+
+Not run: GitHub Actions (nothing pushed), other phone models, camera and GPS on the road.

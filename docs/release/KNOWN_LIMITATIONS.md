@@ -10,6 +10,7 @@
 - **Không có thông báo đẩy hay email.** Thông báo nằm trong app; quên mật khẩu cần mã từ quản trị viên.
 - **Ảnh không được làm mờ tự động.** Người dùng đã đăng nhập xem được ảnh của báo cáo công khai; app nhắc đừng gửi ảnh
   thấy rõ mặt người hoặc biển số, người kiểm duyệt cần từ chối ảnh như vậy.
+- Màn hình bản đồ khi xoay ngang dùng được nhưng chật: hai nút che một phần hàng bộ lọc. App thiết kế cho màn dọc.
 - Báo cáo chờ quá 7 ngày trên máy sẽ bị máy chủ từ chối; app nói rõ và giữ lại cho người dùng xóa.
 - Ảnh đã tải lên nhưng báo cáo không được gửi sẽ nằm lại riêng tư trên máy chủ.
 - Bản nháp chưa vào hàng chờ có thể phải chọn lại ảnh nếu app bị dừng hẳn hoặc ảnh gốc bị xóa.

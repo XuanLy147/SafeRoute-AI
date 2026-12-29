@@ -259,4 +259,6 @@ Kế hoạch: [2026-12-29-product-completion](docs/superpowers/plans/2026-12-29-
   production; thay bằng nhãn EXPERIMENTAL trong mọi phản hồi.
 - Vòng đời báo cáo (RESOLVED, quá hạn, xác nhận lại), thông báo trong app, gửi lặp an toàn, hàng chờ khi mất mạng.
 - Đổi, đặt lại mật khẩu, xóa tài khoản, sao lưu và khôi phục, cấu hình ký bản phát hành.
+- Đã chạy trên điện thoại thật tối 29/12/2026; lỗi toạ độ 0,0 (mất ghim trên bản đồ từ giai đoạn F) và các lỗi khác
+  tìm thấy khi đó đã sửa.
 - Kết quả kiểm thử và phần chưa kiểm: xem cuối kế hoạch.

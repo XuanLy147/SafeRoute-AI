@@ -30,7 +30,7 @@ public class MapFragment extends LocationAwareFragment {
     private MapLibreMap map;
     private final HazardMarkerRenderer markers = new HazardMarkerRenderer();
     private List<Hazard> visibleReports = Collections.emptyList();
-    private boolean panelExpanded = true;
+    private boolean panelExpanded = true, panelInPortrait = true;
     private float panelTouchY;
     private static final String PANEL_EXPANDED = "map.hazardPanelExpanded";
 
@@ -38,7 +38,9 @@ public class MapFragment extends LocationAwareFragment {
         binding = FragmentMapBinding.inflate(inflater, parent, false); return binding.getRoot();
     }
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
-        if (saved != null) panelExpanded = saved.getBoolean(PANEL_EXPANDED, true);
+        if (saved != null) panelInPortrait = saved.getBoolean(PANEL_EXPANDED, true);
+        // A phone on its side has no room for the open list: it would cover the search bar.
+        panelExpanded = panelInPortrait && !landscape();
         configureHazardPanel();
         model = new ViewModelProvider(requireActivity()).get(MapRoutingViewModel.class);
         binding.verified.setChecked(model.verifiedOnly());
@@ -135,8 +137,12 @@ public class MapFragment extends LocationAwareFragment {
         });
         setPanelExpanded(panelExpanded);
     }
+    private boolean landscape() {
+        return getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    }
     private void setPanelExpanded(boolean expanded) {
         panelExpanded = expanded;
+        if (!landscape()) panelInPortrait = expanded;
         binding.hazardPanelContent.setVisibility(expanded ? View.VISIBLE : View.GONE);
         binding.hazardPanelToggle.setRotation(expanded ? 0f : 180f);
         binding.hazardPanelToggle.setContentDescription(getString(expanded
@@ -144,7 +150,7 @@ public class MapFragment extends LocationAwareFragment {
     }
     @Override public void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
-        out.putBoolean(PANEL_EXPANDED, panelExpanded);
+        out.putBoolean(PANEL_EXPANDED, panelInPortrait);
     }
     @Override public void onResume() { super.onResume(); model.refreshReports(); }
     private void updateFilters() {

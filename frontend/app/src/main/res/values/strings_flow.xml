@@ -49,7 +49,7 @@
 <string name="report_send">Gửi báo cáo</string>
 <string name="report_edit">Chỉnh sửa nội dung</string>
 <string name="report_failure_title">Chưa gửi được báo cáo</string>
-<string name="report_failure_body">Chưa xác nhận được báo cáo đã gửi thành công. Bản nháp vẫn được giữ; hãy kiểm tra Báo cáo của tôi trước khi gửi lại để tránh trùng lặp.</string>
+<string name="report_failure_body">Chưa xác nhận được báo cáo đã gửi thành công. Bản nháp vẫn được giữ. Gửi lại cùng nội dung sẽ không tạo báo cáo trùng.</string>
 <string name="report_retry">Thử gửi lại</string>
 <string name="report_missing_image">Hãy chọn hoặc chụp ảnh trước khi tiếp tục.</string>
 <string name="report_missing_category">Hãy chọn loại nguy cơ.</string>

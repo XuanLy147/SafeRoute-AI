@@ -155,6 +155,8 @@ public class DeviceAuditBridgeTest {
                                     new SessionManager(app).saveSession(request.getString("token"),request.getString("email"),request.getString("role"),request.optString("name"));
                                     activity.openSessionHome();break;
                                 case "logout":activity.logout();break;
+                                case "rotate":activity.setRequestedOrientation(request.getBoolean("landscape")
+                                    ?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);break;
                                 case "photo":
                                     File directory=new File(app.getCacheDir(),"report-photos");directory.mkdirs();File file=new File(directory,"device-qa.png");
                                     Bitmap bitmap=Bitmap.createBitmap(640,480,Bitmap.Config.ARGB_8888);bitmap.eraseColor(android.graphics.Color.GRAY);
