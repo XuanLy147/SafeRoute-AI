@@ -26,15 +26,21 @@ public final class Hazard {
     public final Type type;
     public final Status status;
     public final Severity severity;
+    /** Path of the photo on our server, or null. Only signed-in users may load it. */
+    public final String imageUrl;
     public Hazard(String id, String title, String description, Point point, Type type, Status status) {
         this(id, title, description, point, type, status, Severity.UNKNOWN);
     }
     public Hazard(String id, String title, String description, Point point, Type type, Status status, Severity severity) {
+        this(id, title, description, point, type, status, severity, null);
+    }
+    public Hazard(String id, String title, String description, Point point, Type type, Status status, Severity severity, String imageUrl) {
         if (id == null || id.trim().isEmpty()) throw new IllegalArgumentException("Missing report id");
         this.id = id; this.title = title == null ? "" : title;
         this.description = description == null ? "" : description;
         this.point = Objects.requireNonNull(point); this.type = Objects.requireNonNull(type);
         this.status = Objects.requireNonNull(status);
         this.severity = severity == null ? Severity.UNKNOWN : severity;
+        this.imageUrl = imageUrl;
     }
 }

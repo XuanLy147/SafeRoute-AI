@@ -15,10 +15,11 @@ final class RouteFixtures {
 
     static RouteComparison twoRoutes() {
         List<Point> path = Arrays.asList(new Point(10.7626, 106.6602), new Point(10.7700, 106.6700), new Point(10.7769, 106.7009));
-        Hazard pothole = new Hazard("12", "Ổ gà", "", new Point(10.7700, 106.6700), Hazard.Type.D40, Hazard.Status.VERIFIED);
-        Hazard crack = new Hazard("11", "Nứt mạng", "", new Point(10.7690, 106.6690), Hazard.Type.D20, Hazard.Status.PENDING_VERIFICATION);
+        Hazard pothole = new Hazard("12", "Ổ gà", "", new Point(10.7700, 106.6700), Hazard.Type.D40, Hazard.Status.VERIFIED, Hazard.Severity.HIGH);
+        Hazard crack = new Hazard("11", "Nứt mạng", "", new Point(10.7745, 106.6900), Hazard.Type.D20, Hazard.Status.PENDING_VERIFICATION, Hazard.Severity.MEDIUM);
+        Hazard small = new Hazard("9", "Nứt ngang", "", new Point(10.7735, 106.6860), Hazard.Type.D10, Hazard.Status.VERIFIED, Hazard.Severity.LOW);
         Route fast = new Route("a", "Qua Nguyễn Văn Cừ", 1080, 5400, 1.0, 1, 0,
-                "Ít nguy cơ đã ghi nhận hơn trên toàn tuyến.", path, Collections.singletonList(pothole), 30.0);
+                "Ít nguy cơ đã ghi nhận hơn trên toàn tuyến.", path, Collections.singletonList(small), 30.0);
         Route other = new Route("b", "Qua Trần Hưng Đạo", 960, 5100, 3.5, 1, 1,
                 "Có thêm một vết nứt chưa xác minh gần tuyến.", path, Arrays.asList(pothole, crack), 30.0);
         return new RouteComparison(Arrays.asList(fast, other), "a",

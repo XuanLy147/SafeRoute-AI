@@ -32,7 +32,7 @@ public class ReportDetailRulesTest {
     private void open(String status, boolean mine, String role) throws Exception {
         String detail = SampleBackend.report(12, "D40", status, "HIGH", 2)
             .replace("{\"id\":12,", "{\"id\":12,\"is_mine\":" + mine + ",");
-        if (photo != null) detail = detail.replace("\"image_url\":null", "\"image_url\":\"" + photo + "\"");
+        if (photo != null) detail = detail.replaceFirst("\"image_url\":(null|\"[^\"]*\")", "\"image_url\":\"" + photo + "\"");
         SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
         server = SampleBackend.install(app, detail);
         new SessionManager(app).clearSession();

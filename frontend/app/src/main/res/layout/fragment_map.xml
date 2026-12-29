@@ -52,110 +52,114 @@
         </LinearLayout>
     </com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout>
 
-    <!-- Top: search bar + chips -->
+    <!-- Top: the sign asks where to go; three quiet chips under it -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
         android:clipToPadding="false"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
         android:paddingTop="12dp"
         android:paddingBottom="8dp">
 
-        <com.google.android.material.card.MaterialCardView
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="4dp"
-            app:strokeWidth="0dp">
+            android:layout_height="64dp"
+            android:layout_marginHorizontal="16dp"
+            android:background="@drawable/bg_sign"
+            android:elevation="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="6dp">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/routes"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:gravity="start|center_vertical"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:paddingHorizontal="16dp"
+                android:text="@string/nav_routes"
+                android:textAllCaps="false"
+                android:textAppearance="@style/TextAppearance.SafeRoute.TitleLarge"
+                android:textColor="@color/on_sign"
+                app:cornerRadius="10dp"
+                app:rippleColor="@color/sign_pressed" />
+
+            <FrameLayout
+                android:id="@+id/btnNotification"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/notifications_label"
+                android:focusable="true">
 
                 <ImageView
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_saferoute_logo" />
+                    android:src="@drawable/ic_notification"
+                    app:tint="@color/on_sign" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/searchArea"
-                    style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:gravity="start|center_vertical"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingHorizontal="8dp"
-                    android:text="@string/map_search_hint"
-                    android:textAllCaps="false"
-                    android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
-                    android:textColor="@color/subtle"
-                    app:rippleColor="@color/soft_line" />
+                <View
+                    android:id="@+id/badgeNotification"
+                    android:layout_width="11dp"
+                    android:layout_height="11dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="11dp"
+                    android:background="@drawable/bg_notification_badge" />
+            </FrameLayout>
+        </LinearLayout>
 
-                <FrameLayout
-                    android:id="@+id/btnNotification"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="@string/notifications_label"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_notification"
-                        app:tint="@color/muted" />
-
-                    <View
-                        android:id="@+id/badgeNotification"
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_gravity="top|end"
-                        android:layout_marginTop="13dp"
-                        android:layout_marginEnd="14dp"
-                        android:background="@drawable/bg_notification_badge" />
-                </FrameLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
+        <HorizontalScrollView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="5dp"
             android:clipToPadding="false"
-            android:orientation="horizontal">
+            android:paddingHorizontal="16dp"
+            android:scrollbars="none">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/openFilters"
-                style="@style/Widget.SafeRoute.MapChip"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/map_chip_filters" />
+                android:clipToPadding="false"
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/openNearby"
-                style="@style/Widget.SafeRoute.MapChip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/map_chip_nearby" />
-        </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openFilters"
+                    style="@style/Widget.SafeRoute.MapChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/map_chip_filters" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openNearby"
+                    style="@style/Widget.SafeRoute.MapChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/map_chip_nearby" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/searchArea"
+                    style="@style/Widget.SafeRoute.MapChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/flow_search_area" />
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
 
-    <!-- Bottom: actions + docked hazard sheet -->
+    <!-- Bottom: my location + docked hazard sheet -->
     <LinearLayout
         android:id="@+id/map_overlay"
         android:layout_width="match_parent"
@@ -169,44 +173,26 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
+            android:layout_marginHorizontal="16dp"
             android:layout_marginBottom="8dp"
             android:background="@drawable/bg_map_status"
             android:paddingHorizontal="12dp"
-            android:paddingVertical="5dp"
+            android:paddingVertical="6dp"
             android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
-            android:textColor="@color/muted"
+            android:textColor="@color/ink"
             android:visibility="gone" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:clipToPadding="false"
-            android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/location"
-                style="@style/Widget.SafeRoute.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1"
-                android:minHeight="50dp"
-                android:text="@string/my_location"
-                app:elevation="3dp"
-                app:strokeColor="@color/soft_line" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/routes"
-                style="@style/Widget.SafeRoute.Primary"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:minHeight="50dp"
-                android:text="@string/nav_routes"
-                app:elevation="3dp" />
-        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/location"
+            style="@style/Widget.SafeRoute.MapChip"
+            android:layout_width="wrap_content"
+            android:layout_height="58dp"
+            android:layout_gravity="end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="7dp"
+            android:paddingHorizontal="16dp"
+            android:text="@string/my_location"
+            />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
@@ -220,8 +206,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="20dp"
-                android:paddingBottom="10dp">
+                android:paddingBottom="8dp">
 
                 <androidx.appcompat.widget.AppCompatImageButton
                     android:id="@+id/hazardPanelToggle"
@@ -239,7 +224,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:minHeight="48dp">
+                    android:minHeight="48dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="8dp">
 
                     <TextView
                         android:id="@+id/status"
@@ -256,7 +243,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
                         android:minHeight="48dp"
-                        android:paddingHorizontal="8dp"
+                        android:paddingHorizontal="12dp"
                         android:text="@string/refresh"
                         android:textAppearance="@style/TextAppearance.SafeRoute.LabelMedium" />
                 </LinearLayout>
@@ -271,6 +258,7 @@
                         android:id="@+id/verified"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="20dp"
                         android:minHeight="48dp"
                         android:text="@string/filter_verified"
                         android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
@@ -280,6 +268,7 @@
                         android:id="@+id/loading"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="20dp"
                         android:layout_marginVertical="4dp"
                         android:indeterminate="true"
                         android:visibility="gone"
@@ -306,8 +295,7 @@
                                 android:id="@+id/report_list"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:paddingTop="4dp" />
+                                android:orientation="vertical" />
                         </com.comeforfood.saferoute.feature.map.HazardListScrollView>
                     </LinearLayout>
                 </LinearLayout>

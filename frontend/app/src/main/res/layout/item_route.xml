@@ -1,115 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One returned route. Time leads; recorded hazards follow; the whole card selects it. -->
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- One returned route. Time leads; the road strip shows where recorded hazards lie; the whole card selects it.
+     The recommended route is a road sign (colours set in RouteResultFragment). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_route_card"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/surface"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/outline"
-    app:strokeWidth="1dp">
+    android:foreground="?attr/selectableItemBackground"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="18dp"
+    android:paddingBottom="12dp">
+
+    <TextView
+        android:id="@+id/recommended"
+        style="@style/Widget.SafeRoute.Tag"
+        android:layout_marginBottom="6dp"
+        android:backgroundTint="@color/sign_yellow"
+        android:text="@string/recommended"
+        android:textColor="@color/on_sign_yellow"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="8dp">
+        android:baselineAligned="true"
+        android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/recommended"
-            android:layout_width="wrap_content"
+            android:id="@+id/duration"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_badge_soft"
-            android:backgroundTint="@color/verified_container"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="3dp"
-            android:text="@string/recommended"
-            android:textAppearance="@style/Text.SafeRoute.Badge"
-            android:textColor="@color/verified"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textAppearance="@style/TextAppearance.SafeRoute.LabelLarge"
-            android:textColor="@color/muted" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:baselineAligned="true"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/duration"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.SafeRoute.Title"
-                android:textColor="@color/ink" />
-
-            <TextView
-                android:id="@+id/metrics"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
-                android:textColor="@color/muted" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/risk"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:textAppearance="@style/TextAppearance.SafeRoute.TitleSmall"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.SafeRoute.Headline"
             android:textColor="@color/ink" />
 
         <TextView
-            android:id="@+id/hazards"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
-            android:textColor="@color/muted" />
-
-        <TextView
-            android:id="@+id/nearby"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="2dp"
-            android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
-            android:textColor="@color/ink" />
-
-        <TextView
-            android:id="@+id/reason"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:lineSpacingExtra="2dp"
-            android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
-            android:textColor="@color/muted" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/select"
-            style="@style/Widget.SafeRoute.TextButton"
+            android:id="@+id/metrics"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginEnd="-8dp"
-            android:layout_marginTop="2dp"
-            android:text="@string/view_route" />
+            android:layout_marginStart="10dp"
+            android:textAppearance="@style/TextAppearance.SafeRoute.TitleMedium"
+            android:textColor="@color/ink" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        android:id="@+id/name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
+        android:textColor="@color/ink" />
+
+    <com.comeforfood.saferoute.feature.routing.RoadStripView
+        android:id="@+id/strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" />
+
+    <TextView
+        android:id="@+id/hazards"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+        android:textColor="@color/ink" />
+
+    <TextView
+        android:id="@+id/nearby"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:lineSpacingExtra="2dp"
+        android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+        android:textColor="@color/ink" />
+
+    <TextView
+        android:id="@+id/risk"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textAppearance="@style/TextAppearance.SafeRoute.TitleSmall"
+        android:textColor="@color/ink" />
+
+    <TextView
+        android:id="@+id/reason"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:lineSpacingExtra="2dp"
+        android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
+        android:textColor="@color/muted" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/select"
+        style="@style/Widget.SafeRoute.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginEnd="-10dp"
+        android:text="@string/view_route" />
+</LinearLayout>

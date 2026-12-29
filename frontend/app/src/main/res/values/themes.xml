@@ -42,6 +42,7 @@
         <!-- Default font via view styles (not theme fontFamily, which would override textAppearance). -->
         <item name="android:textViewStyle">@style/Widget.SafeRoute.TextView</item>
         <item name="android:editTextStyle">@style/Widget.SafeRoute.EditText</item>
+        <item name="editTextStyle">@style/Widget.SafeRoute.EditText</item>
         <item name="android:radioButtonStyle">@style/Widget.SafeRoute.RadioButton</item>
         <item name="android:checkboxStyle">@style/Widget.SafeRoute.CheckBox</item>
         <!-- Material 3 type roles -->
@@ -81,6 +82,8 @@
 
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/surface</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.SafeRoute.BottomSheet</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.SafeRoute.Dialog</item>
         <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
     </style>
     <style name="Theme.SafeRoute" parent="Theme.SafeRoute.Base" />
@@ -92,6 +95,22 @@
         <item name="postSplashScreenTheme">@style/Theme.SafeRoute</item>
     </style>
 
+    <style name="ThemeOverlay.SafeRoute.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.SafeRoute.BottomSheet</item>
+    </style>
+    <style name="Widget.SafeRoute.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="shapeAppearance">@style/ShapeAppearance.SafeRoute.Sheet</item>
+        <item name="backgroundTint">@color/surface</item>
+    </style>
+    <!-- Dialog actions stay plain text; only one sign per screen. -->
+    <style name="ThemeOverlay.SafeRoute.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.SafeRoute.Large</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Widget.SafeRoute.DialogTitle</item>
+    </style>
+    <style name="Widget.SafeRoute.DialogTitle" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.TitleLarge</item>
+    </style>
+
     <!-- Screen-level text styles used directly by layouts. -->
     <style name="Text.SafeRoute.Title" parent="TextAppearance.SafeRoute.Title" />
     <style name="Text.SafeRoute.Body" parent="TextAppearance.SafeRoute.BodyLarge" />
@@ -100,5 +119,8 @@
     </style>
     <style name="Text.SafeRoute.Section" parent="TextAppearance.SafeRoute.TitleMedium" />
     <bool name="light_system_bars">true</bool>
-    <style name="Widget.SafeRoute.Button" parent="Widget.SafeRoute.Primary"/>
+    <!-- Theme default. Attributes missing from an explicit style fall back to it, so it must not carry the sign line. -->
+    <style name="Widget.SafeRoute.Button" parent="Widget.SafeRoute.Primary">
+        <item name="android:foreground">@android:color/transparent</item>
+    </style>
 </resources>

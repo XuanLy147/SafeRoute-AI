@@ -23,7 +23,7 @@ public final class NetworkDataSource implements MapRoutingDataSource {
                 if("Nứt đường".equalsIgnoreCase(r.getCategoryUser())) type=Hazard.Type.CRACK;
                 else try { type=Hazard.Type.valueOf(r.getCategoryUser().toUpperCase(Locale.ROOT)); }
                 catch(IllegalArgumentException e) {type=Hazard.Type.MANUAL;}
-                result.add(new Hazard(r.getId(),com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser()),r.getDescription(),new Point(r.getLatitude(),r.getLongitude()),type,status,Hazard.Severity.parse(r.getSeverity())));
+                result.add(new Hazard(r.getId(),com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser()),r.getDescription(),new Point(r.getLatitude(),r.getLongitude()),type,status,Hazard.Severity.parse(r.getSeverity()),r.getImageUrl()));
             }
             return result;
         });

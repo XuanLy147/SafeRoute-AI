@@ -10,32 +10,27 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="8dp"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
         android:paddingBottom="24dp">
 
-        <ImageButton
-            android:id="@+id/routeBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="-12dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/flow_back"
-            android:src="@drawable/ic_back"
-            app:tint="@color/ink" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton android:id="@+id/routeBack" style="@style/Widget.SafeRoute.Back" />
+
+            <TextView
+                style="@style/Widget.SafeRoute.ScreenTitle"
+                android:text="@string/route_search_title" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:accessibilityHeading="true"
-            android:text="@string/route_search_title"
-            android:textAppearance="@style/TextAppearance.SafeRoute.Title" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="12dp"
             android:text="@string/route_search_subtitle"
             android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
             android:textColor="@color/muted" />
@@ -45,10 +40,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="20dp"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
-            app:strokeColor="@color/outline"
-            app:strokeWidth="1dp">
+                app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -143,7 +137,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         app:startIconDrawable="@drawable/ic_point_b"
-                        app:startIconTint="@color/accent">
+                        app:startIconTint="@color/sign_red">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/destination"
@@ -220,7 +214,7 @@
             android:layout_width="match_parent"
             android:layout_height="300dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_soft_panel"
+            android:background="@drawable/bg_card_rounded"
             android:clipToOutline="true"
             android:visibility="gone">
 

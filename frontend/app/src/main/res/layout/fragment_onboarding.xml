@@ -20,15 +20,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/introBack"
-                style="@style/Widget.SafeRoute.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginStart="-12dp"
-                android:text="@string/flow_back"
-                app:icon="@drawable/ic_back"
-                app:iconTint="@color/primary" />
+            <ImageButton android:id="@+id/introBack" style="@style/Widget.SafeRoute.Back" />
 
             <View
                 android:layout_width="0dp"
@@ -62,7 +54,7 @@
             android:layout_marginTop="32dp"
             android:max="100"
             app:indicatorColor="@color/primary"
-            app:trackColor="@color/primary_container"
+            app:trackColor="@color/soft_line"
             app:trackCornerRadius="2dp"
             app:trackStopIndicatorSize="0dp"
             app:trackThickness="4dp" />

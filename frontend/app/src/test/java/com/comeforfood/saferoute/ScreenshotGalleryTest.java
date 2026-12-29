@@ -137,6 +137,59 @@ public class ScreenshotGalleryTest {
         signIn();
         activity.openMap();
         shot("10-map-dark");
+        open(ReportDetailFragment.at("12"), "10b-detail-dark");
+        open(new MyReportsFragment(), "10c-my-reports-dark");
+        open(new ProfileFragment(), "10d-profile-dark");
+        SafeRouteApp app = (SafeRouteApp) RuntimeEnvironment.getApplication();
+        com.comeforfood.saferoute.feature.shared.MapRoutingViewModel model =
+            new androidx.lifecycle.ViewModelProvider(activity).get(com.comeforfood.saferoute.feature.shared.MapRoutingViewModel.class);
+        app.setDataSource(RouteFixtures.source(RouteFixtures.twoRoutes()));
+        model.selectEndpoint(true, "Trường Đại học Sài Gòn", new com.comeforfood.saferoute.feature.shared.Point(10.7626, 106.6602));
+        model.selectEndpoint(false, "Chợ Bến Thành", new com.comeforfood.saferoute.feature.shared.Point(10.7725, 106.6980));
+        model.compare();
+        activity.openResults();
+        shot("10e-routes-dark");
+    }
+
+    @Test public void mapPages() throws Exception {
+        signIn();
+        activity.openMap();
+        settle();
+        open(com.comeforfood.saferoute.feature.map.MapFlowFragment.at("filters", null), "20-filters");
+        open(com.comeforfood.saferoute.feature.map.MapFlowFragment.at("search", null), "21-search");
+        open(com.comeforfood.saferoute.feature.map.MapFlowFragment.at("nearby", null), "22-nearby");
+        open(new com.comeforfood.saferoute.feature.community.CommunityFeedbackFragment(), "23-feedback");
+        activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.PRIVACY);
+        shot("24-privacy");
+        new SessionManager(activity).saveSession("screenshot-token", "duyet@example.com", "REVIEWER", "Trần Thu Hà");
+        settle();
+        activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.REVIEW_HOME);
+        shot("25-review-home");
+    }
+
+    @Test @Config(qualifiers = "w852dp-h393dp-land-xxhdpi")
+    public void landscape() throws Exception {
+        signIn();
+        activity.openMap();
+        shot("30-map-land");
+        open(ReportDetailFragment.at("12"), "31-detail-land");
+    }
+
+    @Test public void largeText() throws Exception {
+        RuntimeEnvironment.setFontScale(1.5f);
+        try {
+            controller.pause().stop().destroy();
+            controller = Robolectric.buildActivity(MainActivity.class).setup();
+            activity = controller.get();
+            open(new WelcomeFragment(), "32-welcome-large");
+            signIn();
+            activity.openMap();
+            shot("33-map-large");
+            open(ReportDetailFragment.at("12"), "34-detail-large");
+            open(new ProfileFragment(), "35-profile-large");
+            new androidx.lifecycle.ViewModelProvider(activity).get(com.comeforfood.saferoute.feature.report.ReportDraft.class).step(5);
+            open(new ReportWizardFragment(), "36-wizard-large");
+        } finally { RuntimeEnvironment.setFontScale(1f); }
     }
 
     private void open(Fragment fragment, String name) throws Exception {

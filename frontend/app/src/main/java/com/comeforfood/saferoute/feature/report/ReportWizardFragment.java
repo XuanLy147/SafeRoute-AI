@@ -68,13 +68,19 @@ public class ReportWizardFragment extends LocationAwareFragment {
         categories=getResources().getStringArray(R.array.report_categories);
         severities=getResources().getStringArray(R.array.report_severities);
         for(int i=0;i<categories.length;i++) {
-            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(categories[i]); radio.setMinHeight(dp(48));radio.setBackgroundResource(R.drawable.bg_option);radio.setPadding(dp(12),dp(6),dp(12),dp(6));
-            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(-1,-2);optionParams.bottomMargin=dp(4);
+            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(categories[i]); radio.setButtonDrawable(null);radio.setMinHeight(dp(54));radio.setBackgroundResource(R.drawable.bg_option);radio.setPadding(dp(18),dp(6),dp(18),dp(6));radio.setTextColor(requireContext().getColor(R.color.ink));
+            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(-1,-2);optionParams.bottomMargin=dp(8);
             binding.categoryOptions.addView(radio,optionParams); if(i==draft.category()) radio.setChecked(true);
         }
         for(int i=0;i<severities.length;i++) {
-            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(severities[i]); radio.setMinHeight(dp(48));radio.setBackgroundResource(R.drawable.bg_option);radio.setPadding(dp(12),dp(6),dp(12),dp(6));
-            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(-1,-2);optionParams.bottomMargin=dp(4);
+            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(severities[i]); radio.setBackgroundResource(R.drawable.bg_option);
+            // Three tiles with the sign each level gets on the map.
+            com.comeforfood.saferoute.feature.map.Hazard.Severity level=com.comeforfood.saferoute.feature.map.Hazard.Severity.values()[i];
+            android.graphics.drawable.Drawable sign=new com.comeforfood.saferoute.feature.map.HazardSign(requireContext(),level,true,com.comeforfood.saferoute.feature.map.HazardSign.mapSize(level));
+            sign.setBounds(0,0,sign.getIntrinsicWidth(),sign.getIntrinsicHeight());
+            radio.setButtonDrawable(null);radio.setCompoundDrawables(null,sign,null,null);radio.setGravity(android.view.Gravity.CENTER_HORIZONTAL|android.view.Gravity.BOTTOM);
+            radio.setMinHeight(dp(92));radio.setPadding(dp(4),dp(10),dp(4),dp(10));radio.setTextAppearance(R.style.TextAppearance_SafeRoute_TitleSmall);radio.setTextColor(requireContext().getColor(R.color.ink));
+            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(0,-1,1f);if(i>0)optionParams.setMarginStart(dp(8));
             binding.severityOptions.addView(radio,optionParams); if(i==draft.severity()) radio.setChecked(true);
         }
         binding.categoryOptions.setOnCheckedChangeListener((group,id)->draft.category(group.indexOfChild(group.findViewById(id))));

@@ -1,6 +1,5 @@
 package com.comeforfood.saferoute.feature.reports;
 
-import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,7 +16,6 @@ import com.comeforfood.saferoute.core.network.ApiCalls;
 import com.comeforfood.saferoute.databinding.FragmentMyReportsBinding;
 import com.comeforfood.saferoute.databinding.ItemMyReportBinding;
 import com.comeforfood.saferoute.feature.map.Hazard;
-import com.comeforfood.saferoute.feature.map.HazardStyle;
 import com.comeforfood.saferoute.feature.report.ReportQueue;
 import com.comeforfood.saferoute.feature.shared.AppNavigation;
 import com.comeforfood.saferoute.feature.shared.DisplayText;
@@ -27,6 +25,7 @@ import java.util.List;
 /** The signed-in user's own reports. Shows only server data; never sample cards. */
 public class MyReportsFragment extends Fragment {
     private FragmentMyReportsBinding binding;
+    private ReportThumbs thumbs;
     private List<ReportDto.ReportResponse> reports = new ArrayList<>();
 
     @Nullable @Override
@@ -42,6 +41,7 @@ public class MyReportsFragment extends Fragment {
                 ((com.google.android.material.bottomnavigation.BottomNavigationView)
                         requireActivity().findViewById(R.id.navigation)).setSelectedItemId(R.id.nav_report));
         binding.chipGroupFilter.setOnCheckedStateChangeListener((group, ids) -> renderList());
+        thumbs = new ReportThumbs(this);
         renderQueue();
         if (binding.queuedRows.getChildCount() > 0) watchQueue();
         load();
@@ -68,8 +68,7 @@ public class MyReportsFragment extends Fragment {
             row.rowTitle.setText(HazardLabel.display(item.report.getCategoryUser()));
             StatusStyle.apply(row.rowStatus, item.problem == null ? ReportDto.STATUS_PENDING : ReportDto.STATUS_REJECTED);
             row.rowStatus.setText(item.problem == null ? R.string.queue_waiting : R.string.queue_problem);
-            row.rowDot.setBackgroundTintList(ColorStateList.valueOf(
-                    HazardStyle.severityColor(requireContext(), Hazard.Severity.parse(item.report.getSeverity()))));
+            ReportThumbs.sign(row.rowPhoto, Hazard.Severity.parse(item.report.getSeverity()), false);
             row.rowMeta.setText(DisplayText.time(item.report.getObservedAt()));
             row.rowDescription.setText(item.problem == null ? getString(R.string.queue_waiting_note) : item.problem);
             row.getRoot().setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
@@ -123,14 +122,15 @@ public class MyReportsFragment extends Fragment {
     private void renderList() {
         if (binding == null) return;
         binding.reportRows.removeAllViews();
+        thumbs.clear();
         String status = selectedStatus();
         for (ReportDto.ReportResponse r : reports) {
             if (status != null && !status.equals(r.getStatus())) continue;
             ItemMyReportBinding row = ItemMyReportBinding.inflate(getLayoutInflater(), binding.reportRows, false);
             row.rowTitle.setText(HazardLabel.display(r.getCategoryUser()));
             StatusStyle.apply(row.rowStatus, r.getStatus());
-            row.rowDot.setBackgroundTintList(ColorStateList.valueOf(
-                    HazardStyle.severityColor(requireContext(), Hazard.Severity.parse(r.getSeverity()))));
+            thumbs.show(row.rowPhoto, r.getImageUrl(), Hazard.Severity.parse(r.getSeverity()),
+                    ReportDto.STATUS_VERIFIED.equals(r.getStatus()));
             row.rowMeta.setText(getString(R.string.my_reports_meta, DisplayText.time(r.getCreatedAt()), r.getId()));
             String description = r.getDescription().trim();
             row.rowDescription.setVisibility(description.isEmpty() ? View.GONE : View.VISIBLE);

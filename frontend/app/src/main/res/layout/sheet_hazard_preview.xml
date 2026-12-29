@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Quick look at one hazard from the map. Plain hierarchy: what, how serious, verified?, actions. -->
+<!-- Quick look at one hazard from the map: photo, what, how serious, verified?, actions. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="8dp"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="24dp"
     android:paddingBottom="24dp">
 
     <LinearLayout
@@ -14,44 +14,46 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <View
-            android:id="@+id/previewDot"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_dot"
+        <ImageView
+            android:id="@+id/previewPhoto"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:background="@drawable/bg_thumb"
             android:importantForAccessibility="no" />
 
-        <TextView
-            android:id="@+id/previewSeverity"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
             android:layout_weight="1"
-            android:textAppearance="@style/TextAppearance.SafeRoute.LabelMedium"
-            android:textColor="@color/muted" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/previewStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge_soft"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:textAppearance="@style/Text.SafeRoute.Badge" />
+            <TextView
+                android:id="@+id/previewTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:textAppearance="@style/TextAppearance.SafeRoute.Title" />
+
+            <TextView
+                android:id="@+id/previewSeverity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+                android:textColor="@color/muted" />
+
+            <TextView
+                android:id="@+id/previewStatus"
+                style="@style/Widget.SafeRoute.Tag"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/previewTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:textAppearance="@style/TextAppearance.SafeRoute.Title" />
 
     <TextView
         android:id="@+id/previewDescription"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="16dp"
         android:lineSpacingExtra="3dp"
         android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
         android:textColor="@color/ink" />
@@ -60,10 +62,8 @@
         android:id="@+id/previewNote"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:background="@drawable/bg_soft_panel"
+        android:layout_marginTop="8dp"
         android:lineSpacingExtra="2dp"
-        android:padding="14dp"
         android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
         android:textColor="@color/muted" />
 

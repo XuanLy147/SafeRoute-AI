@@ -262,3 +262,17 @@ Kế hoạch: [2026-12-29-product-completion](docs/superpowers/plans/2026-12-29-
 - Đã chạy trên điện thoại thật tối 29/12/2026; lỗi toạ độ 0,0 (mất ghim trên bản đồ từ giai đoạn F) và các lỗi khác
   tìm thấy khi đó đã sửa.
 - Kết quả kiểm thử và phần chưa kiểm: xem cuối kế hoạch.
+
+## 25. Giao diện "Biển chỉ đường" — 29/12/2026
+
+Chủ dự án chọn một trong ba hướng vẽ và áp dụng cho toàn bộ ứng dụng. Thiết kế:
+`docs/superpowers/specs/2026-12-29-road-sign-ui-design.md`; ảnh trước/sau: `docs/design/road-sign/`.
+
+| Hạng mục | Trạng thái | Bằng chứng |
+|---|---|---|
+| Màu, chữ, thành phần chung (sáng và tối) | DONE_VERIFIED | `ColorContrastTest` đạt ở cả hai bản |
+| Ghim tam giác, ảnh nhỏ trong danh sách, dải đường của tuyến | DONE_VERIFIED | `RoadSignUiTest`, `RouteProgressTest` |
+| Mọi màn, cỡ chữ 1,5 và xoay ngang | DONE_VERIFIED | `ScreenshotGalleryTest`, `AccessibilityAuditTest` |
+| Bản đồ thật, ảnh thật trên điện thoại | TODO | Chưa chạy bản này trên máy thật |
+
+Không đổi API, luồng hay quy tắc nghiệp vụ.

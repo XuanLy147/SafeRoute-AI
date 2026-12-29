@@ -27,6 +27,7 @@ import java.util.List;
 public class MapFragment extends LocationAwareFragment {
     private FragmentMapBinding binding;
     private MapRoutingViewModel model;
+    private com.comeforfood.saferoute.feature.reports.ReportThumbs thumbs;
     private MapLibreMap map;
     private final HazardMarkerRenderer markers = new HazardMarkerRenderer();
     private List<Hazard> visibleReports = Collections.emptyList();
@@ -42,6 +43,7 @@ public class MapFragment extends LocationAwareFragment {
         // A phone on its side has no room for the open list: it would cover the search bar.
         panelExpanded = panelInPortrait && !landscape();
         configureHazardPanel();
+        thumbs = new com.comeforfood.saferoute.feature.reports.ReportThumbs(this);
         model = new ViewModelProvider(requireActivity()).get(MapRoutingViewModel.class);
         binding.verified.setChecked(model.verifiedOnly());
         binding.verified.setOnCheckedChangeListener((button, checked) -> updateFilters());
@@ -166,15 +168,15 @@ public class MapFragment extends LocationAwareFragment {
         else if (state.error != null) binding.status.setText(state.error == MapRoutingDataSource.Failure.NOT_CONNECTED ? R.string.reports_disconnected : R.string.reports_error);
         else binding.status.setText(visibleReports.isEmpty() ? getString(R.string.reports_empty) : getString(R.string.reports_count, visibleReports.size()));
         binding.reportList.removeAllViews();
+        thumbs.clear();
         binding.reportScroll.setVisibility(visibleReports.isEmpty() ? View.GONE : View.VISIBLE);
         for (Hazard report : visibleReports) {
             ItemHazardBinding item = ItemHazardBinding.inflate(getLayoutInflater(), binding.reportList, false);
             item.title.setText(report.title.isEmpty() ? report.type.label : report.title);
             String detail = getString(HazardStyle.severityLabel(report.severity));
-            if (!report.description.trim().isEmpty()) detail += " · " + report.description.trim();
+            if (!report.description.trim().isEmpty()) detail += "\n" + report.description.trim();
             item.type.setText(detail);
-            item.severityDot.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                    HazardStyle.severityColor(requireContext(), report.severity)));
+            thumbs.show(item.thumb, report.imageUrl, report.severity, HazardStyle.verified(report));
             item.status.setText(HazardStyle.verified(report) ? R.string.verified : R.string.pending);
             item.status.setTextColor(HazardStyle.statusText(requireContext(), report));
             item.status.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
@@ -192,8 +194,7 @@ public class MapFragment extends LocationAwareFragment {
         boolean verified = HazardStyle.verified(hazard);
         view.previewTitle.setText(hazard.title.isEmpty() ? hazard.type.label : hazard.title);
         view.previewSeverity.setText(HazardStyle.severityLabel(hazard.severity));
-        view.previewDot.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                HazardStyle.severityColor(requireContext(), hazard.severity)));
+        thumbs.show(view.previewPhoto, hazard.imageUrl, hazard.severity, verified);
         view.previewStatus.setText(verified ? R.string.verified : R.string.pending);
         view.previewStatus.setTextColor(HazardStyle.statusText(requireContext(), hazard));
         view.previewStatus.setBackgroundTintList(android.content.res.ColorStateList.valueOf(

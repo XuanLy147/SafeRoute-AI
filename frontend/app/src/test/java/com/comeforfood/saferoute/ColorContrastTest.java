@@ -29,11 +29,16 @@ public class ColorContrastTest {
         {R.color.verified, R.color.verified_container}, {R.color.verified, R.color.surface},
         {R.color.warning, R.color.pending_container},
         {R.color.error, R.color.rejected_container}, {R.color.error, R.color.surface},
+        {R.color.ink, R.color.background}, {R.color.muted, R.color.background}, {R.color.primary, R.color.background},
+        {R.color.on_sign, R.color.sign}, {R.color.on_sign_muted, R.color.sign}, {R.color.on_sign, R.color.road_on_sign},
+        {R.color.on_sign_yellow, R.color.sign_yellow},
     };
     private static final int[][] GRAPHIC = {
         {R.color.severity_low, R.color.surface}, {R.color.severity_medium, R.color.surface},
         {R.color.severity_high, R.color.surface}, {R.color.accent, R.color.surface},
         {R.color.primary, R.color.primary_container},
+        // The red border carries the warning sign on the page, on cards and on tiles.
+        {R.color.sign_red, R.color.on_sign}, {R.color.on_sign, R.color.road},
     };
 
     @Test public void lightTheme() { check(); }

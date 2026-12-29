@@ -37,6 +37,7 @@ public class MapFlowFragment extends Fragment {
             binding.flowTitle.setText(R.string.flow_gallery);binding.flowBody.setText(R.string.flow_gallery_empty);
         } else {
             binding.flowTitle.setText("detail".equals(page)?R.string.flow_alert_detail:R.string.flow_nearby);
+            com.comeforfood.saferoute.feature.reports.ReportThumbs thumbs=this.thumbs=new com.comeforfood.saferoute.feature.reports.ReportThumbs(this);
             model.reports().observe(getViewLifecycleOwner(),state-> {
                 binding.flowActions.removeAllViews();
                 if("detail".equals(page)) {detail(state);return;}
@@ -47,10 +48,26 @@ public class MapFlowFragment extends Fragment {
                 }
                 List<Hazard> reports=HazardFilter.apply(state.data==null?java.util.Collections.emptyList():state.data,model.category(),model.verifiedOnly());
                 binding.flowBody.setText(reports.isEmpty()?getString(R.string.reports_empty):getString(R.string.reports_count,reports.size()));
-                for(Hazard h:reports) action(h.title.isEmpty()?h.type.label:h.title,h.id,()->host().openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(h.id)));
+                thumbs.clear();
+                for(Hazard h:reports) row(h);
             });
             model.refreshReports();
         }
+    }
+    private com.comeforfood.saferoute.feature.reports.ReportThumbs thumbs;
+    private void row(Hazard h) {
+        com.comeforfood.saferoute.databinding.ItemHazardBinding item=com.comeforfood.saferoute.databinding.ItemHazardBinding.inflate(getLayoutInflater(),binding.flowActions,false);
+        item.title.setText(h.title.isEmpty()?h.type.label:h.title);
+        String description=h.description.trim();
+        item.type.setText(getString(HazardStyle.severityLabel(h.severity))+(description.isEmpty()?"":"\n"+description));
+        thumbs.show(item.thumb,h.imageUrl,h.severity,HazardStyle.verified(h));
+        item.status.setText(HazardStyle.verified(h)?R.string.verified:R.string.pending);
+        item.status.setTextColor(HazardStyle.statusText(requireContext(),h));
+        item.status.setBackgroundTintList(android.content.res.ColorStateList.valueOf(HazardStyle.statusContainer(requireContext(),h)));
+        item.getRoot().setTag(h.id);item.getRoot().setBackgroundResource(R.drawable.bg_card_rounded);
+        item.getRoot().setPadding(dp(12),dp(12),dp(12),dp(12));
+        item.getRoot().setOnClickListener(v->host().openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(h.id)));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(10);binding.flowActions.addView(item.getRoot(),p);
     }
     private void searchPage() {
         binding.flowTitle.setText(R.string.flow_search_area);
@@ -108,16 +125,18 @@ public class MapFlowFragment extends Fragment {
         binding.flowActions.addView(results);
     }
     private void filterPage() {
-        binding.flowTitle.setText(R.string.filter_label);binding.flowBody.setText(R.string.pending_note);
+        binding.flowTitle.setText(R.string.filter_label);binding.flowBody.setText(R.string.filter_body);
         RadioGroup group=new RadioGroup(requireContext());HazardFilter.Category[] values=HazardFilter.Category.values();
         int[] labels={R.string.filter_all,R.string.filter_pothole,R.string.filter_cracks};
         for(int i=0;i<values.length;i++) {
-            RadioButton b=new RadioButton(requireContext());b.setId(View.generateViewId());b.setText(labels[i]);group.addView(b);
+            RadioButton b=new RadioButton(requireContext());b.setId(View.generateViewId());b.setText(labels[i]);
+            b.setBackgroundResource(R.drawable.bg_option);b.setButtonDrawable(null);b.setMinHeight(dp(54));b.setPadding(dp(18),dp(6),dp(18),dp(6));b.setTextColor(requireContext().getColor(R.color.ink));
+            RadioGroup.LayoutParams params=new RadioGroup.LayoutParams(-1,-2);params.bottomMargin=dp(8);group.addView(b,params);
             if(model.category()==values[i])b.setChecked(true);
         }
         binding.flowActions.addView(group);
-        CheckBox verified=new CheckBox(requireContext());verified.setText(R.string.filter_verified);verified.setChecked(model.verifiedOnly());binding.flowActions.addView(verified);
-        action(R.string.flow_continue,"apply",()->{
+        CheckBox verified=new CheckBox(requireContext());verified.setText(R.string.filter_verified);verified.setMinHeight(dp(48));verified.setChecked(model.verifiedOnly());binding.flowActions.addView(verified);
+        action(R.string.filter_apply,"apply",()->{
             int index=group.indexOfChild(group.findViewById(group.getCheckedRadioButtonId()));
             model.filters(values[Math.max(0,index)],verified.isChecked());host().navigateBack();
         });
@@ -134,10 +153,11 @@ public class MapFlowFragment extends Fragment {
         });
         action(R.string.go_here,"route",()->host().openRoutes(h.point));
     }
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private MainActivity host(){return(MainActivity)requireActivity();}
     private MaterialButton action(int text,String tag,Runnable run){return action(getString(text),tag,run);}
     private MaterialButton action(String text,String tag,Runnable run) {
-        MaterialButton b=(MaterialButton)getLayoutInflater().inflate(R.layout.item_navigation_action,binding.flowActions,false);b.setText(text);b.setTag(tag);b.setAllCaps(false);
+        MaterialButton b=(MaterialButton)getLayoutInflater().inflate("apply".equals(tag)?R.layout.item_primary_button:R.layout.item_navigation_action,binding.flowActions,false);b.setText(text);b.setTag(tag);b.setAllCaps(false);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=(int)(12*getResources().getDisplayMetrics().density);
         binding.flowActions.addView(b,p);b.setOnClickListener(v->run.run());return b;
     }

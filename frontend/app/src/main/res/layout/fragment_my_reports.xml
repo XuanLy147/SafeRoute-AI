@@ -10,25 +10,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="56dp"
+        android:minHeight="72dp"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="20dp">
+        android:paddingHorizontal="16dp">
 
-        <ImageButton
-            android:id="@+id/btnBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/tv2_community_feedback_2_contentdescription"
-            android:src="@drawable/ic_back"
-            app:tint="@color/ink" />
+        <ImageButton android:id="@+id/btnBack" style="@style/Widget.SafeRoute.Back" />
 
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
             android:text="@string/my_reports_title"
             android:textAppearance="@style/TextAppearance.SafeRoute.Title" />
@@ -44,7 +36,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="16dp"
             android:paddingBottom="24dp">
 
             <TextView

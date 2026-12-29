@@ -82,7 +82,7 @@ public class AdminUsersFragment extends Fragment {
     private void failure(int code,String message) {
         finish(0);b.flowBody.setText(message);
         if(code==403){deny();((MainActivity)requireActivity()).refreshSession();}
-        else { MaterialButton retry=new MaterialButton(requireContext());retry.setText("Thử lại");rows.addView(retry);retry.setOnClickListener(v->load()); }
+        else { MaterialButton retry=(MaterialButton)getLayoutInflater().inflate(R.layout.item_primary_button,rows,false);retry.setText("Thử lại");rows.addView(retry);retry.setOnClickListener(v->load()); }
     }
     private void edit(AdminDto.User user) {
         if(!allowed()){deny();return;}
@@ -129,7 +129,7 @@ public class AdminUsersFragment extends Fragment {
                 (status,message)->new MaterialAlertDialogBuilder(requireContext()).setMessage(message).setPositiveButton("Đã hiểu",null).show())).show();
     }
     private MaterialButton button(String text,Runnable action){
-        MaterialButton button=new MaterialButton(requireContext());button.setAllCaps(false);button.setText(text);button.setMinHeight(dp(48));
+        MaterialButton button=(MaterialButton)getLayoutInflater().inflate(R.layout.item_navigation_action,b.flowActions,false);button.setText(text);
         b.flowActions.addView(button);button.setOnClickListener(v->{if(!loading)action.run();});return button;
     }
     private int dp(int value){return (int)(getResources().getDisplayMetrics().density*value);}

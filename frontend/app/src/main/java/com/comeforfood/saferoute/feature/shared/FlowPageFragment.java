@@ -121,17 +121,17 @@ public class FlowPageFragment extends Fragment {
     private MaterialButton link(Page page) {return action(page.title,page.name(),()->((MainActivity)requireActivity()).openFlow(page));}
     private MaterialButton action(int label,String tag,Runnable run) {
         boolean primary="decision".equals(tag)||"retry".equals(tag);
-        MaterialButton button=primary?new MaterialButton(requireContext()):(MaterialButton)getLayoutInflater().inflate(R.layout.item_navigation_action,binding.flowActions,false);
+        MaterialButton button=(MaterialButton)getLayoutInflater().inflate(primary?R.layout.item_primary_button:R.layout.item_navigation_action,binding.flowActions,false);
         button.setText(label);button.setTag(tag);button.setMinHeight(dp(primary?52:58));button.setAllCaps(false);
         if(!primary) {
             button.setIconResource(R.drawable.ic_chevron);button.setIconGravity(MaterialButton.ICON_GRAVITY_END);
             button.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);
             button.setTextColor(requireContext().getColor(R.color.ink));
-            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(requireContext().getColor(R.color.input_surface)));
+            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(requireContext().getColor(R.color.surface)));
             button.setIconTint(android.content.res.ColorStateList.valueOf(requireContext().getColor(R.color.muted)));
-            button.setStrokeWidth(0);button.setCornerRadius(dp(14));button.setStateListAnimator(null);button.setElevation(0);
+            button.setStrokeWidth(0);button.setCornerRadius(dp(12));button.setStateListAnimator(null);button.setElevation(0);
         }
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.topMargin=dp(6);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.topMargin=dp(8);
         binding.flowActions.addView(button,params);button.setOnClickListener(v->run.run());return button;
     }
     private int dp(int n) {return(int)(n*getResources().getDisplayMetrics().density);}

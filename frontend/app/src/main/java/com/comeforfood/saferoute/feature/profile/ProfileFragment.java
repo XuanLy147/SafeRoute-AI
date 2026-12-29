@@ -37,15 +37,14 @@ public class ProfileFragment extends Fragment {
         String name = session.getFullName().trim();
         String email = session.getEmail();
         binding.tvFullName.setText(signedIn ? (name.isEmpty() ? email : name) : getString(R.string.profile_guest_name));
-        binding.tvEmail.setText(email);
-        binding.tvEmail.setVisibility(signedIn && !name.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.tvEmail.setText(signedIn ? email : getString(R.string.profile_guest_note));
+        binding.tvEmail.setVisibility(signedIn && name.isEmpty() ? View.GONE : View.VISIBLE);
         binding.avatarInitials.setVisibility(signedIn ? View.VISIBLE : View.GONE);
         if (!signedIn) ((ViewGroup.MarginLayoutParams) ((View) binding.tvFullName.getParent()).getLayoutParams()).setMarginStart(0);
         binding.avatarInitials.setText(initials(name.isEmpty() ? email : name));
         binding.tvRole.setVisibility(signedIn ? View.VISIBLE : View.GONE);
         binding.tvRole.setText(roleLabel(session.getRole()));
 
-        binding.guestNote.setVisibility(signedIn ? View.GONE : View.VISIBLE);
         binding.btnAccount.setVisibility(signedIn ? View.GONE : View.VISIBLE);
         binding.btnAccount.setOnClickListener(v -> host().openFeatureFragment(new com.comeforfood.saferoute.feature.auth.LoginFragment()));
         binding.btnLogout.setVisibility(signedIn ? View.VISIBLE : View.GONE);

@@ -12,66 +12,19 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="32dp">
+        android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/detailBack"
-            style="@style/Widget.SafeRoute.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginStart="-12dp"
-            android:text="@string/flow_back"
-            app:icon="@drawable/ic_back"
-            app:iconTint="@color/primary" />
-
-        <TextView
-            android:id="@+id/detailMessage"
+        <!-- The photo leads; the back control floats on it and stays when there is no photo. -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:accessibilityLiveRegion="polite"
-            android:gravity="center"
-            android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
-            android:textColor="@color/muted" />
+            android:layout_height="wrap_content">
 
-        <LinearLayout
-            android:id="@+id/detailSkeleton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/detailRetry"
-            style="@style/Widget.SafeRoute.Secondary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:text="@string/detail_retry"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/detailContent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <com.google.android.material.card.MaterialCardView
+            <FrameLayout
                 android:id="@+id/detailImageCard"
                 android:layout_width="match_parent"
-                android:layout_height="220dp"
-                android:layout_marginTop="8dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/input_surface"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_height="@dimen/photo_height"
+                android:background="@color/skeleton"
+                android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/detailImage"
@@ -87,54 +40,85 @@
                     android:gravity="center"
                     android:padding="24dp"
                     android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
-                    android:textColor="@color/muted" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:textColor="@color/ink" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/detailBack"
+                style="@style/Widget.SafeRoute.Back"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/detailMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="24dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
+            android:textColor="@color/muted" />
+
+        <LinearLayout
+            android:id="@+id/detailSkeleton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/detailRetry"
+            style="@style/Widget.SafeRoute.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:text="@string/detail_retry"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/detailContent"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_sheet"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="32dp"
+            android:visibility="gone">
+
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <View
-                    android:id="@+id/detailDot"
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_dot"
-                    android:importantForAccessibility="no" />
-
                 <TextView
-                    android:id="@+id/detailSeverity"
+                    android:id="@+id/detailTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textAppearance="@style/TextAppearance.SafeRoute.LabelMedium"
-                    android:textColor="@color/muted" />
+                    android:accessibilityHeading="true"
+                    android:textAppearance="@style/TextAppearance.SafeRoute.Headline" />
 
                 <TextView
                     android:id="@+id/detailStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_badge_soft"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:textAppearance="@style/Text.SafeRoute.Badge" />
+                    style="@style/Widget.SafeRoute.Tag"
+                    android:layout_marginStart="12dp" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/detailTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:textAppearance="@style/TextAppearance.SafeRoute.Headline" />
 
             <TextView
                 android:id="@+id/detailMeta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
                 android:textColor="@color/muted" />
 
@@ -142,19 +126,45 @@
                 android:id="@+id/detailDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:lineSpacingExtra="4dp"
                 android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/detailSeverity"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.SafeRoute.TitleSmall"
+                    android:textColor="@color/ink" />
+
+                <LinearLayout
+                    android:id="@+id/severityBar"
+                    android:layout_width="0dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    android:orientation="horizontal">
+
+                    <View style="@style/Widget.SafeRoute.SeveritySegment" />
+                    <View style="@style/Widget.SafeRoute.SeveritySegment" android:layout_marginStart="4dp" />
+                    <View style="@style/Widget.SafeRoute.SeveritySegment" android:layout_marginStart="4dp" />
+                </LinearLayout>
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/detailFacts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_soft_panel"
-                android:orientation="vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="6dp" />
+                android:layout_marginTop="12dp"
+                android:orientation="vertical" />
 
             <!-- Community -->
             <TextView
@@ -175,7 +185,7 @@
             <LinearLayout
                 android:id="@+id/voteBar"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
+                android:layout_height="12dp"
                 android:layout_marginTop="10dp"
                 android:background="@drawable/bg_vote_track"
                 android:orientation="horizontal">

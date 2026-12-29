@@ -1,6 +1,5 @@
 package com.comeforfood.saferoute.feature.profile;
 
-import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -67,7 +66,8 @@ public class NotificationsFragment extends Fragment {
             ItemMyReportBinding row = ItemMyReportBinding.inflate(getLayoutInflater(), binding.flowActions, false);
             row.rowTitle.setText(HazardLabel.display(n.category));
             StatusStyle.apply(row.rowStatus, n.kind);
-            row.rowDot.setBackgroundTintList(ColorStateList.valueOf(requireContext().getColor(n.read ? R.color.outline : R.color.primary)));
+            row.rowPhoto.setVisibility(View.GONE);
+            row.rowDot.setVisibility(n.read ? View.GONE : View.VISIBLE);
             row.rowMeta.setText(getString(R.string.my_reports_meta, DisplayText.time(n.createdAt), String.valueOf(n.reportId)));
             row.rowDescription.setText(message(n.kind));
             row.getRoot().setContentDescription(getString(n.read ? R.string.notification_read : R.string.notification_new) + ". "

@@ -1,7 +1,9 @@
 # Design system — SafeRoute
 
-Hướng thiết kế: tự nhiên, điềm tĩnh, ít icon và không dùng emoji. Chữ, khoảng cách và
-màu sắc làm nên giao diện; icon chỉ dùng khi giúp nhận diện nhanh hơn.
+Hướng thiết kế: **biển chỉ đường**. Tấm xanh đặc với đường viền trắng mảnh nằm lùi vào trong, chỉ
+dành cho thứ quan trọng nhất của màn hình; mọi thứ còn lại nằm yên trên nền xanh nhạt và thẻ trắng.
+Ít icon, không dùng emoji. Lý do và các quyết định theo màn:
+`docs/superpowers/specs/2026-12-29-road-sign-ui-design.md`.
 
 | Thành phần | Vị trí |
 |---|---|
@@ -10,10 +12,21 @@ màu sắc làm nên giao diện; icon chỉ dùng khi giúp nhận diện nhanh
 | Theme Material 3, splash | `res/values/themes.xml` |
 | Style component | `res/values/styles_polish.xml` |
 | Logo, launcher icon, splash | `scripts/design/generate_logo.py` (ghim bản đồ chứa con đường, chấm cam là nguy cơ; 4 hướng đã cân nhắc: `logo-concepts.png`) |
+| Tấm biển, viền trong của nút | `res/drawable/bg_sign.xml`, `fg_sign_line.xml` |
+| Biển tam giác (ghim, danh sách, dải đường) | `feature/map/HazardSign.java` |
+| Dải đường của một tuyến | `feature/routing/RoadStripView.java`, `RouteProgress.java` |
+| Ảnh nhỏ trong danh sách | `feature/reports/ReportThumbs.java` |
+| Hình minh họa | `scripts/design/generate_illustrations.py` |
 | Chuyển màn, rung, skeleton | `feature/shared/Motion.java`, `Haptics.java`, `Skeleton.java`, `res/animator/` |
 
-Quy ước: bo góc 10/14/22dp, nút cao 52dp, không đổ bóng cho control, màu nhấn hổ phách
-chỉ dành cho cảnh báo/nguy cơ.
+Quy ước:
+
+- Bo góc: thẻ 16dp, nút và ô nhập 12dp, ảnh nhỏ 10dp, nhãn 7dp. Nút cao 54dp.
+- Nút chính dùng `Widget.SafeRoute.Primary` (có viền trong). Nút khai báo trong XML luôn ghi rõ `style`,
+  vì style mặc định của theme không mang viền này.
+- Xanh lá chỉ có nghĩa "đã xác minh". Mức độ đi theo vàng nâu, cam, đỏ và luôn có chữ hoặc kích thước đi kèm.
+- Biển viền liền là đã xác minh, viền đứt là chưa xác minh. Mức cao thì lớn hơn và nền đỏ.
+- Nút quay lại chỉ có một kiểu: `Widget.SafeRoute.Back`.
 
 ## Xem lại giao diện không cần thiết bị
 
@@ -24,7 +37,8 @@ gradlew :app:testDebugUnitTest -Pscreenshots --tests "*ScreenshotGalleryTest*"
 Trên Windows có đường dẫn chứa dấu cách: dùng JDK 17 của Android Studio và thêm
 `-ProbolectricRuntimeDir=<đường dẫn 8.3 chứa android-all-instrumented jar>`.
 
-Ảnh trước/sau từng giai đoạn: `docs/design/phase-*/`.
+Ảnh trước/sau từng giai đoạn: `docs/design/phase-*/`. Bản hiện tại: `docs/design/road-sign/`.
+Ảnh hiện trường trong các hình là hình vẽ bằng mã, không phải ảnh thật.
 
 ## Chuyển động và phản hồi
 
@@ -40,4 +54,4 @@ Trên Windows có đường dẫn chứa dấu cách: dùng JDK 17 của Android
 - `AccessibilityAuditTest`: duyệt các màn chính, báo lỗi khi vùng chạm nhỏ hơn 48dp, khi nút
   không có nhãn đọc được, hoặc khi ảnh không có nhãn mà cũng không được đánh dấu là trang trí.
 - `ColorContrastTest`: chữ đạt tương phản 4.5:1, chấm trạng thái và marker đạt 3:1, ở cả chế độ
-  sáng lẫn tối. Màu hổ phách đã chỉnh từ `#E8920C` sang `#C97A00` để đạt mức 3:1.
+  sáng lẫn tối. 

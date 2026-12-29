@@ -94,7 +94,10 @@ public class ReportDetailFragment extends Fragment {
         binding.detailContent.setVisibility(View.VISIBLE);
 
         Hazard.Severity severity = Hazard.Severity.parse(r.getSeverity());
-        binding.detailDot.setBackgroundTintList(ColorStateList.valueOf(HazardStyle.severityColor(requireContext(), severity)));
+        int filled = severity == Hazard.Severity.HIGH ? 3 : severity == Hazard.Severity.MEDIUM ? 2 : severity == Hazard.Severity.LOW ? 1 : 0;
+        for (int i = 0; i < binding.severityBar.getChildCount(); i++)
+            binding.severityBar.getChildAt(i).setBackgroundTintList(i < filled
+                    ? ColorStateList.valueOf(HazardStyle.severityColor(requireContext(), severity)) : null);
         binding.detailSeverity.setText(HazardStyle.severityLabel(severity));
         StatusStyle.apply(binding.detailStatus, r.getStatus());
         binding.detailTitle.setText(HazardLabel.display(r.getCategoryUser()));
@@ -127,6 +130,8 @@ public class ReportDetailFragment extends Fragment {
     }
 
     private void renderImage(ReportDto.ReportResponse r) {
+        // The sheet overlaps the photo so its rounded corners show.
+        ((ViewGroup.MarginLayoutParams) binding.detailContent.getLayoutParams()).topMargin = r.getImageUrl() == null ? 0 : -dp(22);
         if (r.getImageUrl() == null) { binding.detailImageCard.setVisibility(View.GONE); return; }
         binding.detailImageCard.setVisibility(View.VISIBLE);
         binding.detailImage.setVisibility(View.INVISIBLE);
@@ -210,7 +215,9 @@ public class ReportDetailFragment extends Fragment {
     }
 
     private void conditionButton(LinearLayout row, int id, @StringRes int label, String state, int startMargin) {
-        MaterialButton b = (MaterialButton) getLayoutInflater().inflate(R.layout.item_secondary_button, row, false);
+        // The two answers weigh the same to the reader, but "still there" is what most people come to say.
+        MaterialButton b = (MaterialButton) getLayoutInflater().inflate(
+                ReportDto.CONDITION_STILL_THERE.equals(state) ? R.layout.item_primary_button : R.layout.item_secondary_button, row, false);
         b.setId(id);
         b.setText(label);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -331,7 +338,7 @@ public class ReportDetailFragment extends Fragment {
         name.setText(label);
         name.setTextAppearance(R.style.TextAppearance_SafeRoute_BodyMedium);
         name.setTextColor(ContextCompat.getColor(requireContext(), R.color.muted));
-        row.addView(name, new LinearLayout.LayoutParams(dp(96), -2));
+        row.addView(name, new LinearLayout.LayoutParams(dp(104), -2));
         TextView content = new TextView(requireContext());
         content.setText(value);
         content.setTextAppearance(R.style.TextAppearance_SafeRoute_BodyMedium);

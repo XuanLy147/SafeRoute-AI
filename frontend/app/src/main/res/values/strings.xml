@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">SafeRoute AI</string>
     <string name="nav_map">Bản đồ</string>
-    <string name="nav_routes">Tìm đường</string>
+    <string name="nav_routes">Bạn muốn đi đâu?</string>
     <string name="nav_report">Báo cáo</string>
     <string name="nav_profile">Cá nhân</string>
     <string name="coming_later">Chức năng này chưa được kết nối. Bạn vẫn có thể xem bản đồ và tìm đường.</string>
@@ -15,7 +15,7 @@
     <string name="reports_loading">Đang tải cảnh báo…</string>
     <string name="reports_error">Không tải được cảnh báo. Kiểm tra kết nối rồi thử lại.</string>
     <string name="reports_empty">Chưa có cảnh báo phù hợp bộ lọc. Dữ liệu có thể chưa đầy đủ.</string>
-    <string name="reports_count">%1$d cảnh báo phù hợp</string>
+    <string name="reports_count">%1$d chỗ hư hỏng đã ghi nhận</string>
     <string name="filter_all">Tất cả</string>
     <string name="filter_pothole">Ổ gà</string>
     <string name="filter_cracks">Vết nứt</string>
@@ -76,8 +76,10 @@
     <string name="close">Đóng</string>
     <string name="pending_note">Thông tin này chưa được người kiểm duyệt xác minh.</string>
     <string name="verified_note">Đã được xác minh; hãy chú ý điều kiện thực tế trên đường.</string>
+    <string name="filter_body">Chọn loại hư hỏng muốn thấy trên bản đồ và trong danh sách.</string>
+    <string name="filter_apply">Áp dụng</string>
     <string name="filter_label">Lọc loại nguy cơ</string>
-    <string name="location_origin_saved">Đã lưu %1$s làm điểm xuất phát A. Chọn Tìm đường để tiếp tục.</string>
+    <string name="location_origin_saved">Đã lưu %1$s làm điểm xuất phát A. Chạm “Bạn muốn đi đâu?” để tiếp tục.</string>
     <string name="route_endpoints">A · Điểm xuất phát\n%1$s\n\nB · Điểm đến\n%2$s</string>
     <string name="route_reports_changed">Thông tin cảnh báo vừa thay đổi. Hãy làm mới để đánh giá lại tuyến với dữ liệu mới.</string>
     <string name="address_hint">Ví dụ: Chợ Bến Thành, TP. Hồ Chí Minh</string>

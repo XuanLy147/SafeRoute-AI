@@ -68,6 +68,11 @@ public class RouteResultFragment extends Fragment {
         binding.retry.setVisibility(View.GONE); // Reports changing marks results stale and brings it back.
         binding.scoreDescription.setVisibility(View.VISIBLE);
         binding.scoreDescription.setText(comparison.scoreDescription.isEmpty() ? getString(R.string.risk_scale_missing) : comparison.scoreDescription);
+        // The same explanation for every card, so it is said once.
+        for (Route route : comparison.routes) if (route.nearbyHazards != null) {
+            binding.scoreDescription.append("\n\n" + getString(R.string.route_nearby_scope, route.hazardRadiusMeters));
+            break;
+        }
         selected = comparison.initialSelection();
         for (Route route : comparison.routes) if (route.id.equals(model.selectedRoute())) selected = route;
         model.selectRoute(selected.id);
@@ -103,7 +108,8 @@ public class RouteResultFragment extends Fragment {
             item.name.setText(route.name.isEmpty() ? getString(R.string.route_name, index) : route.name);
             item.recommended.setVisibility(route.id.equals(comparison.recommendedId) ? View.VISIBLE : View.GONE);
             item.recommended.setText("DURATION_ETA_ONLY".equals(comparison.recommendationBasis) ? R.string.route_recommended_time
-                : "SAFETY_LOWEST_RISK".equals(comparison.recommendationBasis) ? R.string.route_recommended_risk
+                : "SAFETY_LOWEST_RISK".equals(comparison.recommendationBasis)
+                    ? (strictlyLowestRisk(route) ? R.string.route_recommended_least : R.string.route_recommended_risk)
                 : "SINGLE_ROUTE".equals(comparison.recommendationBasis) ? R.string.route_only_option : R.string.recommended);
             item.duration.setText(getString(R.string.route_duration, (int) Math.ceil(route.durationSeconds / 60.0)));
             item.metrics.setText(getString(R.string.route_distance, route.distanceMeters / 1000.0));
@@ -115,15 +121,31 @@ public class RouteResultFragment extends Fragment {
             item.reason.setVisibility(route.riskScore != null ? View.VISIBLE : View.GONE);
             item.reason.setText(route.reason.isEmpty() ? getString(R.string.no_reason) : route.reason);
             boolean active = route.id.equals(selected.id);
-            item.getRoot().setStrokeColor(ContextCompat.getColor(requireContext(), active ? R.color.primary : R.color.outline));
+            boolean sign = route.id.equals(comparison.recommendedId);
             item.getRoot().setSelected(active);
-            item.getRoot().setStrokeWidth(Math.round((active ? 2 : 1) * getResources().getDisplayMetrics().density));
+            if (sign) asSign(item);
+            item.strip.show(route, sign);
+            item.strip.setVisibility(route.nearbyHazards == null ? View.GONE : View.VISIBLE);
             item.select.setText(active ? R.string.selected : R.string.view_route);
             item.select.setEnabled(!active);
             item.select.setOnClickListener(v -> select(route.id));
             item.getRoot().setOnClickListener(v -> { if (!route.id.equals(selected.id)) select(route.id); });
             binding.routeList.addView(item.getRoot());
         }
+    }
+    /** The recommended route is drawn as a road sign. */
+    private void asSign(ItemRouteBinding item) {
+        item.getRoot().setBackgroundResource(R.drawable.bg_sign);
+        int on = ContextCompat.getColor(requireContext(), R.color.on_sign), quiet = ContextCompat.getColor(requireContext(), R.color.on_sign_muted);
+        for (android.widget.TextView text : new android.widget.TextView[]{item.duration, item.metrics, item.name, item.hazards, item.nearby, item.risk, item.select})
+            text.setTextColor(on);
+        item.reason.setTextColor(quiet);
+    }
+    /** "Fewer recorded hazards" is only said when the score is really below every other route's. */
+    private boolean strictlyLowestRisk(Route route) {
+        for (Route other : comparison.routes)
+            if (other != route && (route.riskScore == null || other.riskScore == null || other.riskScore <= route.riskScore)) return false;
+        return comparison.routes.size() > 1;
     }
     private String nearbyText(Route route) {
         if (route.nearbyHazards == null) return getString(R.string.route_hazards_unavailable);
@@ -133,8 +155,7 @@ public class RouteResultFragment extends Fragment {
             if (h.status == com.comeforfood.saferoute.feature.map.Hazard.Status.VERIFIED) verified++;
             types.put(h.title,types.getOrDefault(h.title,0)+1);
         }
-        StringBuilder text = new StringBuilder(getString(R.string.route_nearby_scope,route.hazardRadiusMeters));
-        text.append("\n").append(route.nearbyHazards.isEmpty() ? getString(R.string.no_hazards)
+        StringBuilder text = new StringBuilder(route.nearbyHazards.isEmpty() ? getString(R.string.no_hazards)
             : getString(R.string.hazard_counts,verified,route.nearbyHazards.size()-verified));
         for (java.util.Map.Entry<String,Integer> entry : types.entrySet())
             text.append("\n").append(entry.getKey()).append(": ").append(entry.getValue());
