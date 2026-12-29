@@ -32,3 +32,4 @@ backend/uploads/*
 /.release-scan/
 # Training data exports contain user photos; never commit.
 exports/
+backups/
