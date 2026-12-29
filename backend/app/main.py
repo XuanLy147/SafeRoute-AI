@@ -110,7 +110,7 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 @app.get("/ready", tags=["System"])
 def readiness():
     from app.modules.ai.service import ai_service
-    from app.modules.risk.policy import load_policy
+    from app.modules.routing.evidence_scoring import REVISION, STATUS
 
     try:
         with engine.connect() as conn:
@@ -118,12 +118,12 @@ def readiness():
             conn.execute(text("SELECT PostGIS_Version()"))
         if revision != alembic_head():
             return JSONResponse(status_code=503, content={"detail": "Migration required"})
-        policy = load_policy()
     except Exception:
         return JSONResponse(status_code=503, content={"detail": "Dependencies unavailable"})
     return {
         "status": "ready",
         "ai_ready": ai_service.is_model_ready(),
-        "risk_ready": policy is not None and policy.approved,
-        "risk_policy_revision": policy.revision if policy else None,
+        "risk_ready": True,
+        "risk_policy_revision": REVISION,
+        "risk_policy_status": STATUS,
     }

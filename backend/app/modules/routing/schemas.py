@@ -1,8 +1,4 @@
-"""Pydantic schemas for the Routing module (TV5).
-
-Defines standard request/response models for Google Routes candidate normalization,
-route comparison, and risk score integration with TV4/TV3/TV1.
-"""
+"""Request and response models for route comparison."""
 
 from datetime import datetime
 from enum import Enum
@@ -26,30 +22,19 @@ class LatLng(BaseModel):
     latitude: float = Field(..., ge=-90.0, le=90.0, description="Latitude in degrees [-90, 90]")
     longitude: float = Field(..., ge=-180.0, le=180.0, description="Longitude in degrees [-180, 180]")
 
-    def to_google_location(self) -> dict:
-        """Format as Google Routes API v2 location payload."""
-        return {
-            "location": {
-                "latLng": {
-                    "latitude": self.latitude,
-                    "longitude": self.longitude,
-                }
-            }
-        }
-
 
 class RouteCandidate(BaseModel):
-    """Normalized route candidate returned by Google Routes API adapter."""
+    """One real route returned by the routing provider."""
 
     id: str = Field(..., description="Unique identifier for the route within comparison session (e.g. route_1)")
-    summary: str = Field("", description="Route name / description from Google Routes (e.g. 'Via Võ Văn Kiệt')")
+    summary: str = Field("", description="Route name from the provider (e.g. 'Via Võ Văn Kiệt')")
     distance_meters: int = Field(..., ge=0, description="Total route distance in meters")
     duration_seconds: int = Field(..., ge=0, description="Estimated travel duration in seconds")
-    polyline: str = Field(..., description="Google encoded polyline string")
+    polyline: str = Field(..., description="Encoded polyline, precision 5")
     coordinates: list[tuple[float, float]] = Field(
         default_factory=list, description="Decoded list of (latitude, longitude) coordinate pairs"
     )
-    warnings: list[str] = Field(default_factory=list, description="Navigation warnings from Google Routes")
+    warnings: list[str] = Field(default_factory=list, description="Navigation warnings from the provider")
 
     def to_geojson(self) -> dict:
         """Export coordinates as GeoJSON LineString [longitude, latitude] for PostGIS / TV4."""
@@ -57,7 +42,7 @@ class RouteCandidate(BaseModel):
 
 
 class RouteRiskScore(BaseModel):
-    """Risk assessment contract provided by TV4 (PostGIS risk scorer)."""
+    """Points from the recorded hazards near one route."""
 
     score: float = Field(..., ge=0.0, allow_inf_nan=False, description="Calculated hazard risk score")
     level: Literal["LOW", "MEDIUM", "HIGH"] | None = Field(None, description="Risk level: 'LOW', 'MEDIUM', 'HIGH'")
@@ -125,7 +110,7 @@ class RouteCompareResponse(BaseModel):
     risk_policy_revision: str | None = None
     risk_policy_status: str | None = None
     routes: list[EvaluatedRoute] = Field(
-        ..., description="List of real candidate routes. Exactly 1 if Google returns 1 route; 0 if unreachable."
+        ..., description="List of real candidate routes. Exactly 1 if the provider returns 1 route; 0 if unreachable."
     )
     recommended_route_id: str | None = Field(
         None, description="ID of the recommended route (lowest recorded risk). None if no routes exist."
@@ -146,7 +131,7 @@ class RouteCompareResponse(BaseModel):
 
     @model_validator(mode="after")
     def consistent_evidence_assessment(self):
-        if self.risk_policy_revision != "recorded-hazards-v1-2026-11-08":
+        if self.risk_policy_revision is None:  # Not assessed yet.
             return self
         from math import isclose
         ids = [r.id for r in self.routes]

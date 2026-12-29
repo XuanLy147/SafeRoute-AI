@@ -20,7 +20,6 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
 
-    RISK_POLICY_JSON: str | None = None
     ENABLE_DEMO_ACCOUNTS: bool = False
     PERSISTENT_UPLOADS: bool = False
 

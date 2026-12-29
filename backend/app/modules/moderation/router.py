@@ -1,7 +1,7 @@
 """Read-only moderation views. Decisions remain in the audited review endpoint."""
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased, selectinload
@@ -122,12 +122,8 @@ def duplicates(
 @router.get("/admin/overview", response_model=Overview)
 def overview(actor: User = Depends(admin), db: Session = Depends(get_db)):
     from app.modules.ai.service import ai_service
-    from app.modules.risk.policy import load_policy
+    from app.modules.routing.evidence_scoring import REVISION
 
-    try:
-        policy = load_policy()
-    except ValueError as exc:
-        raise HTTPException(503, "Risk configuration unavailable") from exc
     reports = {s.value: 0 for s in ReportStatus}
     reports.update({s.value: n for s, n in db.execute(select(Report.status, func.count()).group_by(Report.status))})
     users = {r.value: 0 for r in UserRole}
@@ -136,6 +132,6 @@ def overview(actor: User = Depends(admin), db: Session = Depends(get_db)):
         report_counts=reports, user_counts=users,
         review_count=db.scalar(select(func.count()).select_from(ReviewLog)),
         model_version=ai_service.model_version, ai_ready=ai_service.is_model_ready(),
-        risk_ready=bool(policy and policy.approved), risk_policy_revision=policy.revision if policy else None,
+        risk_ready=True, risk_policy_revision=REVISION,
         max_image_size_mb=settings.MAX_IMAGE_SIZE_MB,
     )

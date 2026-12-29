@@ -6,7 +6,6 @@ import time
 
 import httpx
 
-from .adapter import validate_coordinates
 from .exceptions import (
     InvalidCoordinatesError,
     NoRouteFoundError,
@@ -29,7 +28,9 @@ class OsrmRoutesAdapter:
         self.url_style = os.getenv("OSRM_URL_STYLE", "fossgis")
 
     def compute_routes(self, origin, destination, travel_mode=TravelMode.DRIVE):
-        validate_coordinates(origin, destination)
+        # LatLng already enforces the coordinate ranges.
+        if origin == destination:
+            raise InvalidCoordinatesError("Origin and destination cannot be identical")
         profiles = {TravelMode.DRIVE: "car", TravelMode.BICYCLE: "bike", TravelMode.WALK: "foot"}
         if travel_mode not in profiles:
             raise InvalidCoordinatesError("OSRM demo does not support motorcycle routing")

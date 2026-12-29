@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.modules.routing.fixtures import FIXTURE_DESTINATION, FIXTURE_ORIGIN
+from app.modules.routing.fixtures import FIXTURE_DESTINATION, FIXTURE_ORIGIN, two_candidates
 
 client = TestClient(app)
 
@@ -9,11 +9,9 @@ client = TestClient(app)
 def test_routing_compare_success(monkeypatch):
     """Kiểm tra gọi POST /api/v1/routes/compare trả về 200 OK kèm danh sách tuyến và đề xuất an toàn."""
     monkeypatch.setenv("ROUTING_PROVIDER", "osrm")
-    from app.modules.routing.adapter import GoogleRoutesAdapter
-    from app.modules.routing.fixtures import FIXTURE_GOOGLE_ROUTES_TWO_CANDIDATES
     from app.modules.routing.osrm_adapter import OsrmRoutesAdapter
 
-    candidates = GoogleRoutesAdapter().parse_routes_response(FIXTURE_GOOGLE_ROUTES_TWO_CANDIDATES)
+    candidates = two_candidates()
     monkeypatch.setattr(OsrmRoutesAdapter, "compute_routes", lambda *a, **kw: candidates)
     payload = {
         "origin": FIXTURE_ORIGIN,
@@ -54,12 +52,10 @@ def test_routing_compare_invalid_coordinates_range_returns_422():
 
 
 def test_osrm_default_http_contract(monkeypatch):
-    from app.modules.routing.adapter import GoogleRoutesAdapter
-    from app.modules.routing.fixtures import FIXTURE_GOOGLE_ROUTES_TWO_CANDIDATES
     from app.modules.routing.osrm_adapter import OsrmRoutesAdapter
 
     monkeypatch.delenv("ROUTING_PROVIDER", raising=False)
-    candidates = GoogleRoutesAdapter().parse_routes_response(FIXTURE_GOOGLE_ROUTES_TWO_CANDIDATES)
+    candidates = two_candidates()
     def compute(self, **kwargs):
         assert kwargs["travel_mode"].value == "DRIVE"
         return candidates
