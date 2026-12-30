@@ -291,3 +291,13 @@ không còn nhắc tên app.
 Chủ dự án thấy hình cũ chưa đẹp. Thay bằng tranh tự vẽ: đường làng qua ruộng lúa, núi đá vôi, người đi xe máy;
 có bản ban đêm cho chế độ tối. Tranh nhường chỗ cho nút "Bắt đầu" trên màn thấp: `WelcomeScreenTest` kiểm ở 360×640 và màn ngang.
 Chưa xem trên điện thoại thật.
+
+## 28. Kiểm thử toàn diện — 30/12/2026
+
+Test tự động đạt hết (Android 151, backend 195). Chạy hệ thống thật tìm ra 11 nhóm lỗi, 4 nặng.
+Bằng chứng và kế hoạch sửa: `docs/superpowers/plans/2026-12-30-full-test-fixes.md`.
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Sửa 11 nhóm lỗi | TODO, chờ chủ dự án duyệt kế hoạch |
+| Kiểm trên điện thoại thật | TODO |
