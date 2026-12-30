@@ -118,6 +118,9 @@ python scripts/qa/verify_container.py
 python scripts/qa/verify_edge_cases.py
 ```
 
+Riêng `verify_contract.py` cần Python 3.11 đã cài `backend/requirements-dev.txt` và `backend/requirements-ai.txt`,
+xem [cài đặt để phát triển](docs/handoff/LOCAL_DEVELOPMENT.md).
+
 Lần chạy ngày 30/12/2026: 172 test Android và 230 test máy chủ đều đạt; đã dùng thử trọn luồng trên Redmi Note 11.
 Chi tiết trong [nhật ký dự án](AI_TRACKER.md). GitHub Actions chạy lại các test khi có pull request vào `main`.
 
