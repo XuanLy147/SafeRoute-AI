@@ -35,6 +35,7 @@ public class MapRoutingViewModel extends AndroidViewModel {
     private static final long LOOK_DELAY_MILLIS = 400;
     private final ReportLoader onMap = new ReportLoader(Area.around(new Point(10.7554, 106.6782), 4)), nearMe = new ReportLoader(null);
     private Area looking;
+    private Point middle = onMap.area.centre();
     private final Runnable lookLater = this::loadLooking;
     private final MutableLiveData<State<RouteComparison>> routes = new MutableLiveData<>(new State<>(false, null, null));
     private MapRoutingDataSource.Request routeRequest;
@@ -129,9 +130,10 @@ public class MapRoutingViewModel extends AndroidViewModel {
     }
 
     /** Where the map opens. The visible area replaces it as soon as the map is ready. */
-    public void openAt(Point centre) { main.removeCallbacks(lookLater); looking = null; onMap.area = Area.around(centre, 4); }
-    /** The map shows another area: ask for it once the hand has rested. */
-    public void look(Area area) {
+    public void openAt(Point centre) { main.removeCallbacks(lookLater); looking = null; onMap.area = Area.around(centre, 4); middle = centre; }
+    /** The map shows another area: ask for it once the hand has rested. {@code middle} is what people see as its middle. */
+    public void look(Area area, Point middle) {
+        this.middle = middle;
         main.removeCallbacks(lookLater);
         looking = area.sameAs(onMap.area) ? null : area;
         if (looking != null) main.postDelayed(lookLater, LOOK_DELAY_MILLIS);
@@ -140,7 +142,7 @@ public class MapRoutingViewModel extends AndroidViewModel {
         onMap.area = looking; looking = null;
         onMap.load(onMap.state.getValue().data);
     }
-    public Point mapCentre() { return (looking == null ? onMap.area : looking).centre(); }
+    public Point mapCentre() { return middle; }
     public void refreshReports() {
         main.removeCallbacks(lookLater);
         if (looking != null) { onMap.area = looking; looking = null; }

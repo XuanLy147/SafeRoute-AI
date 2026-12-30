@@ -91,26 +91,26 @@ public class MapAreaTest {
     }
     @Test public void movingTheMapAsksOnceAfterTheHandRests() {
         int before = asked.size();
-        model.look(CAN_THO); pass(300);
-        model.look(DISTRICT_1); pass(399);
+        model.look(CAN_THO, CAN_THO.centre()); pass(300);
+        model.look(DISTRICT_1, DISTRICT_1.centre()); pass(399);
         assertEquals("Still moving", before, asked.size());
         pass(2);
         assertEquals(before + 1, asked.size());
         assertSame(DISTRICT_1, asked.get(before));
-        model.look(new Area(106.68, 10.76, 106.71, 10.79)); pass(500);
+        model.look(new Area(106.68, 10.76, 106.71, 10.79), DISTRICT_1.centre()); pass(500);
         assertEquals("Nothing moved", before + 1, asked.size());
     }
     @Test public void lateAnswerForTheOldAreaIsDropped() {
-        model.look(CAN_THO); pass(401);
+        model.look(CAN_THO, CAN_THO.centre()); pass(401);
         int old = answers.size() - 1;
-        model.look(DISTRICT_1); pass(401);
+        model.look(DISTRICT_1, DISTRICT_1.centre()); pass(401);
         answers.get(old + 1).success(Collections.singletonList(hazard("new", 10.77))); settle();
         answers.get(old).success(Collections.singletonList(hazard("old", 10.05))); settle();
         assertEquals("new", model.reports().getValue().data.get(0).id);
     }
     @Test public void pointsStayOnTheMapWhileTheNextAreaLoads() {
         answers.get(answers.size() - 1).success(Collections.singletonList(hazard("1", 10.77))); settle();
-        model.look(DISTRICT_1); pass(401);
+        model.look(DISTRICT_1, DISTRICT_1.centre()); pass(401);
         assertTrue(model.reports().getValue().loading);
         assertEquals(1, ((LinearLayout) activity.findViewById(R.id.report_list)).getChildCount());
     }
@@ -153,7 +153,8 @@ public class MapAreaTest {
 
     @Test public void withoutPermissionNearMeUsesTheMiddleOfTheMapAndSaysSo() {
         shadowOf(app).denyPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION);
-        model.look(CAN_THO); pass(401);
+        // The list hides the lower part: the middle people see is north of the middle of the area.
+        model.look(CAN_THO, new Point(10.07, 105.76)); pass(401);
         int before = asked.size();
         nearby();
         org.robolectric.shadows.ShadowActivity.PermissionsRequest request = shadowOf(activity).getLastRequestedPermission();
@@ -163,8 +164,8 @@ public class MapAreaTest {
         activity.onRequestPermissionsResult(request.requestCode, request.requestedPermissions, denied);
         settle();
         Area area = asked.get(before);
-        assertEquals(10.05, (area.south + area.north) / 2, 0.0001);
-        assertEquals(105.75, (area.west + area.east) / 2, 0.0001);
+        assertEquals(10.07, (area.south + area.north) / 2, 0.0001);
+        assertEquals(105.76, (area.west + area.east) / 2, 0.0001);
         answers.get(before).success(Collections.emptyList()); settle();
         assertTrue(text(R.id.flowBody), text(R.id.flowBody).contains(activity.getString(R.string.nearby_from_map)));
         assertEquals(View.VISIBLE, activity.findViewById(R.id.flowBody).getVisibility());

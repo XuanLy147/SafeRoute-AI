@@ -98,7 +98,9 @@ public class MapFragment extends LocationAwareFragment {
     private void lookAtMap() {
         if (map == null || binding == null || binding.getRoot().getHeight() == 0) return;
         org.maplibre.android.geometry.LatLngBounds seen = map.getProjection().getVisibleRegion().latLngBounds;
-        try { model.look(new com.comeforfood.saferoute.feature.shared.Area(seen.getLonWest(), seen.getLatSouth(), seen.getLonEast(), seen.getLatNorth())); }
+        LatLng middle = map.getCameraPosition().target;
+        if (middle == null) return;
+        try { model.look(new com.comeforfood.saferoute.feature.shared.Area(seen.getLonWest(), seen.getLatSouth(), seen.getLonEast(), seen.getLatNorth()), new Point(middle.getLatitude(), middle.getLongitude())); }
         catch (IllegalArgumentException outsideTheWorld) { /* Nothing to ask for. */ }
     }
     /** The dot means real unread decisions; it stays hidden when that is unknown. */

@@ -273,7 +273,7 @@ Chủ dự án chọn một trong ba hướng vẽ và áp dụng cho toàn bộ
 | Màu, chữ, thành phần chung (sáng và tối) | DONE_VERIFIED | `ColorContrastTest` đạt ở cả hai bản |
 | Ghim tam giác, ảnh nhỏ trong danh sách, dải đường của tuyến | DONE_VERIFIED | `RoadSignUiTest`, `RouteProgressTest` |
 | Mọi màn, cỡ chữ 1,5 và xoay ngang | DONE_VERIFIED | `ScreenshotGalleryTest`, `AccessibilityAuditTest` |
-| Bản đồ thật, ảnh thật trên điện thoại | TODO | Chưa chạy bản này trên máy thật |
+| Bản đồ thật, ảnh thật trên điện thoại | DONE_VERIFIED | Xem mục 28 |
 
 Sau khi xem bản dựng, chủ dự án yêu cầu bỏ các khối xanh đặc; đã thay bằng thẻ trắng (xem đầu tài liệu thiết kế).
 
@@ -290,7 +290,7 @@ không còn nhắc tên app.
 
 Chủ dự án thấy hình cũ chưa đẹp. Thay bằng tranh tự vẽ: đường làng qua ruộng lúa, núi đá vôi, người đi xe máy;
 có bản ban đêm cho chế độ tối. Tranh nhường chỗ cho nút "Bắt đầu" trên màn thấp: `WelcomeScreenTest` kiểm ở 360×640 và màn ngang.
-Chưa xem trên điện thoại thật.
+Đã xem trên điện thoại thật.
 
 ## 28. Kiểm thử toàn diện — 30/12/2026
 
@@ -300,10 +300,14 @@ Bằng chứng và kế hoạch sửa: `docs/superpowers/plans/2026-12-30-full-t
 | Hạng mục | Trạng thái |
 |---|---|
 | Sửa 11 nhóm lỗi | DONE_VERIFIED trên máy tính, 30/12/2026 |
-| Kiểm trên điện thoại thật | TODO, máy chưa nhận lượt cài |
+| Kiểm trên điện thoại thật (Redmi Note 11) | DONE_VERIFIED, trừ "Gần bạn" bằng GPS thật |
 
 Bằng chứng sau khi sửa: Android 170 test, backend 230 test, `verify_container.py`, `verify_contract.py`, `verify_zero_cost.py` đạt;
 `verify_edge_cases.py` (mới, chạy cả trên CI) đạt 92/92. OSRM thật: 3 người hỏi cùng lúc đều được; Côn Đảo và ngoài khơi trả 404;
 tuyến tới rừng Cần Giờ báo dừng cách điểm đến 1.268 m.
 
 Tự tìm thêm khi đọc lại: JSON hỏng, JSON lồng sâu và nửa ký tự emoji từng gây lỗi 500, nay trả 422.
+
+Trên điện thoại đã xem: màn chào, tên dưới icon, bản đồ tải theo vùng khi dời sang Cần Thơ, ghim, ảnh nhỏ, tuyến dừng sớm và không có đường,
+gửi báo cáo, gửi khi máy chủ tắt rồi tự gửi lại, bản nháp sau khi hết phiên (cùng người thì còn, người khác thì trống), hàng chờ duyệt,
+chế độ tối, xoay ngang. Máy thật lộ thêm một lỗi: "giữa bản đồ" tính cả phần bị danh sách che (lệch khoảng 1,5 km), đã sửa.
