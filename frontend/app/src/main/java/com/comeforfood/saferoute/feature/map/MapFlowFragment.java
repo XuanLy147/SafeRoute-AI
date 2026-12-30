@@ -81,7 +81,7 @@ public class MapFlowFragment extends LocationAwareFragment {
         com.comeforfood.saferoute.databinding.ItemHazardBinding item=com.comeforfood.saferoute.databinding.ItemHazardBinding.inflate(getLayoutInflater(),binding.flowActions,false);
         item.title.setText(h.title.isEmpty()?h.type.label:h.title);
         String description=h.description.trim();
-        item.type.setText(getString(R.string.nearby_distance,DisplayText.distance(requireContext(),origin.metersTo(h.point)))+"\n"+getString(HazardStyle.severityLabel(h.severity))+(description.isEmpty()?"":"\n"+description));
+        item.type.setText(getString(HazardStyle.severityLabel(h.severity))+" · "+getString(R.string.nearby_distance,DisplayText.distance(requireContext(),origin.metersTo(h.point)))+(description.isEmpty()?"":"\n"+description));
         thumbs.show(item.thumb,h.imageUrl,h.severity,HazardStyle.verified(h));
         item.status.setText(HazardStyle.verified(h)?R.string.verified:R.string.pending);
         item.status.setTextColor(HazardStyle.statusText(requireContext(),h));

@@ -146,6 +146,7 @@ public class MapAreaTest {
         assertEquals("corner", list.getChildAt(2).getTag());
         assertTrue(typeLine(list, 0), typeLine(list, 0).contains("Cách 330 m"));
         assertTrue(typeLine(list, 1), typeLine(list, 1).contains("Cách 2,2 km") || typeLine(list, 1).contains("Cách 2.2 km"));
+        assertTrue(text(R.id.flowBody), text(R.id.flowBody).contains("trong vòng 5 km"));
         assertEquals("The map keeps its own area", 10.7554, (asked.get(before - 1).south + asked.get(before - 1).north) / 2, 0.001);
     }
     private String typeLine(LinearLayout list, int row) { return ((TextView) list.getChildAt(row).findViewById(R.id.type)).getText().toString(); }

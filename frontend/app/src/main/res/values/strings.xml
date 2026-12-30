@@ -18,6 +18,7 @@
     <string name="reports_zoom_in">Phóng to để xem đủ các điểm trong vùng này</string>
     <string name="reports_listed">Danh sách hiện %1$d điểm mới nhất. Chạm ghim trên bản đồ để xem điểm khác.</string>
     <string name="distance_meters">%1$d m</string>
+    <string name="distance_kilometers">%1$s km</string>
     <string name="nearby_distance">Cách %1$s</string>
     <string name="nearby_count">%1$d chỗ hư hỏng đã ghi nhận trong vòng %2$s, gần nhất trước.</string>
     <string name="nearby_listed">Danh sách hiện %1$d điểm gần nhất.</string>

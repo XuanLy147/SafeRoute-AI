@@ -10,7 +10,7 @@ public final class DisplayText {
     public static String distance(android.content.Context context,double meters) {
         long rounded=Math.round(meters/10)*10;
         return rounded<1000?context.getString(com.comeforfood.saferoute.R.string.distance_meters,(int)rounded)
-            :context.getString(com.comeforfood.saferoute.R.string.route_distance,meters/1000);
+            :context.getString(com.comeforfood.saferoute.R.string.distance_kilometers,new java.text.DecimalFormat("0.#").format(meters/1000));
     }
     private DisplayText() {}
     public static String time(String value) {
