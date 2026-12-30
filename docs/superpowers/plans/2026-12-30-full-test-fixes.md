@@ -24,7 +24,7 @@ tuyến trả thêm khoảng hở giữa điểm chọn và đường thật. Kh
 | 105 phép thử trực tiếp (AI thật, PostGIS thật) | 85 đạt, 20 hỏng; 1 hỏng do dữ liệu thử, đã thử lại và đạt; 19 còn lại nằm trong bảng dưới |
 | Chỉ đường OSRM thật | Tính đúng nguy cơ, bỏ báo cáo đã sửa và quá hạn; lỗi 3 và 5 |
 | Tải: 20.000 báo cáo, 30 máy cùng mở bản đồ | PASS: 150/150 yêu cầu; danh sách trung vị dưới 150 ms |
-| 50 ảnh dựng màn hình | Đã xem 46 màn dọc; màn ngang chào đã xem trước đó |
+| 50 ảnh dựng màn hình | Đã xem 47 màn dọc; màn ngang chào đã xem trước đó |
 | Điện thoại thật | NOT_RUN: chưa kết nối |
 | Quét khóa bí mật (gitleaks) | NOT_RUN: máy chưa có công cụ; CI có chạy |
 
@@ -38,7 +38,7 @@ tuyến trả thêm khoảng hở giữa điểm chọn và đường thật. Kh
 | 4 | Nặng | Hết phiên (24 giờ) khi đang viết báo cáo thì mất bản nháp | Test tạm: mô tả, vị trí, loại đều bị xóa |
 | 5 | Vừa | Nhiều người tìm đường cùng lúc thì bị từ chối | 3 người cùng lúc: 1 được, 2 nhận 429 |
 | 6 | Vừa | "Nguy cơ quanh bạn" không dùng vị trí, hiện cả nơi khác | `MapFlowFragment` hiện nguyên danh sách chung |
-| 7 | Vừa | Ký tự NUL, số NaN, `offset` quá lớn làm máy chủ lỗi 500/503 | 10 phép thử |
+| 7 | Vừa | Ký tự NUL, số NaN, `offset` quá lớn làm máy chủ lỗi 500/503 | 11 phép thử |
 | 8 | Vừa | "Góp ý báo cáo" trong Tài khoản là ngõ cụt: gửi luôn báo chưa chọn báo cáo | `AppNavigation` mở màn không kèm báo cáo |
 | 9 | Vừa | Hàng chờ duyệt dừng ở 100, "Báo cáo của tôi" dừng ở 200, số đếm sai theo; giờ hiện dạng thô | Đọc code: không có phân trang |
 | 10 | Nhẹ | Một báo cáo nhận 20.000 khung AI giả | API trả 201 |
