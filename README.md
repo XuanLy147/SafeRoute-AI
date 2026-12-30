@@ -53,7 +53,8 @@ Backend: `sh scripts/qa/run_backend_tests.sh`, `python scripts/qa/verify_contrac
 `python scripts/qa/verify_zero_cost.py`.
 
 Docker: `docker build -f backend/Dockerfile -t saferoute-tv345:integration .`,
-sau đó `python scripts/qa/verify_container.py`.
+sau đó `python scripts/qa/verify_container.py`
+và `python scripts/qa/verify_edge_cases.py` (dữ liệu xấu, bấm cùng lúc, quyền riêng tư).
 Android/backend thật: `python scripts/qa/verify_android_e2e.py` với emulator đang
 boot, ANDROID_HOME/JAVA_HOME đã cấu hình. Xem runbook để phân biệt regression
 fixtures và E2E thật. GitHub Actions chạy Android và backend trên PR/main/release.

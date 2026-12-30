@@ -37,6 +37,8 @@ jobs:
         run: docker build -f backend/Dockerfile -t saferoute-tv345:integration .
       - name: Container HTTP and restart persistence
         run: python scripts/qa/verify_container.py > container-evidence.txt 2>&1
+      - name: Bad input, races and privacy
+        run: python scripts/qa/verify_edge_cases.py > edge-evidence.txt 2>&1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

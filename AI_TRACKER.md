@@ -299,5 +299,11 @@ Bằng chứng và kế hoạch sửa: `docs/superpowers/plans/2026-12-30-full-t
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Sửa 11 nhóm lỗi | TODO, chờ chủ dự án duyệt kế hoạch |
-| Kiểm trên điện thoại thật | TODO |
+| Sửa 11 nhóm lỗi | DONE_VERIFIED trên máy tính, 30/12/2026 |
+| Kiểm trên điện thoại thật | TODO, máy chưa nhận lượt cài |
+
+Bằng chứng sau khi sửa: Android 170 test, backend 230 test, `verify_container.py`, `verify_contract.py`, `verify_zero_cost.py` đạt;
+`verify_edge_cases.py` (mới, chạy cả trên CI) đạt 92/92. OSRM thật: 3 người hỏi cùng lúc đều được; Côn Đảo và ngoài khơi trả 404;
+tuyến tới rừng Cần Giờ báo dừng cách điểm đến 1.268 m.
+
+Tự tìm thêm khi đọc lại: JSON hỏng, JSON lồng sâu và nửa ký tự emoji từng gây lỗi 500, nay trả 422.

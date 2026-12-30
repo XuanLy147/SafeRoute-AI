@@ -198,3 +198,19 @@ def test_ai_looks_at_the_photo_the_way_a_person_sees_it():
     service.checksum_valid = service._loaded = True
     service.predict(_jpeg_with_gps_rotated())
     assert seen == [(40, 60)]
+
+
+JSON_HEADERS = {"Content-Type": "application/json"}
+
+
+@pytest.mark.parametrize("method,url,content", [
+    ("GET", "/api/v1/ping", b"{broken"),  # A route that reads no body still must not break on one.
+    ("POST", "/api/v1/auth/login", b'{"email":"a@example.com","password":"' + b"\\ud800" + b'"}'),
+    ("POST", "/api/v1/auth/login", b'{"email":"a@example.com","password":"x","more":' + b"[" * 900 + b"]" * 900 + b"}"),
+    ("GET", "/api/v1/images/%00", None),
+    ("GET", "/uploads/%00", None),
+])
+def test_odd_requests_are_refused_without_a_server_error(method, url, content):
+    safe = TestClient(app, raise_server_exceptions=False)
+    response = safe.request(method, url, content=content, headers=JSON_HEADERS)
+    assert response.status_code < 500, (response.status_code, response.text)

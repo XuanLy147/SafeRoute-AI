@@ -158,6 +158,11 @@ public class ScreenshotGalleryTest {
         settle();
         open(com.comeforfood.saferoute.feature.map.MapFlowFragment.at("filters", null), "20-filters");
         open(com.comeforfood.saferoute.feature.map.MapFlowFragment.at("search", null), "21-search");
+        shadowOf(activity.getApplication()).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION);
+        ((SafeRouteApp) activity.getApplication()).setLocationSource((context, result) -> {
+            android.location.Location here = new android.location.Location("test"); here.setLatitude(10.7800); here.setLongitude(106.6750); here.setAccuracy(12);
+            result.accept(here); return new com.google.android.gms.tasks.CancellationTokenSource();
+        });
         open(com.comeforfood.saferoute.feature.map.MapFlowFragment.at("nearby", null), "22-nearby");
         open(new com.comeforfood.saferoute.feature.community.CommunityFeedbackFragment(), "23-feedback");
         activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.PRIVACY);
