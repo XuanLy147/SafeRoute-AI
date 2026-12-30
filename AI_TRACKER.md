@@ -285,3 +285,9 @@ Chủ dự án chọn tên **Saro** (viết gọn từ SafeRoute) và slogan "C�
 Đổi tên dưới icon, màn chào và mọi câu chữ người dùng thấy; `BrandNameTest` chặn tên cũ quay lại.
 Giữ nguyên `applicationId`, package, API và tên mô hình để bản mới cài đè được. Câu miễn trừ về tuyến đường
 không còn nhắc tên app.
+
+## 27. Tranh màn chào mới — 30/12/2026
+
+Chủ dự án thấy hình cũ chưa đẹp. Thay bằng tranh tự vẽ: đường làng qua ruộng lúa, núi đá vôi, người đi xe máy;
+có bản ban đêm cho chế độ tối. Tranh nhường chỗ cho nút "Bắt đầu" trên màn thấp: `WelcomeScreenTest` kiểm ở 360×640 và màn ngang.
+Chưa xem trên điện thoại thật.

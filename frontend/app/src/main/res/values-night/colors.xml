@@ -33,6 +33,4 @@
     <color name="severity_medium">#FF9A57</color>
     <color name="severity_high">#FF7F71</color>
     <color name="scrim">#99000000</color>
-    <color name="welcome_hill_far">#294B8F</color>
-    <color name="welcome_hill_near">#33589F</color>
 </resources>

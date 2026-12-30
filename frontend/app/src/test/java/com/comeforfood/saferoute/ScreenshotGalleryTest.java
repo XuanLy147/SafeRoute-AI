@@ -137,6 +137,7 @@ public class ScreenshotGalleryTest {
         signIn();
         activity.openMap();
         shot("10-map-dark");
+        open(new WelcomeFragment(), "10b-welcome-dark");
         open(ReportDetailFragment.at("12"), "10b-detail-dark");
         open(new MyReportsFragment(), "10c-my-reports-dark");
         open(new ProfileFragment(), "10d-profile-dark");
@@ -173,6 +174,7 @@ public class ScreenshotGalleryTest {
         activity.openMap();
         shot("30-map-land");
         open(ReportDetailFragment.at("12"), "31-detail-land");
+        open(new WelcomeFragment(), "37-welcome-land");
     }
 
     @Test public void largeText() throws Exception {

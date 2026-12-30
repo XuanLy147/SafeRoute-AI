@@ -16,6 +16,7 @@ nút chính, liên kết và lựa chọn đang bật. Ít icon, không dùng em
 | Dải đường của một tuyến | `feature/routing/RoadStripView.java`, `RouteProgress.java` |
 | Ảnh nhỏ trong danh sách | `feature/reports/ReportThumbs.java` |
 | Hình minh họa | `scripts/design/generate_illustrations.py` |
+| Tranh màn chào (sáng, tối) | `scripts/design/generate_welcome_scene.py`; tự vẽ hoàn toàn, không dùng ảnh bên ngoài |
 | Chuyển màn, rung, skeleton | `feature/shared/Motion.java`, `Haptics.java`, `Skeleton.java`, `res/animator/` |
 
 Quy ước:
