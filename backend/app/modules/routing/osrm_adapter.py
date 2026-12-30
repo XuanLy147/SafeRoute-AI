@@ -18,7 +18,42 @@ from .polyline import decode_polyline
 from .schemas import RouteCandidate, TravelMode
 
 _lock = threading.Lock()
-_last = 0.0
+_next = 0.0  # When the provider may be asked again.
+_cache: dict[tuple, tuple[float, list[RouteCandidate]]] = {}
+SPACING_SECONDS = 1.1
+MAX_WAIT_SECONDS = 8.0
+CACHE_SECONDS = 60.0
+CACHE_ENTRIES = 256
+
+
+def _wait_for_turn() -> None:
+    """One request at a time for the whole server; people asking together wait briefly in line."""
+    global _next
+    with _lock:
+        now = time.monotonic()
+        turn = max(now, _next)
+        if turn - now > MAX_WAIT_SECONDS:
+            raise RouteServiceQuotaError("Please wait before requesting another route")
+        _next = turn + SPACING_SECONDS
+    if turn > now:
+        time.sleep(turn - now)
+
+
+def _remembered(key) -> list[RouteCandidate] | None:
+    """Road geometry only. Recorded hazards are read again for every comparison."""
+    with _lock:
+        kept = _cache.get(key)
+        return kept[1] if kept and kept[0] > time.monotonic() else None
+
+
+def _remember(key, routes: list[RouteCandidate]) -> None:
+    with _lock:
+        now = time.monotonic()
+        for old in [k for k, v in _cache.items() if v[0] <= now]:
+            del _cache[old]
+        while len(_cache) >= CACHE_ENTRIES:
+            del _cache[next(iter(_cache))]
+        _cache[key] = (now + CACHE_SECONDS, routes)
 
 
 class OsrmRoutesAdapter:
@@ -43,12 +78,12 @@ class OsrmRoutesAdapter:
         prefix = f"/routed-{profile}" if self.url_style == "fossgis" else ""
         coords = f"{origin.longitude},{origin.latitude};{destination.longitude},{destination.latitude}"
         path = f"{prefix}/route/v1/driving/{coords}"
-        global _last
-        # One process only for the public demo; reject instead of queuing unbounded work.
-        with _lock:
-            if time.monotonic() - _last < 1.1:
-                raise RouteServiceQuotaError("Please wait before requesting another route")
-            _last = time.monotonic()
+        key = (self.base, path)
+        if (known := _remembered(key)) is not None:
+            return known
+        _wait_for_turn()
+        if (known := _remembered(key)) is not None:  # Someone ahead asked for the same trip.
+            return known
         client = self.client or httpx.Client(timeout=15)
         try:
             response = client.get(
@@ -80,6 +115,7 @@ class OsrmRoutesAdapter:
                 ))
             if not routes:
                 raise NoRouteFoundError("No route found")
+            _remember(key, routes)
             return routes
         except httpx.TimeoutException:
             raise RouteServiceTimeoutError("Routing timed out") from None

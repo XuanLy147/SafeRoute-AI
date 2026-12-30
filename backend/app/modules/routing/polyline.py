@@ -5,7 +5,15 @@ Provides conversion between encoded strings, (lat, lon) coordinates,
 GeoJSON LineString (lon, lat order for PostGIS / TV4), and bounding boxes.
 """
 
+from math import asin, cos, radians, sin, sqrt
 from typing import Any
+
+
+def meters_between(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Great-circle distance."""
+    a, b = radians(lat1), radians(lat2)
+    h = sin((b - a) / 2) ** 2 + cos(a) * cos(b) * sin(radians(lon2 - lon1) / 2) ** 2
+    return 2 * 6371000 * asin(sqrt(min(1.0, h)))
 
 
 def decode_polyline(polyline_str: str, precision: int = 5) -> list[tuple[float, float]]:

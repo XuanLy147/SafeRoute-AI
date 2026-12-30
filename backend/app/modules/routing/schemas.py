@@ -72,6 +72,9 @@ class EvaluatedRoute(BaseModel):
     distance_meters: int
     duration_seconds: int
     polyline: str
+    # The provider snaps to the nearest road, which may be far from the chosen point.
+    origin_gap_meters: int = Field(0, ge=0, description="Distance from the chosen origin to the start of the route")
+    destination_gap_meters: int = Field(0, ge=0, description="Distance from the end of the route to the chosen destination")
     nearby_hazards: list[RouteHazard] | None = Field(
         default=None, description="Nearby recorded hazards; null means unavailable, [] means none found"
     )

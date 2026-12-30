@@ -78,3 +78,27 @@ def test_paid_routing_provider_is_rejected(monkeypatch):
     })
     assert response.status_code == 503
     assert "OSRM" in response.json()["detail"]
+
+
+def _compare_with_ends(monkeypatch, start, end):
+    from app.modules.routing.osrm_adapter import OsrmRoutesAdapter
+    from app.modules.routing.polyline import encode_polyline
+    from app.modules.routing.schemas import RouteCandidate
+
+    route = RouteCandidate(id="route_1", summary="x", distance_meters=2000, duration_seconds=300,
+                           polyline=encode_polyline([start, end]), coordinates=[start, end])
+    monkeypatch.setattr(OsrmRoutesAdapter, "compute_routes", lambda *a, **kw: [route])
+    return client.post("/api/v1/routes/compare", json={
+        "origin": {"latitude": 10.76, "longitude": 106.66}, "destination": {"latitude": 10.78, "longitude": 106.70}})
+
+
+def test_route_says_how_far_it_ends_from_the_chosen_points(monkeypatch):
+    # 0.01 degree of latitude is about 1112 m.
+    route = _compare_with_ends(monkeypatch, (10.76, 106.66), (10.79, 106.70)).json()["routes"][0]
+    assert route["origin_gap_meters"] == 0
+    assert 1100 <= route["destination_gap_meters"] <= 1125
+
+
+def test_route_that_ends_far_from_the_chosen_point_is_not_offered(monkeypatch):
+    assert _compare_with_ends(monkeypatch, (10.76, 106.66), (10.83, 106.70)).status_code == 404
+    assert _compare_with_ends(monkeypatch, (10.70, 106.66), (10.78, 106.70)).status_code == 404

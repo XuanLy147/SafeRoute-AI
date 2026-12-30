@@ -2,8 +2,8 @@
 from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal
-from math import asin, cos, radians, sin, sqrt
 
+from app.modules.routing import polyline
 from app.modules.routing.schemas import RouteRiskScore
 
 REVISION = "recorded-hazards-v2-2026-12-29"
@@ -38,10 +38,7 @@ def family(category):
     return "CRACK" if value in CRACKS else value
 
 def meters_between(a, b):
-    lat1, lat2 = radians(a.latitude), radians(b.latitude)
-    h = (sin((lat2 - lat1) / 2) ** 2
-         + cos(lat1) * cos(lat2) * sin(radians(b.longitude - a.longitude) / 2) ** 2)
-    return 2 * 6371000 * asin(sqrt(min(1.0, h)))
+    return polyline.meters_between(a.latitude, a.longitude, b.latitude, b.longitude)
 
 def cluster(hazards, now):
     """Group reports of the same hazard; each group is led by its strongest evidence.
