@@ -114,9 +114,10 @@ class YoloInferenceService:
             try:
                 import io
 
-                from PIL import Image
+                from PIL import Image, ImageOps
 
-                img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+                # Upright, like the stored photo: a sideways road is read as another kind of crack.
+                img = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
                 with self._predict_lock:
                     results = self.model.predict(img, conf=0.25, verbose=False, device=self.device)
 

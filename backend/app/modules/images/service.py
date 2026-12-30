@@ -26,7 +26,8 @@ def validate_image(file: UploadFile):
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(contents)) as img:
-                fmt, width, height = img.format, img.width, img.height
+                # Phones save a JPEG with an extra depth or gain frame as MPO; only the photo is kept.
+                fmt, width, height = "JPEG" if img.format == "MPO" else img.format, img.width, img.height
                 if width * height > 25_000_000:
                     raise HTTPException(413, "Image exceeds pixel limit")
                 if fmt not in FORMATS or FORMATS[fmt][0] != file.content_type:

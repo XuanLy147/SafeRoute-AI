@@ -20,10 +20,10 @@ def main():
         db.execute(text("SELECT pg_advisory_xact_lock(73920261108)"))
         if db.scalar(select(User.id).where(User.role == UserRole.ADMIN).limit(1)) is not None:
             raise SystemExit("An ADMIN already exists. Use the administrator app to assign roles.")
-        user = db.scalar(select(User).where(User.email == args.email.strip()).with_for_update())
+        user = db.scalar(select(User).where(User.email == args.email.strip().lower()).with_for_update())
         if user is None:
             raise SystemExit("Register the account in the app first.")
-        if input(f"Type the account email again to grant ADMIN to {user.email}: ").strip() != user.email:
+        if input(f"Type the account email again to grant ADMIN to {user.email}: ").strip().lower() != user.email:
             raise SystemExit("Cancelled; no changes.")
         db.add(
             RoleAudit(

@@ -3,7 +3,7 @@
 import os
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
@@ -56,6 +56,9 @@ def legacy_database(request, monkeypatch, tmp_path):
             (99, "tv2_user", UserRole.USER),
         ]:
             db.add(User(id=id_, email=email + "@saferoute.ai", password_hash=get_password_hash("123456"), role=role))
+        db.flush()
+        # Fixed ids do not move the sequence: a registration would otherwise ask for id 1 again.
+        db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), 1000)"))
         db.commit()  # Release seed savepoint; request rollback must not erase fixture users.
 
         def override():

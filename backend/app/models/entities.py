@@ -59,6 +59,8 @@ class User(Base):
     reset_code_expires_at = Column(DateTime(timezone=True), nullable=True)
     deleted_at = Column(DateTime(timezone=True), nullable=True)
 
+    __table_args__ = (CheckConstraint("email = lower(email)", name="ck_users_email_lowercase"),)
+
 
 # 2. Bảng reports (Có PostGIS Geography Point 4326 + GiST Index)
 class Report(Base):

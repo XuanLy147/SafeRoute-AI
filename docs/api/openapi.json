@@ -1071,6 +1071,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1197,6 +1198,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1859,6 +1861,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1985,6 +1988,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2285,6 +2289,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2354,6 +2359,7 @@
             "required": true,
             "schema": {
               "type": "integer",
+              "maximum": 2147483647,
               "minimum": 1,
               "description": "Highest notification id the user has seen",
               "title": "Up To"
@@ -2628,6 +2634,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2964,6 +2971,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -3079,6 +3087,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -3201,6 +3210,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -3307,6 +3317,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -3758,6 +3769,20 @@
           "polyline": {
             "type": "string",
             "title": "Polyline"
+          },
+          "origin_gap_meters": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Origin Gap Meters",
+            "description": "Distance from the chosen origin to the start of the route",
+            "default": 0
+          },
+          "destination_gap_meters": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Destination Gap Meters",
+            "description": "Distance from the end of the route to the chosen destination",
+            "default": 0
           },
           "nearby_hazards": {
             "anyOf": [
@@ -4234,7 +4259,8 @@
                 "items": {
                   "$ref": "#/components/schemas/DetectionItem"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -5360,8 +5386,7 @@
         "properties": {
           "vote": {
             "$ref": "#/components/schemas/VoteType",
-            "description": "Ý kiến cộng đồng: SUPPORT, OPPOSE, UNSURE (chuẩn hợp đồng TV2/TV3/TV4)",
-            "default": "SUPPORT"
+            "description": "Ý kiến cộng đồng: SUPPORT, OPPOSE, UNSURE (chuẩn hợp đồng TV2/TV3/TV4)"
           },
           "vote_type": {
             "anyOf": [
@@ -5389,6 +5414,9 @@
           }
         },
         "type": "object",
+        "required": [
+          "vote"
+        ],
         "title": "VoteCreateRequest"
       },
       "VoteResponse": {

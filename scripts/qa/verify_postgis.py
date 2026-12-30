@@ -83,7 +83,7 @@ def main():
                 inspector = inspect(conn)
                 tables = set(Base.metadata.tables)
                 assert len(tables) == 11 and tables <= set(inspector.get_table_names())
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0005_report_lifecycle"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0006_email_lowercase"
                 enums = {entry["name"]: entry["labels"] for entry in inspector.get_enums()}
                 assert enums["report_status_enum"] == ["PENDING_VERIFICATION", "VERIFIED", "REJECTED", "RESOLVED"]
                 assert enums["user_role_enum"] == ["USER", "REVIEWER", "ADMIN"]

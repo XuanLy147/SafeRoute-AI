@@ -259,3 +259,28 @@ def test_training_export_takes_only_verified_consented_reports_without_identitie
     rows += csv.DictReader((out / "needs_boxes.csv").open(encoding="utf-8"))
     assert {int(r["report_id"]) for r in rows} == {verified_boxed, verified_manual}  # neither pending nor old
     assert {r["area"] for r in rows} == {"10.76,106.66"}
+
+
+def _report(headers, **extra):
+    body = {"latitude": 10.7, "longitude": 106.6, "category_user": "D40", **extra}
+    return client.post("/api/v1/reports", json=body, headers=headers)
+
+
+def test_filter_accepts_the_same_names_as_a_new_report(user_auth_header):
+    made = _report(user_auth_header, category_user="ổ gà").json()
+    assert made["category_user"] == "D40"
+    for name in ("ổ gà", "Ổ GÀ", "d40"):
+        found = client.get("/api/v1/reports", params={"category": name}).json()
+        assert made["id"] in [r["id"] for r in found], name
+
+
+def test_a_report_carries_at_most_one_hundred_ai_boxes(user_auth_header):
+    box = {"class_code": "D40", "confidence": 0.9, "bbox": [0.1, 0.1, 0.2, 0.2]}
+    assert _report(user_auth_header, ai_detections=[box] * 100).status_code == 201
+    assert _report(user_auth_header, ai_detections=[box] * 101).status_code == 422
+
+
+def test_description_keeps_vietnamese_emoji_and_line_breaks(user_auth_header):
+    text = "Ổ gà sâu 😀\nSát lề phải, trước nhà số 5"
+    made = _report(user_auth_header, description=text)
+    assert made.status_code == 201 and made.json()["description"] == text

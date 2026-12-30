@@ -8,7 +8,7 @@ from app.models.entities import VoteType
 
 class VoteCreateRequest(BaseModel):
     vote: VoteType = Field(
-        VoteType.SUPPORT, description="Ý kiến cộng đồng: SUPPORT, OPPOSE, UNSURE (chuẩn hợp đồng TV2/TV3/TV4)"
+        ..., description="Ý kiến cộng đồng: SUPPORT, OPPOSE, UNSURE (chuẩn hợp đồng TV2/TV3/TV4)"
     )
     vote_type: VoteType | None = Field(None, description="Alias tương thích ngược với Android Retrofit DTO của TV2")
     note: str | None = Field(None, max_length=500, description="Ghi chú đóng góp ý kiến")
@@ -19,6 +19,8 @@ class VoteCreateRequest(BaseModel):
         if isinstance(data, dict):
             # Lấy trường vote_type hoặc vote
             raw_val = data.get("vote_type") or data.get("vote")
+            if raw_val is None:
+                raise ValueError("Cần chọn SUPPORT, OPPOSE hoặc UNSURE")
             if isinstance(raw_val, str):
                 val_upper = raw_val.strip().upper()
                 if val_upper in ("SUPPORT", "UPVOTE", "UP"):

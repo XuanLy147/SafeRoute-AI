@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, aliased
 from app.core.config import settings
 from app.core.errors import error_responses
 from app.core.security import require_role
+from app.core.validation import Offset
 from app.db.session import get_db
 from app.models.entities import Report, ReportStatus, ReviewLog, User, UserRole
 from app.modules.reports.router import LIST_LOADS, report_item
@@ -56,7 +57,7 @@ def summary(report, viewer=None):
 
 @router.get("/review/history", response_model=list[HistoryEntry])
 def history(
-    offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100),
+    offset: Offset = 0, limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(reviewer), db: Session = Depends(get_db),
 ):
     return db.scalars(select(ReviewLog).order_by(ReviewLog.id.desc()).offset(offset).limit(limit)).all()
@@ -66,7 +67,7 @@ def history(
 def all_reports(
     status_filter: ReportStatus | None = Query(None, alias="status"),
     q: str = Query("", max_length=200),
-    offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100),
+    offset: Offset = 0, limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(admin), db: Session = Depends(get_db),
 ):
     stmt = select(Report).options(*LIST_LOADS)
@@ -88,7 +89,7 @@ def all_reports(
 @router.get("/review/duplicates", response_model=list[DuplicatePair])
 def duplicates(
     q: str = Query("", max_length=200),
-    offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100),
+    offset: Offset = 0, limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(reviewer), db: Session = Depends(get_db),
 ):
     # Geography uses metres. Suggestions only: no status changes or automatic merging.

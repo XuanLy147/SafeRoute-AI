@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import error_responses
 from app.core.security import require_role
+from app.core.validation import Offset
 from app.db.session import get_db
 from app.models.entities import (
     Notification,
@@ -37,7 +38,7 @@ TRANSITIONS = {
 )
 def get_review_queue(
     limit: int = Query(100, ge=1, le=500),
-    offset: int = Query(0, ge=0),
+    offset: Offset = 0,
     current_user: User = Depends(require_role([UserRole.REVIEWER, UserRole.ADMIN])),
     db: Session = Depends(get_db),
 ):
@@ -61,7 +62,7 @@ def get_review_queue(
 )
 def get_fixed_claims(
     limit: int = Query(100, ge=1, le=500),
-    offset: int = Query(0, ge=0),
+    offset: Offset = 0,
     current_user: User = Depends(require_role([UserRole.REVIEWER, UserRole.ADMIN])),
     db: Session = Depends(get_db),
 ):

@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
+from app.core.validation import Email
 from app.models.entities import UserRole
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: Email
     password: str = Field(..., min_length=6, max_length=128)
 
 
@@ -16,7 +17,7 @@ NewPassword = Annotated[str, Field(min_length=8, max_length=128, description="M�
 
 class RegisterRequest(BaseModel):
     full_name: str | None = Field(None, max_length=200)
-    email: EmailStr
+    email: Email
     password: NewPassword
     role: UserRole | None = UserRole.USER
 
@@ -44,7 +45,7 @@ class ChangePasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    email: EmailStr
+    email: Email
     code: str = Field(..., min_length=10, max_length=20, description="Mã một lần do quản trị viên cấp")
     new_password: NewPassword
 

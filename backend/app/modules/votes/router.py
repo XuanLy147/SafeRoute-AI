@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.errors import error_responses
-from app.core.security import get_current_user
+from app.core.security import get_current_user, is_reviewer
 from app.db.session import get_db
 from app.models.entities import CommunityVote, Report, ReportStatus, User
 from app.modules.votes.schemas import MyVoteResponse, VoteCreateRequest, VoteResponse
@@ -76,7 +76,11 @@ def create_vote(
 
 @router.get("/{report_id}/votes/mine", response_model=MyVoteResponse)
 def my_vote(report_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if db.get(Report, report_id) is None:
+    report = db.get(Report, report_id)
+    # Same rule as the report itself: a rejected one exists only for its sender and reviewers.
+    if report is None or (
+        report.status == ReportStatus.REJECTED and report.user_id != current_user.id and not is_reviewer(current_user)
+    ):
         raise HTTPException(404, "Report not found")
     vote = db.query(CommunityVote).filter(
         CommunityVote.report_id == report_id, CommunityVote.user_id == current_user.id

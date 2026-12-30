@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.errors import error_responses
 from app.core.rate_limit import reports_limit
 from app.core.security import get_current_user, get_optional_user, is_reviewer, require_active
+from app.core.validation import Offset
 from app.db.geo import make_point, point_to_coords
 from app.db.session import get_db
 from app.models.entities import (
@@ -32,6 +33,7 @@ from app.modules.reports.schemas import (
     ReportDetailResponse,
     ReportItemResponse,
     VotesSummary,
+    canonical_category,
 )
 
 router = APIRouter(responses=error_responses(400, 401, 403, 404, 409, 503))
@@ -190,7 +192,7 @@ def get_reports(
     east: float | None = Query(None, ge=-180, le=180),
     north: float | None = Query(None, ge=-90, le=90),
     limit: int = Query(200, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+    offset: Offset = 0,
     viewer: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ):
@@ -203,7 +205,7 @@ def get_reports(
         if status_filter:
             query = query.filter(Report.status == status_filter)
     if category:
-        query = query.filter(Report.category_user == category)
+        query = query.filter(Report.category_user == (canonical_category(category) or category))
     bounds = (west, south, east, north)
     if any(v is not None for v in bounds):
         if any(v is None for v in bounds) or west >= east or south >= north:
@@ -227,7 +229,7 @@ def get_reports(
 )
 def get_my_reports(
     limit: int = Query(200, ge=1, le=500),
-    offset: int = Query(0, ge=0),
+    offset: Offset = 0,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):

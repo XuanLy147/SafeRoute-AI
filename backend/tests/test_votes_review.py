@@ -222,3 +222,18 @@ def test_my_reports_and_queue_paginate(user_header, reviewer_header):
     assert client.get("/api/v1/reports/mine?limit=501", headers=user_header).status_code == 422
     queue = client.get("/api/v1/review/queue?limit=1", headers=reviewer_header).json()
     assert len(queue) == 1
+
+
+def test_vote_without_an_answer_is_not_counted_as_support(other_user_header, created_report_id):
+    url = f"/api/v1/reports/{created_report_id}/votes"
+    assert client.post(url, json={}, headers=other_user_header).status_code == 422
+    assert client.post(url, json={"note": "?"}, headers=other_user_header).status_code == 422
+    assert client.get(url + "/mine", headers=other_user_header).json() == {"vote": None}
+
+
+def test_my_vote_does_not_reveal_a_rejected_report(user_header, reviewer_header, other_user_header, created_report_id):
+    _review(created_report_id, reviewer_header, "REJECTED")
+    url = f"/api/v1/reports/{created_report_id}/votes/mine"
+    assert client.get(url, headers=other_user_header).status_code == 404
+    assert client.get(url, headers=user_header).status_code == 200
+    assert client.get(url, headers=reviewer_header).status_code == 200

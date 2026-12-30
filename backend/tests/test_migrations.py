@@ -57,3 +57,42 @@ def test_lifecycle_migration_round_trip_keeps_reports():
         with admin.connect() as conn:
             conn.execute(text(f"DROP DATABASE {name} WITH (FORCE)"))
         admin.dispose()
+
+
+def test_old_emails_become_lower_case_and_clashing_accounts_stop_the_migration():
+    server = make_url(os.environ["SAFEROUTE_TEST_DATABASE_URL"])
+    assert server.database.startswith("saferoute_test_")
+    name = "saferoute_test_mail_" + uuid.uuid4().hex[:8]
+    admin = create_engine(server.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f"CREATE DATABASE {name}"))
+    url = server.set(database=name).render_as_string(hide_password=False)
+    engine = create_engine(url)
+
+    def upgrade(revision):
+        return subprocess.run([sys.executable, "-m", "alembic", "upgrade", revision], cwd=BACKEND, capture_output=True,
+                              text=True, env={**os.environ, "DATABASE_URL": url})
+
+    def emails():
+        with engine.connect() as conn:
+            return conn.scalars(text("SELECT email FROM users ORDER BY id")).all()
+
+    insert = text("INSERT INTO users(email,password_hash,role,created_at) VALUES (:e,'x','USER',now())")
+    try:
+        assert upgrade("0005_report_lifecycle").returncode == 0
+        with engine.begin() as conn:
+            for email in ("An@Example.com", "binh@example.com", "an@example.com"):
+                conn.execute(insert, {"e": email})
+        stopped = upgrade("head")
+        assert stopped.returncode != 0 and "1, 3" in stopped.stderr
+        assert "an@example.com" not in stopped.stderr.lower()  # Logs name accounts by number, not by email.
+        assert emails() == ["An@Example.com", "binh@example.com", "an@example.com"]
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM users WHERE id = 3"))
+        assert upgrade("head").returncode == 0
+        assert emails() == ["an@example.com", "binh@example.com"]
+    finally:
+        engine.dispose()
+        with admin.connect() as conn:
+            conn.execute(text(f"DROP DATABASE {name} WITH (FORCE)"))
+        admin.dispose()

@@ -131,4 +131,70 @@ def test_png_text_chunks_are_dropped():
 
 
 def test_readiness_compares_against_migration_head():
-    assert alembic_head() == "0005_report_lifecycle"
+    assert alembic_head() == "0006_email_lowercase"
+
+
+NUL_REQUESTS = [
+    ("POST", "/api/v1/auth/register", {"email": "nul@example.com", "password": "matkhau-123", "full_name": "a\x00b"}),
+    ("POST", "/api/v1/reports", {"latitude": 10, "longitude": 106, "category_user": "D40", "description": "a\x00b"}),
+    ("POST", "/api/v1/reports/1/votes", {"vote": "SUPPORT", "note": "\x00"}),
+    ("PATCH", "/api/v1/review/reports/1/status", {"status": "VERIFIED", "reason": "abc\x00def"}),
+    ("PATCH", "/api/v1/admin/users/1/role", {"role": "REVIEWER", "expected_role": "USER", "reason": "abc\x00def"}),
+    ("GET", "/api/v1/reports?category=a%00", None),
+    ("GET", "/api/v1/admin/users?q=%00", None),
+    ("GET", "/api/v1/admin/reports?q=%00", None),
+    ("GET", "/api/v1/review/duplicates?q=%00", None),
+]
+
+
+@pytest.mark.parametrize("method,url,body", NUL_REQUESTS)
+def test_nul_characters_are_refused_before_anything_else(method, url, body):
+    # PostgreSQL cannot store them; without this check every one of these was a 500.
+    response = client.request(method, url, json=body)
+    assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity"])
+def test_numbers_that_are_not_json_are_refused(value):
+    body = '{"origin":{"latitude":V,"longitude":106},"destination":{"latitude":10,"longitude":106}}'.replace("V", value)
+    response = client.post("/api/v1/routes/compare", content=body, headers={"Content-Type": "application/json"})
+    assert response.status_code == 422, response.text
+
+
+def test_text_that_only_looks_like_an_escape_is_allowed():
+    body = {"email": "x@example.com", "password": "matkhau-123", "full_name": "C:\\u0000 Đường Lê Lợi 😀\nhẻm 5", "role": "ADMIN"}
+    assert client.post("/api/v1/auth/register", json=body).status_code == 403  # Past the check, refused for the role.
+
+
+@pytest.mark.parametrize("url", [
+    "/api/v1/reports?offset=100000000000000000000",
+    "/api/v1/reports?offset=1000001",
+])
+def test_numbers_beyond_the_database_range_are_refused(url):
+    assert client.get(url).status_code == 422
+
+
+def test_phone_photos_in_mpo_format_are_stored_as_jpeg():
+    from starlette.datastructures import Headers, UploadFile
+
+    from app.modules.images.service import validate_image
+
+    frame, out = Image.new("RGB", (64, 48), (90, 90, 90)), io.BytesIO()
+    frame.save(out, "MPO", save_all=True, append_images=[frame])
+    assert Image.open(io.BytesIO(out.getvalue())).format == "MPO"
+    upload = UploadFile(io.BytesIO(out.getvalue()), headers=Headers({"content-type": "image/jpeg"}))
+    contents, fmt, _, _ = validate_image(upload)
+    cleaned, width, height = strip_metadata(contents, fmt)
+    assert fmt == "JPEG" and (width, height) == (64, 48)
+    assert Image.open(io.BytesIO(cleaned)).format == "JPEG"
+
+
+def test_ai_looks_at_the_photo_the_way_a_person_sees_it():
+    from app.modules.ai.service import YoloInferenceService
+
+    seen = []
+    service = YoloInferenceService(weights_path="unused")
+    service.model = SimpleNamespace(predict=lambda img, **_: seen.append(img.size) or [])
+    service.checksum_valid = service._loaded = True
+    service.predict(_jpeg_with_gps_rotated())
+    assert seen == [(40, 60)]

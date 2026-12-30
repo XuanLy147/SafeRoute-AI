@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import error_responses
 from app.core.security import require_role
+from app.core.validation import Offset
 from app.db.session import get_db
 from app.models.entities import RoleAudit, User, UserRole
 from app.modules.admin.schemas import (
@@ -25,7 +26,7 @@ logger = logging.getLogger(__name__)
 @router.get("/users", response_model=list[UserSummary])
 def list_users(
     q: str = Query("", max_length=200),
-    offset: int = Query(0, ge=0),
+    offset: Offset = 0,
     limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(admin_only),
     db: Session = Depends(get_db),
@@ -93,7 +94,7 @@ def create_reset_code(user_id: int, actor: User = Depends(admin_only), db: Sessi
 @router.get("/role-audit", response_model=list[RoleAuditResponse])
 def role_audit(
     user_id: int | None = None,
-    offset: int = Query(0, ge=0),
+    offset: Offset = 0,
     limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(admin_only),
     db: Session = Depends(get_db),

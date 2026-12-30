@@ -13,6 +13,10 @@ _CANONICAL = {c.casefold(): c for c in CATEGORIES} | {"ổ gà": "D40"}
 MAX_QUEUED = timedelta(days=7)
 
 
+def canonical_category(value: str) -> str | None:
+    return _CANONICAL.get(value.strip().casefold())
+
+
 class ReportCreateRequest(BaseModel):
     client_request_id: UUID | None = Field(
         None, description="Mã do client tạo. Gửi lại cùng mã sẽ nhận lại đúng báo cáo đã lưu, không tạo bản trùng."
@@ -20,7 +24,7 @@ class ReportCreateRequest(BaseModel):
     observed_at: AwareDatetime | None = Field(
         None, description="Thời điểm ghi nhận khi báo cáo được gửi muộn (mất mạng), tối đa 7 ngày trước."
     )
-    ai_detections: list[DetectionItem] | None = None
+    ai_detections: list[DetectionItem] | None = Field(None, max_length=100)
     model_version: str | None = Field(None, max_length=100)
     image_id: str | None = Field(None, description="UUID của ảnh đã tải lên qua POST /api/v1/images")
     latitude: float = Field(..., ge=-90.0, le=90.0, description="Vĩ độ (WGS84), ví dụ: 10.762622")
@@ -34,7 +38,7 @@ class ReportCreateRequest(BaseModel):
     @field_validator("category_user")
     @classmethod
     def known_category(cls, value):
-        canonical = _CANONICAL.get(value.strip().casefold())
+        canonical = canonical_category(value)
         if canonical is None:
             raise ValueError("Loại hư hỏng không hợp lệ. Chọn một trong: " + ", ".join(CATEGORIES))
         return canonical
