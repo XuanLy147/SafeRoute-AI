@@ -29,7 +29,7 @@ final class RouteFixtures {
     /** Answers comparisons with {@code result}; null leaves every request waiting. */
     static MapRoutingDataSource source(RouteComparison result) {
         return new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
             public Request compare(Point a, Point b, Callback<RouteComparison> c) {
                 if (result != null) c.success(result);
                 return () -> {};

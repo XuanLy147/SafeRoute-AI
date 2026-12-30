@@ -26,6 +26,10 @@ public class SafeRouteApp extends Application implements androidx.work.Configura
     }
     public void setAddressSearch(com.comeforfood.saferoute.feature.routing.AddressSearch search) { addressSearch = Objects.requireNonNull(search); }
 
+    private com.comeforfood.saferoute.feature.shared.LocationSource locationSource = com.comeforfood.saferoute.feature.shared.ForegroundLocation::request;
+    public com.comeforfood.saferoute.feature.shared.LocationSource getLocationSource() { return locationSource; }
+    public void setLocationSource(com.comeforfood.saferoute.feature.shared.LocationSource source) { locationSource = Objects.requireNonNull(source); }
+
     private com.comeforfood.saferoute.feature.shared.FeatureScreens featureScreens =
             new com.comeforfood.saferoute.feature.shared.FeatureScreens() {
                 @Override public androidx.fragment.app.Fragment report() { return com.comeforfood.saferoute.feature.report.ReportWizardFragment.forNavigation(); }

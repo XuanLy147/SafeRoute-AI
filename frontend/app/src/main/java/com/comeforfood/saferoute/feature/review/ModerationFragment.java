@@ -26,7 +26,7 @@ public class ModerationFragment extends Fragment {
     private String query="";
     private boolean loading;
     public static boolean supports(Page page) {
-        return page==Page.REVIEW_FIXED||page==Page.REVIEW_HISTORY||page==Page.ADMIN_AUDIT||page==Page.ADMIN_REPORTS
+        return page==Page.REVIEW_QUEUE||page==Page.REVIEW_FIXED||page==Page.REVIEW_HISTORY||page==Page.ADMIN_AUDIT||page==Page.ADMIN_REPORTS
             ||page==Page.DUPLICATES||page==Page.ADMIN_METRICS||page==Page.ADMIN_SETTINGS;
     }
     public static ModerationFragment at(Page page) {
@@ -84,6 +84,13 @@ public class ModerationFragment extends Fragment {
                         reportButton(h.reportId,"#"+h.reportId+" · "+DisplayText.status(h.status)+"\n"+DisplayText.time(h.createdAt)
                             +" · Người duyệt #"+h.actorId+"\n"+h.reason);
                     if(page()==Page.ADMIN_AUDIT)button(rows,"Lịch sử quyền tài khoản",()->((MainActivity)requireActivity()).openFeatureFragment(com.comeforfood.saferoute.feature.admin.AdminUsersFragment.forHistory()));
+                },this::failure);break;
+            case REVIEW_QUEUE:
+                ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api.queue(offset,30),list->{
+                    finish(list.size(),getString(R.string.review_queue_empty),getString(R.string.role_review_queue));
+                    for(com.comeforfood.saferoute.core.model.ReportDto.ReportResponse r:list)
+                        reportButton(Long.parseLong(r.getId()),"#"+r.getId()+" · "+com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser())
+                            +"\n"+DisplayText.time(r.getCreatedAt()));
                 },this::failure);break;
             case REVIEW_FIXED:
                 ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api.fixedClaims(offset,30),list->{

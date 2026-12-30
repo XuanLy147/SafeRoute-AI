@@ -13,8 +13,8 @@ import retrofit2.Response;
 public final class NetworkDataSource implements MapRoutingDataSource {
     private final ApiService api;
     public NetworkDataSource(ApiService api) { this.api=api; }
-    @Override public Request loadReports(Callback<List<Hazard>> cb) {
-        return send(api.reports(), cb, rows -> {
+    @Override public Request loadReports(Area area, Callback<List<Hazard>> cb) {
+        return send(api.reports(area.west,area.south,area.east,area.north,REPORT_LIMIT), cb, rows -> {
             List<Hazard> result=new ArrayList<>();
             for(ReportDto.ReportResponse r:rows) {
                 Hazard.Status status=Hazard.Status.valueOf(r.getStatus());
@@ -102,7 +102,8 @@ public final class NetworkDataSource implements MapRoutingDataSource {
                 }
             }
             routes.add(new Route(string(r,"id"),string(r,"summary"),r.get("duration_seconds").getAsInt(),r.get("distance_meters").getAsInt(),
-                risk==null?null:risk.get("score").getAsDouble(),verified,pending,displayReason,decode(string(r,"polyline")),hazards,radius));
+                risk==null?null:risk.get("score").getAsDouble(),verified,pending,displayReason,decode(string(r,"polyline")),hazards,radius,
+                meters(r,"origin_gap_meters"),meters(r,"destination_gap_meters")));
         }
         String assessment="AVAILABLE".equals(status)?"Có đánh giá nguy cơ cho các tuyến"
             :"PARTIAL".equals(status)?"Chưa đủ dữ liệu để so sánh nguy cơ giữa các tuyến"
@@ -111,6 +112,7 @@ public final class NetworkDataSource implements MapRoutingDataSource {
         String recommended=string(body,"recommended_route_id");
         return new RouteComparison(routes,recommended.isEmpty()?null:recommended,description,string(body,"recommendation_basis"));
     }
+    private static int meters(JsonObject o,String key) { return !o.has(key)||o.get(key).isJsonNull()?0:o.get(key).getAsInt(); }
     private static String string(JsonObject o,String key) { return !o.has(key)||o.get(key).isJsonNull()?"":o.get(key).getAsString(); }
     public static List<Point> decode(String value) { return RouteGeometry.decodePolyline(value); }
     private static <T,R> Request send(Call<T> call,Callback<R> cb,Function<T,R> map) {

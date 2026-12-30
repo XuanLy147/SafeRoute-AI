@@ -151,7 +151,6 @@
 
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnMyReports" style="@style/Widget.SafeRoute.Row" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_my_reports" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnNotifications" style="@style/Widget.SafeRoute.Row" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/flow_notifications" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnFeedback" style="@style/Widget.SafeRoute.Row" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/flow_feedback" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnReviewer" style="@style/Widget.SafeRoute.Row" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_reviewer_workspace" android:visibility="gone" />
             </LinearLayout>
 

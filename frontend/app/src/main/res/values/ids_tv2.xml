@@ -9,6 +9,5 @@
 <item name="action_report_to_feedback" type="id"/>
 <item name="action_myReports_to_profile" type="id"/>
 <item name="action_profile_to_myReports" type="id"/>
-<item name="action_profile_to_feedback" type="id"/>
 <item name="action_profile_to_reviewer" type="id"/>
 </resources>

@@ -28,6 +28,7 @@ public abstract class LocationAwareFragment extends Fragment {
                                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                     Uri.parse("package:" + requireContext().getPackageName())))).show();
                     pendingResult = null;
+                    onNoLocation();
                 }
             });
     protected void useLocation(Consumer<Location> result) {
@@ -39,12 +40,13 @@ public abstract class LocationAwareFragment extends Fragment {
         if (locationRequest != null) locationRequest.cancel();
         View ownerView = requireView();
         onLocating(true);
-        locationRequest = ForegroundLocation.request(requireContext(), location -> {
+        locationRequest = ((com.comeforfood.saferoute.SafeRouteApp) requireActivity().getApplication()).getLocationSource().request(requireContext(), location -> {
             if (getView() != ownerView) return;
             onLocating(false);
             pendingResult = null;
             if (location == null) {
                 Snackbar.make(ownerView, R.string.location_unavailable, Snackbar.LENGTH_LONG).show();
+                onNoLocation();
                 return;
             }
             result.accept(location);
@@ -52,6 +54,8 @@ public abstract class LocationAwareFragment extends Fragment {
         });
     }
     protected void onLocating(boolean loading) {}
+    /** Refused, switched off or not found in time. */
+    protected void onNoLocation() {}
     @Override public void onDestroyView() {
         if (locationRequest != null) locationRequest.cancel();
         locationRequest = null; pendingResult = null;

@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.comeforfood.saferoute.MainActivity;
 import com.comeforfood.saferoute.R;
@@ -16,7 +15,8 @@ import com.comeforfood.saferoute.feature.community.CommunityFeedbackFragment;
 import com.google.android.material.button.MaterialButton;
 import java.util.List;
 
-public class MapFlowFragment extends Fragment {
+public class MapFlowFragment extends LocationAwareFragment {
+    private static final int LISTED=50;
     private FragmentFlowPageBinding binding;
     private MapRoutingViewModel model;
     private MapRoutingDataSource.Request search;
@@ -37,29 +37,51 @@ public class MapFlowFragment extends Fragment {
             binding.flowTitle.setText(R.string.flow_gallery);binding.flowBody.setText(R.string.flow_gallery_empty);
         } else {
             binding.flowTitle.setText("detail".equals(page)?R.string.flow_alert_detail:R.string.flow_nearby);
-            com.comeforfood.saferoute.feature.reports.ReportThumbs thumbs=this.thumbs=new com.comeforfood.saferoute.feature.reports.ReportThumbs(this);
-            model.reports().observe(getViewLifecycleOwner(),state-> {
+            thumbs=new com.comeforfood.saferoute.feature.reports.ReportThumbs(this);
+            if("detail".equals(page)) {
+                model.reports().observe(getViewLifecycleOwner(),state->{binding.flowActions.removeAllViews();detail(state);});
+                model.refreshReports();return;
+            }
+            if(origin!=null) {showNearby();return;} // Back from a report: same place, fresh list.
+            binding.flowBody.setText(R.string.locating);
+            useLocation(here->near(new Point(here.getLatitude(),here.getLongitude()),true));
+        }
+    }
+    @Override protected void onNoLocation() {if("nearby".equals(requireArguments().getString("page","nearby")))near(model.mapCentre(),false);}
+    private void near(Point point,boolean mine) {origin=point;aroundMe=mine;showNearby();}
+    private void showNearby() {
+            model.loadNearby(origin,radiusKm);
+            model.nearby().observe(getViewLifecycleOwner(),state-> {
                 binding.flowActions.removeAllViews();
-                if("detail".equals(page)) {detail(state);return;}
                 if(state==null||state.loading) {binding.flowBody.setText(R.string.reports_loading);return;}
                 if(state.error!=null) {
                     binding.flowBody.setText(state.error==MapRoutingDataSource.Failure.NOT_CONNECTED?R.string.reports_disconnected:R.string.reports_error);
-                    action(R.string.refresh,"refresh",()->model.refreshReports());return;
+                    action(R.string.refresh,"refresh",()->model.loadNearby(origin,radiusKm));return;
                 }
-                List<Hazard> reports=HazardFilter.apply(state.data==null?java.util.Collections.emptyList():state.data,model.category(),model.verifiedOnly());
-                binding.flowBody.setText(reports.isEmpty()?getString(R.string.reports_empty):getString(R.string.reports_count,reports.size()));
+                if(state.data==null)return;
+                // A full answer holds the newest, not the nearest: look closer until it holds them all.
+                if(state.data.size()>=MapRoutingDataSource.REPORT_LIMIT&&radiusKm>0.2) {radiusKm/=2;model.loadNearby(origin,radiusKm);return;}
+                List<Hazard> reports=new java.util.ArrayList<>(HazardFilter.apply(state.data,model.category(),model.verifiedOnly()));
+                reports.removeIf(h->origin.metersTo(h.point)>radiusKm*1000);
+                reports.sort(java.util.Comparator.comparingDouble(h->origin.metersTo(h.point)));
+                String within=DisplayText.distance(requireContext(),radiusKm*1000);
+                String text=reports.isEmpty()?getString(R.string.nearby_empty,within):getString(R.string.nearby_count,reports.size(),within);
+                if(reports.size()>LISTED)text+=" "+getString(R.string.nearby_listed,LISTED);
+                if(!aroundMe)text+="\n"+getString(R.string.nearby_from_map);
+                binding.flowBody.setText(text);
                 thumbs.clear();
-                for(Hazard h:reports) row(h);
+                for(Hazard h:reports.subList(0,Math.min(LISTED,reports.size()))) row(h);
             });
-            model.refreshReports();
-        }
     }
+    private Point origin;
+    private boolean aroundMe;
+    private double radiusKm=5;
     private com.comeforfood.saferoute.feature.reports.ReportThumbs thumbs;
     private void row(Hazard h) {
         com.comeforfood.saferoute.databinding.ItemHazardBinding item=com.comeforfood.saferoute.databinding.ItemHazardBinding.inflate(getLayoutInflater(),binding.flowActions,false);
         item.title.setText(h.title.isEmpty()?h.type.label:h.title);
         String description=h.description.trim();
-        item.type.setText(getString(HazardStyle.severityLabel(h.severity))+(description.isEmpty()?"":"\n"+description));
+        item.type.setText(getString(R.string.nearby_distance,DisplayText.distance(requireContext(),origin.metersTo(h.point)))+"\n"+getString(HazardStyle.severityLabel(h.severity))+(description.isEmpty()?"":"\n"+description));
         thumbs.show(item.thumb,h.imageUrl,h.severity,HazardStyle.verified(h));
         item.status.setText(HazardStyle.verified(h)?R.string.verified:R.string.pending);
         item.status.setTextColor(HazardStyle.statusText(requireContext(),h));

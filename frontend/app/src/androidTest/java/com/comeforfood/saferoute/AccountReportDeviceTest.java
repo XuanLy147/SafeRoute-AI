@@ -81,7 +81,7 @@ public class AccountReportDeviceTest {
             click(R.id.btnAccount); capture("merged-login-light");
             click(R.id.tvGoToRegister); capture("merged-register-light");
             click(R.id.btnAuthBack); current(com.comeforfood.saferoute.feature.auth.LoginFragment.class);
-            map(); tab(R.id.nav_profile); click(R.id.btnFeedback); capture("merged-community-light");
+            map(); tab(R.id.nav_profile); onActivity(a -> a.openFeatureFragment(new com.comeforfood.saferoute.feature.community.CommunityFeedbackFragment())); onActivity(a -> a.getSupportFragmentManager().executePendingTransactions()); capture("merged-community-light");
             click(R.id.btnBack);
             onActivity(a -> a.openFeatureFragment(new com.comeforfood.saferoute.feature.review.ReviewerFragment()));
             onActivity(a -> a.getSupportFragmentManager().executePendingTransactions());

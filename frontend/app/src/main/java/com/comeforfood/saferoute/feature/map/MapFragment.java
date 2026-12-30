@@ -33,6 +33,8 @@ public class MapFragment extends LocationAwareFragment {
     private List<Hazard> visibleReports = Collections.emptyList();
     private boolean panelExpanded = true, panelInPortrait = true;
     private float panelTouchY;
+    /** Every point is on the map; building hundreds of rows would only make it stutter. */
+    private static final int LISTED = 50;
     private static final String PANEL_EXPANDED = "map.hazardPanelExpanded";
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent, @Nullable Bundle saved) {
@@ -45,6 +47,9 @@ public class MapFragment extends LocationAwareFragment {
         configureHazardPanel();
         thumbs = new com.comeforfood.saferoute.feature.reports.ReportThumbs(this);
         model = new ViewModelProvider(requireActivity()).get(MapRoutingViewModel.class);
+        boolean chosen = getArguments() != null && getArguments().containsKey("center.lat");
+        Point start = chosen ? new Point(getArguments().getDouble("center.lat"), getArguments().getDouble("center.lon")) : new Point(10.7554, 106.6782);
+        model.openAt(start);
         binding.verified.setChecked(model.verifiedOnly());
         binding.verified.setOnCheckedChangeListener((button, checked) -> updateFilters());
         binding.refresh.setOnClickListener(v -> model.refreshReports());
@@ -74,8 +79,9 @@ public class MapFragment extends LocationAwareFragment {
             MapsSupport.attach(this, R.id.map, ready -> {
                 map = ready;
                 fitVisibleArea();
-                map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(10.7554, 106.6782), 13f));
-                if (getArguments()!=null && getArguments().containsKey("center.lat")) map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(getArguments().getDouble("center.lat"),getArguments().getDouble("center.lon")),16f));
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(MapsSupport.latLng(start), chosen ? 16f : 13f));
+                map.addOnCameraIdleListener(this::lookAtMap);
+                lookAtMap();
                 if (binding != null) binding.mapStatus.setText(R.string.map_ready);
                 map.setOnMarkerClickListener(marker -> {
                     if (markers.hazard(marker) instanceof Hazard) {
@@ -88,6 +94,12 @@ public class MapFragment extends LocationAwareFragment {
                 markers.render(requireContext(), map, visibleReports);
             });
         }
+    }
+    private void lookAtMap() {
+        if (map == null || binding == null || binding.getRoot().getHeight() == 0) return;
+        org.maplibre.android.geometry.LatLngBounds seen = map.getProjection().getVisibleRegion().latLngBounds;
+        try { model.look(new com.comeforfood.saferoute.feature.shared.Area(seen.getLonWest(), seen.getLatSouth(), seen.getLonEast(), seen.getLatNorth())); }
+        catch (IllegalArgumentException outsideTheWorld) { /* Nothing to ask for. */ }
     }
     /** The dot means real unread decisions; it stays hidden when that is unknown. */
     private void loadUnread() {
@@ -163,14 +175,18 @@ public class MapFragment extends LocationAwareFragment {
         if (binding == null || state == null) return;
         binding.loading.setVisibility(state.loading ? View.VISIBLE : View.GONE);
         binding.refresh.setEnabled(!state.loading);
+        List<Hazard> before = visibleReports;
         visibleReports = state.data == null ? Collections.emptyList() : HazardFilter.apply(state.data, model.category(), model.verifiedOnly());
         if (state.loading) binding.status.setText(R.string.reports_loading);
         else if (state.error != null) binding.status.setText(state.error == MapRoutingDataSource.Failure.NOT_CONNECTED ? R.string.reports_disconnected : R.string.reports_error);
         else binding.status.setText(visibleReports.isEmpty() ? getString(R.string.reports_empty) : getString(R.string.reports_count, visibleReports.size()));
+        if (!state.loading && state.data != null && state.data.size() >= MapRoutingDataSource.REPORT_LIMIT)
+            binding.status.append("\n" + getString(R.string.reports_zoom_in));
+        if (!visibleReports.isEmpty() && visibleReports.equals(before) && binding.reportList.getChildCount() > 0) return; // Same points, still loading.
         binding.reportList.removeAllViews();
         thumbs.clear();
         binding.reportScroll.setVisibility(visibleReports.isEmpty() ? View.GONE : View.VISIBLE);
-        for (Hazard report : visibleReports) {
+        for (Hazard report : visibleReports.subList(0, Math.min(LISTED, visibleReports.size()))) {
             ItemHazardBinding item = ItemHazardBinding.inflate(getLayoutInflater(), binding.reportList, false);
             item.title.setText(report.title.isEmpty() ? report.type.label : report.title);
             String detail = getString(HazardStyle.severityLabel(report.severity));
@@ -183,6 +199,15 @@ public class MapFragment extends LocationAwareFragment {
                     HazardStyle.statusContainer(requireContext(), report)));
             item.getRoot().setOnClickListener(v -> preview(report));
             binding.reportList.addView(item.getRoot());
+        }
+        if (visibleReports.size() > LISTED) {
+            android.widget.TextView rest = new android.widget.TextView(requireContext());
+            rest.setText(getString(R.string.reports_listed, LISTED));
+            rest.setTextAppearance(R.style.TextAppearance_SafeRoute_BodyMedium);
+            rest.setTextColor(requireContext().getColor(R.color.muted));
+            int side = Math.round(20 * getResources().getDisplayMetrics().density);
+            rest.setPadding(side, side / 2, side, side);
+            binding.reportList.addView(rest);
         }
         if (map != null) markers.render(requireContext(), map, visibleReports);
     }

@@ -66,6 +66,13 @@ public class ApiContractTest {
         r.remove("nearby_hazards");
         assertNull(NetworkDataSource.mapRoutes(payload).routes.get(0).nearbyHazards);
     }
+    @Test public void routeGapsComeFromTheServerAndDefaultToNone() {
+        JsonObject payload=route("UNAVAILABLE","null");JsonObject r=payload.getAsJsonArray("routes").get(0).getAsJsonObject();
+        assertEquals(0,NetworkDataSource.mapRoutes(payload).routes.get(0).destinationGapMeters);
+        r.addProperty("origin_gap_meters",12);r.addProperty("destination_gap_meters",1240);
+        assertEquals(12,NetworkDataSource.mapRoutes(payload).routes.get(0).originGapMeters);
+        assertEquals(1240,NetworkDataSource.mapRoutes(payload).routes.get(0).destinationGapMeters);
+    }
     @Test public void preservesSingleRouteAndZeroScoreWithPendingHazard() {
         RouteComparison c=NetworkDataSource.mapRoutes(route("AVAILABLE",risk));assertEquals(1,c.routes.size());assertEquals("route_1",c.recommendedId);
         assertEquals(0,c.routes.get(0).riskScore,0);assertEquals(1,c.routes.get(0).pendingCount);assertEquals(125,c.routes.get(0).durationSeconds);
@@ -125,13 +132,13 @@ public class ApiContractTest {
     @Test public void closedReadConnectionRecoversOnce() throws Exception {
         server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
         json(200,"[]");
-        assertTrue(client.service.reports().execute().isSuccessful());
+        assertTrue(client.service.reports(106,10,107,11,500).execute().isSuccessful());
         assertEquals(2,server.getRequestCount());
     }
     @Test public void closedReadConnectionHasBoundedRetry() throws Exception {
         server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
         server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
-        assertThrows(java.io.IOException.class,()->client.service.reports().execute());
+        assertThrows(java.io.IOException.class,()->client.service.reports(106,10,107,11,500).execute());
         assertEquals(2,server.getRequestCount());
     }
     @Test public void uncertainWriteIsNeverRetried() throws Exception {
@@ -144,7 +151,7 @@ public class ApiContractTest {
         json(403,"{}");client.service.image(LocalServer.url(server,"/api/v1/images/test")).execute();
         assertTrue(session.isVerified());
         server.enqueue(new MockResponse().setResponseCode(403).setHeader("X-SafeRoute-Role-Refresh","required").setBody("{}"));
-        client.service.queue().execute();
+        client.service.queue(0,30).execute();
         assertTrue(session.isLoggedIn());assertFalse(session.isVerified());
     }
     @Test public void routeExplanationDoesNotExposeInternalEnums() {

@@ -104,14 +104,14 @@ public class LiveBackendDeviceTest {
             ui(a->{((RadioButton)((RadioGroup)a.findViewById(R.id.categoryOptions)).getChildAt(1)).performClick();((EditText)a.findViewById(R.id.etDescription)).setText("Synthetic Android device integration input");a.findViewById(R.id.btnReview).performClick();});
             ui(a->{((CheckBox)a.findViewById(R.id.confirmReport)).setChecked(true);a.findViewById(R.id.btnSubmitReport).performClick();});
             waitFor(a->a.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ReportDetailFragment);
-            List<ReportDto.ReportResponse> mine=api.mine().execute().body();assertNotNull(mine);assertEquals(1,mine.size());String id=mine.get(0).getId();assertEquals("PENDING_VERIFICATION",mine.get(0).getStatus());assertNotNull(mine.get(0).getImageUrl());
+            List<ReportDto.ReportResponse> mine=api.mine(0,30).execute().body();assertNotNull(mine);assertEquals(1,mine.size());String id=mine.get(0).getId();assertEquals("PENDING_VERIFICATION",mine.get(0).getStatus());assertNotNull(mine.get(0).getImageUrl());
             waitFor(a->a.findViewById(R.id.voteArea)!=null&&text(a.findViewById(R.id.voteArea),a.getString(R.string.detail_vote_own))!=null);
             ui(a->assertNull(a.findViewById(R.id.voteSupport))); // own report: no self-vote
-            scenario.recreate();ui(a->a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));assertEquals(id,api.mine().execute().body().get(0).getId());
+            scenario.recreate();ui(a->a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));assertEquals(id,api.mine(0,30).execute().body().get(0).getId());
             ui(MainActivity::logout);
             ui(a->{((EditText)a.findViewById(R.id.etEmail)).setText("android-review@example.com");((EditText)a.findViewById(R.id.etPassword)).setText("local-device-test-password");a.findViewById(R.id.btnLogin).performClick();});
             waitFor(a->session.isReviewerOrAdmin());assertEquals("REVIEWER",api.me().execute().body().getRole());
-            assertTrue(api.queue().execute().body().stream().anyMatch(r->id.equals(r.getId())));
+            assertTrue(api.queue(0,100).execute().body().stream().anyMatch(r->id.equals(r.getId())));
             ui(a->a.openFeatureFragment(ReportDetailFragment.at(id)));
             waitFor(a->a.findViewById(R.id.voteSupport)!=null);
             ui(a->{View vote=a.findViewById(R.id.voteSupport);assertNotNull(vote);vote.performClick();});
@@ -122,7 +122,7 @@ public class LiveBackendDeviceTest {
             ReportDto.ReportResponse detail=api.detail(id).execute().body();assertEquals("VERIFIED",detail.getStatus());assertEquals(1,detail.getAuditLogs().size());
             ui(MainActivity::openMap);
             waitFor(a->{MapRoutingViewModel.State<List<com.comeforfood.saferoute.feature.map.Hazard>> state=new ViewModelProvider(a).get(MapRoutingViewModel.class).reports().getValue();return state!=null&&state.data!=null&&state.data.stream().anyMatch(h->id.equals(h.id)&&h.status==com.comeforfood.saferoute.feature.map.Hazard.Status.VERIFIED);});
-            assertFalse(api.queue().execute().body().stream().anyMatch(r->id.equals(r.getId())));
+            assertFalse(api.queue(0,100).execute().body().stream().anyMatch(r->id.equals(r.getId())));
             if("true".equals(args.getString("liveMaps"))) {
                 waitFor(a->{TextView status=a.findViewById(R.id.map_status);return status!=null&&a.getString(R.string.map_ready).contentEquals(status.getText());});
                 File screenshots=new File(app.getExternalFilesDir(null),"release-evidence");assertTrue(screenshots.isDirectory()||screenshots.mkdirs());

@@ -132,7 +132,7 @@ public class DeviceAuditBridgeTest {
                     String action=request.getString("action");stop="stop".equals(action);
                     if("probe".equals(action)) {
                         JSONObject diagnostic=new JSONObject();
-                        try {retrofit2.Response<?> response=app.api().service.reports().execute();diagnostic.put("http",response.code());if(response.errorBody()!=null)response.errorBody().close();}
+                        try {retrofit2.Response<?> response=app.api().service.reports(106,10,107,11,1).execute();diagnostic.put("http",response.code());if(response.errorBody()!=null)response.errorBody().close();}
                         catch(Exception e){diagnostic.put("exception",e.getClass().getName()).put("message",String.valueOf(e.getMessage()));if(e.getCause()!=null)diagnostic.put("cause",e.getCause().getClass().getName()+": "+e.getCause().getMessage());}
                         connection.getOutputStream().write((diagnostic.toString()+"\n").getBytes(StandardCharsets.UTF_8));continue;
                     }

@@ -43,7 +43,7 @@ public class MapRoutingUiTest {
         app = (SafeRouteApp) RuntimeEnvironment.getApplication();
         // The runtime now uses HTTP. Keep the disconnected fixture explicit in this regression suite.
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c){c.failure(Failure.NOT_CONNECTED);return ()->{};}
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c){c.failure(Failure.NOT_CONNECTED);return ()->{};}
             public Request compare(Point a,Point b,Callback<RouteComparison> c){c.failure(Failure.NOT_CONNECTED);return ()->{};}
         });
     }
@@ -72,7 +72,7 @@ public class MapRoutingUiTest {
     }
     private void source(RouteComparison result) {
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
             public Request compare(Point a, Point b, Callback<RouteComparison> c) { c.success(result); return () -> {}; }
         });
     }
@@ -150,7 +150,7 @@ public class MapRoutingUiTest {
     @Test public void lateResponseFromCancelledRequestCannotOverwriteNewResult() {
         final java.util.ArrayList<MapRoutingDataSource.Callback<RouteComparison>> callbacks = new java.util.ArrayList<>();
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
             public Request compare(Point a, Point b, Callback<RouteComparison> c) { callbacks.add(c); return () -> {}; }
         });
         launch();
@@ -165,7 +165,7 @@ public class MapRoutingUiTest {
     }
     @Test public void stalledRequestBecomesRetryableNetworkError() {
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) { return () -> {}; }
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) { return () -> {}; }
             public Request compare(Point a, Point b, Callback<RouteComparison> c) { return () -> {}; }
         });
         launch(); openSearch(); enterPoints(); compare();
@@ -200,7 +200,7 @@ public class MapRoutingUiTest {
         java.util.ArrayList<MapRoutingDataSource.Callback<RouteComparison>> callbacks = new java.util.ArrayList<>();
         java.util.concurrent.atomic.AtomicInteger reloads = new java.util.concurrent.atomic.AtomicInteger();
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) {
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) {
                 reloads.incrementAndGet(); c.success(Collections.emptyList()); return () -> {};
             }
             public Request compare(Point a, Point b, Callback<RouteComparison> c) { callbacks.add(c); return () -> {}; }
@@ -224,7 +224,7 @@ public class MapRoutingUiTest {
     @Test public void reportRefreshRemovesRejectedItemAndRetainsPendingLabel() {
         java.util.concurrent.atomic.AtomicBoolean rejected = new java.util.concurrent.atomic.AtomicBoolean();
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) {
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) {
                 c.success(Collections.singletonList(new Hazard("fixture", "MOCK_FOR_DEV", "",
                         new Point(10.75,106.67), Hazard.Type.D40,
                         rejected.get() ? Hazard.Status.REJECTED : Hazard.Status.PENDING_VERIFICATION)));
@@ -360,5 +360,22 @@ public class MapRoutingUiTest {
         launch(); openSearch(); enterAddresses(); compare(); chooseFirstAddress(); chooseFirstAddress();
         assertEquals(activity.getString(R.string.same_endpoints),
                 ((TextInputLayout) activity.findViewById(R.id.destination_layout)).getError().toString());
+    }
+    private String routeStatus(int originGap, int destinationGap) {
+        source(new RouteComparison(Collections.singletonList(new Route("a", "A", 600, 3200, 2.0, 0, 0, "",
+                Arrays.asList(new Point(10.75, 106.67), new Point(10.76, 106.68)), null, null, originGap, destinationGap)), "a", ""));
+        launch(); openSearch(); enterPoints(); compare();
+        return ((TextView) activity.findViewById(R.id.status)).getText().toString();
+    }
+    @Test public void routeThatStopsShortSaysSo() {
+        String text = routeStatus(20, 1240);
+        assertTrue(text, text.contains("Tuyến dừng cách điểm đến khoảng 1") && text.contains("2 km"));
+        assertFalse(text, text.contains("xuất phát"));
+    }
+    @Test public void routeThatStartsFarAwaySaysSo() {
+        assertTrue(routeStatus(450, 0).contains("Tuyến bắt đầu cách điểm xuất phát khoảng 450 m"));
+    }
+    @Test public void pointBesideTheRoadHasNoWarning() {
+        assertEquals(app.getString(R.string.single_route), routeStatus(100, 300));
     }
 }

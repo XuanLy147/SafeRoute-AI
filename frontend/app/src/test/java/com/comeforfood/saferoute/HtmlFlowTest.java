@@ -182,7 +182,7 @@ public class HtmlFlowTest {
         session.saveSession("test-only-role-fixture","review@example.invalid","REVIEWER","Test reviewer");
         activity.openSessionHome();settle();
         assertEquals(FlowPageFragment.Page.REVIEW_HOME,((FlowPageFragment)screen()).page());
-        tag("REVIEW_QUEUE");assertEquals(FlowPageFragment.Page.REVIEW_QUEUE,((FlowPageFragment)screen()).page());back();
+        tag("REVIEW_QUEUE");assertEquals(FlowPageFragment.Page.REVIEW_QUEUE,((com.comeforfood.saferoute.feature.review.ModerationFragment)screen()).page());back();
         activity.openFlow(FlowPageFragment.Page.ADMIN_HOME);settle();
         assertEquals(View.VISIBLE,activity.findViewById(R.id.accessDeniedContent).getVisibility());
         session.saveSession("test-only-role-fixture","admin@example.invalid","ADMIN","Test admin");

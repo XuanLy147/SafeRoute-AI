@@ -150,6 +150,16 @@
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/myReportsMore"
+                style="@style/Widget.SafeRoute.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:text="@string/my_reports_more"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/myReportsRetry"
                 style="@style/Widget.SafeRoute.Secondary"
                 android:layout_width="wrap_content"

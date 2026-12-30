@@ -43,7 +43,7 @@ public class MapRoutingDeviceTest {
         originalSource = app.getDataSource();
         // The runtime now uses HTTP. Keep the disconnected fixture explicit in this regression suite.
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c){c.failure(Failure.NOT_CONNECTED);return ()->{};}
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c){c.failure(Failure.NOT_CONNECTED);return ()->{};}
             public Request compare(Point a,Point b,Callback<RouteComparison> c){c.failure(Failure.NOT_CONNECTED);return ()->{};}
         });
     }
@@ -76,7 +76,7 @@ public class MapRoutingDeviceTest {
     }
     private void source(RouteComparison result) {
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) { c.success(Collections.emptyList()); return () -> {}; }
             public Request compare(Point a, Point b, Callback<RouteComparison> c) { c.success(result); return () -> {}; }
         });
     }
@@ -140,7 +140,7 @@ public class MapRoutingDeviceTest {
     @Test public void rejectedReportDisappearsAfterRefresh() throws Exception {
         AtomicBoolean rejected = new AtomicBoolean(false);
         app.setDataSource(new MapRoutingDataSource() {
-            public Request loadReports(Callback<List<Hazard>> c) {
+            public Request loadReports(com.comeforfood.saferoute.feature.shared.Area area, Callback<List<Hazard>> c) {
                 c.success(Collections.singletonList(new Hazard("test", "MOCK_FOR_DEV", "Synthetic UI test",
                         new Point(10.75,106.67), Hazard.Type.D40,
                         rejected.get() ? Hazard.Status.REJECTED : Hazard.Status.PENDING_VERIFICATION)));

@@ -6,7 +6,15 @@ import com.comeforfood.saferoute.feature.shared.Point;
 public class ReportDraft extends ViewModel {
     private final SavedStateHandle state;
     public ReportDraft(SavedStateHandle state) { this.state=state; }
-    public void clear() { for(String key:new java.util.HashSet<>(state.keys())) state.remove(key); }
+    /** Empties the draft; whose it is stays known, so the next text is not taken for anyone's. */
+    public void clear() { for(String key:new java.util.HashSet<>(state.keys())) if(!"owner".equals(key))state.remove(key); }
+    public String owner() { return state.get("owner"); }
+    public void owner(String email) { state.set("owner",email); }
+    /** The draft belongs to whoever wrote it. Someone else signing in starts with an empty one. */
+    public void claim(String email) { if(!email.equalsIgnoreCase(owner()))clear();owner(email); }
+    /** The session ended while writing: come back here after signing in again. */
+    public void resumeLater() { state.set("resume",true); }
+    public boolean takeResume() { return Boolean.TRUE.equals(state.remove("resume")); }
     public int step() { Integer v=state.get("step"); return v==null?0:v; }
     public void step(int v) { state.set("step",v); }
     public String image() { return state.get("image"); }

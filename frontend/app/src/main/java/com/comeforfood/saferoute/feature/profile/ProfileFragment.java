@@ -51,7 +51,6 @@ public class ProfileFragment extends Fragment {
         binding.btnLogout.setOnClickListener(v -> host().logout());
 
         binding.btnMyReports.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_myReports));
-        binding.btnFeedback.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_feedback));
         binding.btnNotifications.setOnClickListener(v -> host().openFlow(FlowPageFragment.Page.NOTIFICATIONS));
         binding.btnReviewer.setVisibility(session.isReviewerOrAdmin() ? View.VISIBLE : View.GONE);
         binding.btnReviewer.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_reviewer));
@@ -61,16 +60,17 @@ public class ProfileFragment extends Fragment {
         if (signedIn) loadStats();
     }
 
+    private static final int COUNTED = 500;
     /** Counts from GET /reports/mine. On failure the row simply stays hidden. */
     private void loadStats() {
-        ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(), reports -> {
+        ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(0, COUNTED), reports -> {
             if (binding == null) return;
             int verified = 0, pending = 0;
             for (ReportDto.ReportResponse r : reports) {
                 if (ReportDto.STATUS_VERIFIED.equals(r.getStatus())) verified++;
                 else if (ReportDto.STATUS_PENDING.equals(r.getStatus())) pending++;
             }
-            binding.statSent.setText(String.valueOf(reports.size()));
+            binding.statSent.setText(reports.size() < COUNTED ? String.valueOf(reports.size()) : COUNTED + "+");
             binding.statVerified.setText(String.valueOf(verified));
             binding.statPending.setText(String.valueOf(pending));
             binding.statsRow.setVisibility(View.VISIBLE);

@@ -32,15 +32,15 @@ public interface ApiService {
     @GET("api/v1/reports/{id}/condition") Call<ReportDto.Condition> condition(@Path("id") String id);
     @PUT("api/v1/reports/{id}/condition") Call<ReportDto.Condition> setCondition(@Path("id") String id, @Body ReportDto.Condition body);
     @GET("api/v1/review/fixed-claims") Call<List<ReportDto.ReportResponse>> fixedClaims(@Query("offset") int offset,@Query("limit") int limit);
-    @GET("api/v1/reports") Call<List<ReportDto.ReportResponse>> reports();
-    @GET("api/v1/reports/mine") Call<List<ReportDto.ReportResponse>> mine();
+    @GET("api/v1/reports") Call<List<ReportDto.ReportResponse>> reports(@Query("west") double west,@Query("south") double south,@Query("east") double east,@Query("north") double north,@Query("limit") int limit);
+    @GET("api/v1/reports/mine") Call<List<ReportDto.ReportResponse>> mine(@Query("offset") int offset,@Query("limit") int limit);
     @GET("api/v1/reports/{id}") Call<ReportDto.ReportResponse> detail(@Path("id") String id);
     @POST("api/v1/reports") Call<ReportDto.ReportResponse> create(@Body ReportDto.CreateRequest body);
     /** For the queue: sent as the account that wrote the report, whoever is signed in now. */
     @POST("api/v1/reports") Call<ReportDto.ReportResponse> createAs(@Header("Authorization") String bearer, @Body ReportDto.CreateRequest body);
     @Multipart @POST("api/v1/images") Call<JsonObject> uploadAs(@Header("Authorization") String bearer, @Part MultipartBody.Part file);
     @POST("api/v1/reports/{id}/votes") Call<JsonObject> vote(@Path("id") String id, @Body ReportDto.VoteRequest body);
-    @GET("api/v1/review/queue") Call<List<ReportDto.ReportResponse>> queue();
+    @GET("api/v1/review/queue") Call<List<ReportDto.ReportResponse>> queue(@Query("offset") int offset,@Query("limit") int limit);
     @PATCH("api/v1/reports/{id}/status") Call<JsonObject> review(@Path("id") String id, @Body ReportDto.ReviewDecisionRequest body);
     @Multipart @POST("api/v1/images") Call<JsonObject> upload(@Part MultipartBody.Part file);
     @Multipart @POST("api/v1/ai/detect") Call<DetectionDto.DetectionResponse> detect(@Part MultipartBody.Part file);

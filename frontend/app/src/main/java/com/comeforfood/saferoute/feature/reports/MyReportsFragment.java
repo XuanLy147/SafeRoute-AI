@@ -26,6 +26,7 @@ import java.util.List;
 public class MyReportsFragment extends Fragment {
     private FragmentMyReportsBinding binding;
     private ReportThumbs thumbs;
+    private static final int PAGE = 30;
     private List<ReportDto.ReportResponse> reports = new ArrayList<>();
 
     @Nullable @Override
@@ -37,6 +38,7 @@ public class MyReportsFragment extends Fragment {
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
         binding.btnBack.setOnClickListener(v -> AppNavigation.back(this));
         binding.myReportsRetry.setOnClickListener(v -> load());
+        binding.myReportsMore.setOnClickListener(v -> loadOlder());
         binding.btnStartFirstReport.setOnClickListener(v ->
                 ((com.google.android.material.bottomnavigation.BottomNavigationView)
                         requireActivity().findViewById(R.id.navigation)).setSelectedItemId(R.id.nav_report));
@@ -89,16 +91,15 @@ public class MyReportsFragment extends Fragment {
 
     private void load() {
         binding.myReportsRetry.setVisibility(View.GONE);
+        binding.myReportsMore.setVisibility(View.GONE);
         binding.emptyState.setVisibility(View.GONE);
         binding.reportRows.removeAllViews();
         binding.reportsUnavailable.setText(R.string.my_reports_loading);
         com.comeforfood.saferoute.feature.shared.Skeleton.show(binding.reportSkeleton, R.layout.skeleton_row, 4);
-        ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(), result -> {
+        ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(0, PAGE), result -> {
             com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.reportSkeleton);
-            reports = result;
-            int verified = 0;
-            for (ReportDto.ReportResponse r : result) if (ReportDto.STATUS_VERIFIED.equals(r.getStatus())) verified++;
-            binding.reportsUnavailable.setText(getString(R.string.my_reports_summary, result.size(), verified));
+            reports = new ArrayList<>(result);
+            summarise(result.size() == PAGE);
             binding.reportsUnavailable.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
             binding.chipGroupFilter.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
             binding.emptyState.setVisibility(result.isEmpty() && binding.queuedRows.getChildCount() == 0 ? View.VISIBLE : View.GONE);
@@ -107,6 +108,30 @@ public class MyReportsFragment extends Fragment {
             com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.reportSkeleton);
             binding.reportsUnavailable.setText(error);
             binding.myReportsRetry.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private void summarise(boolean more) {
+        int verified = 0;
+        for (ReportDto.ReportResponse r : reports) if (ReportDto.STATUS_VERIFIED.equals(r.getStatus())) verified++;
+        binding.reportsUnavailable.setText(getString(more ? R.string.my_reports_summary_part : R.string.my_reports_summary, reports.size(), verified));
+        binding.myReportsMore.setVisibility(more ? View.VISIBLE : View.GONE);
+        binding.myReportsMore.setEnabled(true);
+    }
+
+    private void loadOlder() {
+        binding.myReportsMore.setEnabled(false);
+        List<ReportDto.ReportResponse> before = reports;
+        ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(before.size(), PAGE), older -> {
+            if (reports != before) return; // The list was loaded afresh in the meantime.
+            java.util.Set<String> known = new java.util.HashSet<>();
+            for (ReportDto.ReportResponse r : reports) known.add(r.getId());
+            for (ReportDto.ReportResponse r : older) if (known.add(r.getId())) reports.add(r);
+            summarise(older.size() == PAGE);
+            renderList();
+        }, error -> {
+            binding.myReportsMore.setEnabled(true);
+            com.google.android.material.snackbar.Snackbar.make(binding.getRoot(), error, com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
         });
     }
 

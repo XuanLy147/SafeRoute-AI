@@ -19,6 +19,7 @@ import com.comeforfood.saferoute.feature.shared.MapRoutingViewModel;
 import org.maplibre.android.maps.MapLibreMap;
 
 public class RouteResultFragment extends Fragment {
+    private static final int GAP_WORTH_SAYING = 300;
     private FragmentRouteResultBinding binding;
     private MapRoutingViewModel model;
     private MapLibreMap map;
@@ -63,8 +64,6 @@ public class RouteResultFragment extends Fragment {
         if (state.error != null) { binding.status.setText(errorText(state.error)); return; }
         if (comparison == null) { binding.status.setText(R.string.route_restore); return; }
         if (comparison.routes.isEmpty()) { binding.status.setText(R.string.route_empty); return; }
-        binding.status.setText(comparison.routes.size() == 1 ? getString(R.string.single_route)
-                : getString(R.string.multiple_routes, comparison.routes.size()));
         binding.retry.setVisibility(View.GONE); // Reports changing marks results stale and brings it back.
         binding.scoreDescription.setVisibility(View.VISIBLE);
         binding.scoreDescription.setText(comparison.scoreDescription.isEmpty() ? getString(R.string.risk_scale_missing) : comparison.scoreDescription);
@@ -99,7 +98,18 @@ public class RouteResultFragment extends Fragment {
             } else drawRoute();
         }
     }
+    /** A route can only follow roads: say so when it stops well short of a chosen point. */
+    private String statusText() {
+        String text = comparison.routes.size() == 1 ? getString(R.string.single_route)
+                : getString(R.string.multiple_routes, comparison.routes.size());
+        if (selected.originGapMeters > GAP_WORTH_SAYING)
+            text += "\n" + getString(R.string.route_gap_origin, com.comeforfood.saferoute.feature.shared.DisplayText.distance(requireContext(), selected.originGapMeters));
+        if (selected.destinationGapMeters > GAP_WORTH_SAYING)
+            text += "\n" + getString(R.string.route_gap_destination, com.comeforfood.saferoute.feature.shared.DisplayText.distance(requireContext(), selected.destinationGapMeters));
+        return text;
+    }
     private void renderCards() {
+        binding.status.setText(statusText());
         binding.routeList.removeAllViews();
         int index = 0;
         for (Route route : comparison.routes) {
