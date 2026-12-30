@@ -1,5 +1,7 @@
 # Product
 
+> Ghi chép của giai đoạn đầu (11/2026). Hiện trạng: xem [README](../README.md); bản đồ nay dùng MapLibre, không dùng Google Maps.
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform

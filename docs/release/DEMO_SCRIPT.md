@@ -8,7 +8,7 @@
 4. Open My Reports/detail and confirm the real ID and PENDING_VERIFICATION status.
 5. Login to a real authorized reviewer account, open queue, inspect private image,
    enter reason, verify/reject. Confirm audit and refreshed public map. Votes do not verify.
-6. Choose actual A/B; backend calls Google Routes. Show only returned candidates,
+6. Choose actual A/B; the backend asks OSRM. Show only returned candidates,
    their ETA, geometry and nullable risk. Explain policy status and recorded-hazard disclaimer.
 7. Demonstrate permission denial/offline/manual fallback without claiming success.
 
