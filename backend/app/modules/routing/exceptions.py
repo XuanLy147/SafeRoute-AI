@@ -1,4 +1,4 @@
-"""Route-specific exceptions for Google Routes API integration (TV5)."""
+"""Errors of the external routing provider (OSRM)."""
 
 
 class RoutingError(Exception):
@@ -12,7 +12,7 @@ class RoutingError(Exception):
 
 
 class RouteServiceError(RoutingError):
-    """Generic error when upstream Google Routes API returns an error response."""
+    """Generic error when the routing provider returns an error response."""
 
 
 class InvalidCoordinatesError(RoutingError):
@@ -23,35 +23,35 @@ class InvalidCoordinatesError(RoutingError):
 
 
 class NoRouteFoundError(RoutingError):
-    """Raised when Google Routes API returns no routes between origin and destination."""
+    """Raised when the routing provider returns no routes between origin and destination."""
 
     def __init__(self, message: str = "No route found between the specified origin and destination"):
         super().__init__(message, status_code=404)
 
 
 class RouteServiceAuthError(RoutingError):
-    """Raised when Google Routes API key is missing, invalid, or unauthorized (HTTP 401/403)."""
+    """Raised when the routing provider refuses access (HTTP 401/403)."""
 
-    def __init__(self, message: str = "Google Routes API authentication failed. Check API key and service enablement."):
+    def __init__(self, message: str = "The routing provider refused the request."):
         super().__init__(message, status_code=502)
 
 
 class RouteServiceQuotaError(RoutingError):
-    """Raised when Google Routes API rate limit or quota is exceeded (HTTP 429)."""
+    """Raised when the routing provider rate limit or quota is exceeded (HTTP 429)."""
 
-    def __init__(self, message: str = "Google Routes API quota or rate limit exceeded."):
+    def __init__(self, message: str = "The routing provider's rate limit was exceeded."):
         super().__init__(message, status_code=429)
 
 
 class RouteServiceTimeoutError(RoutingError):
-    """Raised when Google Routes API request times out."""
+    """Raised when the routing provider request times out."""
 
-    def __init__(self, message: str = "Request to Google Routes API timed out."):
+    def __init__(self, message: str = "Request to the routing provider timed out."):
         super().__init__(message, status_code=504)
 
 
 class RouteServiceConnectionError(RoutingError):
-    """Raised when network connection to Google Routes API fails."""
+    """Raised when network connection to the routing provider fails."""
 
-    def __init__(self, message: str = "Could not connect to Google Routes API."):
+    def __init__(self, message: str = "Could not connect to the routing provider."):
         super().__init__(message, status_code=502)

@@ -30,3 +30,6 @@ backend/uploads/*
 # Local release execution logs; sanitized evidence lives in docs/release/evidence.
 /*.log
 /.release-scan/
+# Training data exports contain user photos; never commit.
+exports/
+backups/

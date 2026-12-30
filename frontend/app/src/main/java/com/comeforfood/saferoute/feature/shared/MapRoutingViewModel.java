@@ -32,13 +32,18 @@ public class MapRoutingViewModel extends AndroidViewModel {
     }
     private final SavedStateHandle saved;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final MutableLiveData<State<List<Hazard>>> reports = new MutableLiveData<>(new State<>(false, null, null));
+    private static final long LOOK_DELAY_MILLIS = 400;
+    private final ReportLoader onMap = new ReportLoader(Area.around(new Point(10.7554, 106.6782), 4)), nearMe = new ReportLoader(null);
+    private Area looking;
+    private Point middle = onMap.area.centre();
+    private final Runnable lookLater = this::loadLooking;
     private final MutableLiveData<State<RouteComparison>> routes = new MutableLiveData<>(new State<>(false, null, null));
-    private MapRoutingDataSource.Request reportsRequest, routeRequest;
-    private int reportsGeneration, routeGeneration;
-    private Runnable reportsTimeout, routeTimeout;
+    private MapRoutingDataSource.Request routeRequest;
+    private int routeGeneration;
+    private Runnable routeTimeout;
     public MapRoutingViewModel(@NonNull Application app, SavedStateHandle saved) { super(app); this.saved = saved; }
-    public LiveData<State<List<Hazard>>> reports() { return reports; }
+    public LiveData<State<List<Hazard>>> reports() { return onMap.state; }
+    public LiveData<State<List<Hazard>>> nearby() { return nearMe.state; }
     public LiveData<State<RouteComparison>> routes() { return routes; }
     public String origin() { String s = saved.get("a"); return s == null ? "" : s; }
     public String destination() { String s = saved.get("b"); return s == null ? "" : s; }
@@ -73,43 +78,78 @@ public class MapRoutingViewModel extends AndroidViewModel {
         return value == null ? HazardFilter.Category.ALL : HazardFilter.Category.valueOf(value);
     }
     public boolean verifiedOnly() { return Boolean.TRUE.equals(saved.get("verified")); }
+    public boolean filtered() { return verifiedOnly() || category() != HazardFilter.Category.ALL; }
     public void filters(HazardFilter.Category category, boolean verified) {
         saved.set("category", category.name()); saved.set("verified", verified);
     }
     private MapRoutingDataSource source() { return ((SafeRouteApp) getApplication()).getDataSource(); }
 
-    public void refreshReports() {
-        if (reportsRequest != null) reportsRequest.cancel();
-        if (reportsTimeout != null) main.removeCallbacks(reportsTimeout);
-        int generation = ++reportsGeneration;
-        reports.setValue(new State<>(true, null, null));
-        MapRoutingDataSource.Callback<List<Hazard>> callback = new MapRoutingDataSource.Callback<>() {
-            @Override public void success(List<Hazard> value) {
-                if (value == null || value.stream().anyMatch(java.util.Objects::isNull)) { failure(MapRoutingDataSource.Failure.INVALID_DATA); return; }
-                List<Hazard> copy = Collections.unmodifiableList(new ArrayList<>(value));
-                publish(new State<>(false, copy, null));
-            }
-            @Override public void failure(MapRoutingDataSource.Failure error) {
-                publish(new State<>(false, null, error == null ? MapRoutingDataSource.Failure.SERVER : error));
-            }
-            private void publish(State<List<Hazard>> state) {
-                main.post(() -> {
-                    if (generation != reportsGeneration || !reports.getValue().loading) return;
-                    main.removeCallbacks(reportsTimeout); reports.setValue(state);
-                });
-            }
-        };
-        reportsTimeout = () -> {
-            if (generation == reportsGeneration && reports.getValue().loading) {
-                reportsGeneration++;
-                if (reportsRequest != null) reportsRequest.cancel();
-                reports.setValue(new State<>(false, null, MapRoutingDataSource.Failure.NETWORK));
-            }
-        };
-        main.postDelayed(reportsTimeout, 30000);
-        try { reportsRequest = source().loadReports(callback); }
-        catch (RuntimeException error) { callback.failure(MapRoutingDataSource.Failure.INVALID_DATA); }
+    /** Reports of one area. A newer request always wins over a late answer to an older one. */
+    private final class ReportLoader {
+        final MutableLiveData<State<List<Hazard>>> state = new MutableLiveData<>(new State<>(false, null, null));
+        Area area;
+        private MapRoutingDataSource.Request request;
+        private Runnable timeout;
+        private int generation;
+
+        ReportLoader(Area area) { this.area = area; }
+        /** {@code shown} stays on screen until the answer comes. */
+        void load(List<Hazard> shown) {
+            stop();
+            int current = generation;
+            state.setValue(new State<>(true, shown, null));
+            MapRoutingDataSource.Callback<List<Hazard>> callback = new MapRoutingDataSource.Callback<>() {
+                @Override public void success(List<Hazard> value) {
+                    if (value == null || value.stream().anyMatch(java.util.Objects::isNull)) { failure(MapRoutingDataSource.Failure.INVALID_DATA); return; }
+                    publish(new State<>(false, Collections.unmodifiableList(new ArrayList<>(value)), null));
+                }
+                @Override public void failure(MapRoutingDataSource.Failure error) {
+                    publish(new State<>(false, null, error == null ? MapRoutingDataSource.Failure.SERVER : error));
+                }
+                private void publish(State<List<Hazard>> answer) {
+                    main.post(() -> {
+                        if (current != generation || !state.getValue().loading) return;
+                        main.removeCallbacks(timeout); state.setValue(answer);
+                    });
+                }
+            };
+            timeout = () -> {
+                if (current != generation || !state.getValue().loading) return;
+                stop();
+                state.setValue(new State<>(false, null, MapRoutingDataSource.Failure.NETWORK));
+            };
+            main.postDelayed(timeout, 30000);
+            try { request = source().loadReports(area, callback); }
+            catch (RuntimeException error) { callback.failure(MapRoutingDataSource.Failure.INVALID_DATA); }
+        }
+        void stop() {
+            generation++;
+            if (request != null) request.cancel();
+            if (timeout != null) main.removeCallbacks(timeout);
+            request = null; timeout = null;
+        }
     }
+
+    /** Where the map opens. The visible area replaces it as soon as the map is ready. */
+    public void openAt(Point centre) { main.removeCallbacks(lookLater); looking = null; onMap.area = Area.around(centre, 4); middle = centre; }
+    /** The map shows another area: ask for it once the hand has rested. {@code middle} is what people see as its middle. */
+    public void look(Area area, Point middle) {
+        this.middle = middle;
+        main.removeCallbacks(lookLater);
+        looking = area.sameAs(onMap.area) ? null : area;
+        if (looking != null) main.postDelayed(lookLater, LOOK_DELAY_MILLIS);
+    }
+    private void loadLooking() {
+        onMap.area = looking; looking = null;
+        onMap.load(onMap.state.getValue().data);
+    }
+    public Point mapCentre() { return middle; }
+    public void refreshReports() {
+        main.removeCallbacks(lookLater);
+        if (looking != null) { onMap.area = looking; looking = null; }
+        onMap.load(null);
+    }
+    public void loadNearby(Point centre, double km) { nearMe.area = Area.around(centre, km); nearMe.load(null); }
 
     public void compare() {
         Point a = Point.parse(origin()), b = Point.parse(destination());
@@ -163,8 +203,7 @@ public class MapRoutingViewModel extends AndroidViewModel {
         }
     }
     @Override protected void onCleared() {
-        reportsGeneration++; routeGeneration++;
-        if (reportsRequest != null) reportsRequest.cancel();
+        onMap.stop(); nearMe.stop(); routeGeneration++;
         if (routeRequest != null) routeRequest.cancel();
         main.removeCallbacksAndMessages(null);
     }

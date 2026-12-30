@@ -3,13 +3,20 @@ from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from app.modules.routing import polyline
 from app.modules.routing.schemas import RouteRiskScore
 
-REVISION = "recorded-hazards-v1-2026-11-08"
+REVISION = "recorded-hazards-v2-2026-12-29"
+STATUS = "EXPERIMENTAL"
 CATEGORY_WEIGHTS = {"D00": 1, "D10": 1, "D20": 2, "D40": 3,
-                    "REPAIR": 1, "NỨT ĐƯỜNG": 1, "VẬT CẢN": 3,
+                    "REPAIR": 0, "NỨT ĐƯỜNG": 1, "VẬT CẢN": 3,
                     "NGẬP NƯỚC": 3, "ĐƯỜNG GỒ GHỀ": 2}
 SEVERITY_WEIGHTS = {"LOW": Decimal("1"), "MEDIUM": Decimal("1.5"), "HIGH": Decimal("2")}
+# Reports of one hazard come from slightly different GPS points. Phones are usually
+# within 5-10 m outdoors, so the same kind of damage within this distance counts once.
+SAME_HAZARD_METERS = 15.0
+CRACKS = {"D00", "D10", "D20", "NỨT ĐƯỜNG"}
+STALE_DAYS = 180
 
 def normalize(category):
     return category.strip().upper()
@@ -21,25 +28,44 @@ def contribution(hazard, now):
     if weight is None or severity is None or observed is None or observed.tzinfo is None or observed > now:
         return None
     age = (now - observed).total_seconds() / 86400
-    freshness = Decimal("1") if age <= 7 else Decimal("0.7") if age <= 30 else Decimal("0.4")
+    freshness = (Decimal("1") if age <= 7 else Decimal("0.7") if age <= 30
+                 else Decimal("0.4") if age <= STALE_DAYS else Decimal("0"))
     confidence = Decimal("1") if hazard.status == "VERIFIED" else Decimal("0.3")
     return Decimal(weight) * severity * freshness * confidence
+
+def family(category):
+    value = normalize(category)
+    return "CRACK" if value in CRACKS else value
+
+def meters_between(a, b):
+    return polyline.meters_between(a.latitude, a.longitude, b.latitude, b.longitude)
+
+def cluster(hazards, now):
+    """Group reports of the same hazard; each group is led by its strongest evidence.
+
+    Every member is within SAME_HAZARD_METERS of the leader, so groups cannot chain along
+    a road. Evidence that cannot be scored leads first: a known duplicate never hides it.
+    """
+    def strength(h):
+        value = contribution(h, now)
+        return (value is None, h.status == "VERIFIED", SEVERITY_WEIGHTS.get(h.severity, Decimal("0")),
+                value or Decimal("0"), h.id)
+    groups = []
+    for h in sorted(hazards, key=strength, reverse=True):
+        near = [g for g in groups if family(g[0].category) == family(h.category)
+                and meters_between(g[0], h) <= SAME_HAZARD_METERS]
+        if near:
+            min(near, key=lambda g: meters_between(g[0], h)).append(h)
+        else:
+            groups.append([h])
+    return groups
 
 def score_route(route, now):
     if route.nearby_hazards is None:
         return
-    groups = {}
-    for h in route.nearby_hazards:
-        groups.setdefault((normalize(h.category), h.latitude, h.longitude), []).append(h)
     evidence = []
-    for group in groups.values():
-        # No spatial guess: only identical category + coordinates are grouped.
-        # Unknown severity/category/time is retained, never hidden by a known duplicate.
-        unknown = [h for h in group if contribution(h, now) is None]
-        verified = [h for h in group if h.status == "VERIFIED"]
-        pool = unknown or verified or group
-        h = max(pool, key=lambda x: (SEVERITY_WEIGHTS.get(x.severity, Decimal("0")),
-                                    contribution(x, now) or Decimal("0"), x.id)).model_copy(deep=True)
+    for group in cluster(route.nearby_hazards, now):
+        h = group[0].model_copy(deep=True)
         h.source_report_ids = sorted(x.id for x in group)
         value = contribution(h, now)
         h.score_contribution = None if value is None else float(value)
@@ -47,7 +73,9 @@ def score_route(route, now):
     route.nearby_hazards = sorted(evidence, key=lambda h: h.id)
     levels = Counter(h.severity if h.severity in SEVERITY_WEIGHTS else "UNKNOWN" for h in evidence)
     route.severity_counts = {k: levels[k] for k in ("LOW", "MEDIUM", "HIGH", "UNKNOWN")}
-    route.verified_high_count = sum(h.severity == "HIGH" and h.status == "VERIFIED" for h in evidence)
+    # Evidence worth nothing (a repaired patch) must not outrank real hazards.
+    route.verified_high_count = sum(h.severity == "HIGH" and h.status == "VERIFIED" and h.score_contribution != 0
+                                    for h in evidence)
     route.unscored_hazards_count = sum(h.score_contribution is None for h in evidence)
     if route.unscored_hazards_count:
         route.risk = None
@@ -68,7 +96,7 @@ def assess_comparison(result, now=None):
     now = now or datetime.now(UTC)
     result.assessed_at = now
     result.risk_policy_revision = REVISION
-    result.risk_policy_status = "EXPERIMENTAL"
+    result.risk_policy_status = STATUS
     for route in result.routes:
         score_route(route, now)
     count = sum(r.risk is not None for r in result.routes)
@@ -77,6 +105,7 @@ def assess_comparison(result, now=None):
     result.risk_diagnostic = None if complete else "INCOMPLETE_EVIDENCE"
     if not result.routes:
         return
+    result.recommended_route_id = result.recommendation_basis = result.recommendation_reason = None
     fastest = min(result.routes, key=lambda r: (r.duration_seconds, r.distance_meters, r.id))
     if complete:
         eligible = [r for r in result.routes if r.duration_seconds * 5 <= fastest.duration_seconds * 6]

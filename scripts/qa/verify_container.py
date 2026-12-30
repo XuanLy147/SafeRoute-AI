@@ -47,7 +47,7 @@ def main():
             ready=client.get("/ready")
             assert ready.status_code==200, ready.text
             assert ready.json()["ai_ready"] is True
-            assert ready.json()["risk_ready"] is False
+            assert ready.json()["risk_ready"] is True
             credentials={"email":"container@example.com","password":"synthetic-password"}
             registered=client.post("/api/v1/auth/register",json=credentials)
             assert registered.status_code==200, registered.text
@@ -58,7 +58,8 @@ def main():
             assert uploaded.status_code==200, uploaded.text
             image_url=uploaded.json()["url"]
             assert client.get(image_url).status_code==401
-            assert client.get(image_url,headers=headers).content==content
+            stored=client.get(image_url,headers=headers).content  # Re-encoded without metadata.
+            assert Image.open(io.BytesIO(stored)).size==(640,640)
             detected=client.post("/api/v1/ai/detect",files={"file":("road.png",content,"image/png")})
             assert detected.status_code==200, detected.text
             assert detected.json()["model_version"]=="SafeRoute-YOLOv12s-v1.1"
@@ -66,12 +67,16 @@ def main():
                 "image_id":uploaded.json()["image_id"],"ai_detections":detected.json()["detections"]})
             assert created.status_code==201, created.text
             rid=created.json()["id"]
-            assert client.post(f"/api/v1/reports/{rid}/votes",headers=headers,json={"vote_type":"SUPPORT"}).status_code==201
+            other=client.post("/api/v1/auth/register",json={"email":"container-reviewer@example.com","password":"synthetic-password"})
+            assert other.status_code==200, other.text
+            review={"Authorization":"Bearer "+other.json()["access_token"]}
+            assert client.post(f"/api/v1/reports/{rid}/votes",headers=headers,json={"vote_type":"SUPPORT"}).status_code==403
+            assert client.post(f"/api/v1/reports/{rid}/votes",headers=review,json={"vote_type":"SUPPORT"}).status_code==201
             decision={"status":"VERIFIED","reason":"Container integration fixture"}
-            assert client.patch(f"/api/v1/reports/{rid}/status",headers=headers,json=decision).status_code==403
+            assert client.patch(f"/api/v1/reports/{rid}/status",headers=headers,json=decision).status_code==403  # USER role.
             run(["docker","exec",db,"psql","-U","postgres","-d","saferoute_test_container","-c",
-                 "UPDATE users SET role='REVIEWER' WHERE email='container@example.com'"])
-            assert client.patch(f"/api/v1/reports/{rid}/status",headers=headers,json=decision).status_code==200
+                 "UPDATE users SET role='REVIEWER' WHERE email='container-reviewer@example.com'"])
+            assert client.patch(f"/api/v1/reports/{rid}/status",headers=review,json=decision).status_code==200
             run(["docker","restart",app])
             port=run(["docker","port",app,"8000/tcp"]).rsplit(":",1)[1]
             client.base_url="http://127.0.0.1:"+port
@@ -83,10 +88,10 @@ def main():
             detail=client.get(f"/api/v1/reports/{rid}")
             assert detail.status_code==200 and detail.json()["status"]=="VERIFIED"
             assert len(detail.json()["audit_logs"])==1 and detail.json()["support_votes"]==1
-            assert client.get(image_url,headers=headers).content==content
+            assert client.get(image_url,headers=headers).content==stored
         print("PASS: non-root container startup, Alembic, readiness, real HTTP auth/image/AI/report/vote/review, process restart and volume persistence")
         print("IMAGE:",run(["docker","image","inspect","saferoute-tv345:integration","--format","{{.Id}}"] ))
-        print("RISK_POLICY: absent, RISK_READY=false. GOOGLE/CLOUD: NOT_RUN")
+        print("RISK: experimental evidence policy active in production mode. Live OSRM: NOT_RUN")
     finally:
         for id_ in reversed(ids): subprocess.run(["docker","stop",id_],capture_output=True)
         if created_network: subprocess.run(["docker","network","rm",network],capture_output=True)

@@ -73,10 +73,31 @@ def test_duplicates_conservative_verified_and_same_evidence_counts():
     assert a.verified_high_count==1
     assert sum(h.score_contribution for h in a.nearby_hazards)==a.risk.score
 
-def test_unknown_duplicate_not_hidden_and_nearby_distinct_not_merged():
-    a=route("a",100,[hazard(),hazard("2",severity="UNKNOWN"),hazard("3",lat=10.00001)])
+def test_unknown_duplicate_is_not_hidden_by_a_known_one():
+    a=route("a",100,[hazard(),hazard("2",severity="UNKNOWN")])
     compare([a])
-    assert a.risk is None and len(a.nearby_hazards)==2
+    assert a.risk is None and len(a.nearby_hazards)==1
+
+def test_ten_reports_of_one_pothole_from_scattered_gps_count_once():
+    # 0.00001 degree of latitude is about 1.1 m: the ten points span about 10 m.
+    a=route("a",100,[hazard(str(i),lat=10+i*0.00001) for i in range(10)])
+    compare([a])
+    assert len(a.nearby_hazards)==1 and a.risk.score==6
+    assert len(a.nearby_hazards[0].source_report_ids)==10
+
+def test_separate_potholes_are_not_merged():
+    a=route("a",100,[hazard("1"),hazard("2",lat=10.00036)])  # about 40 m apart
+    compare([a])
+    assert len(a.nearby_hazards)==2 and a.risk.score==12
+
+def test_crack_codes_and_manual_label_are_one_family_but_potholes_are_not():
+    a=route("a",100,[hazard("1",category="D20"),hazard("2",category="Nứt đường"),hazard("3",category="D40")])
+    compare([a])
+    assert sorted(h.category for h in a.nearby_hazards)==["D20","D40"]
+
+def test_old_evidence_no_longer_scores():
+    assert float(contribution(hazard(days=180),NOW))==pytest.approx(2.4)
+    assert float(contribution(hazard(days=181),NOW))==0
 
 def test_zero_distance_no_infinite_density_and_stable_tie():
     a,b=route("b",0,[]),route("a",0,[])
@@ -85,10 +106,17 @@ def test_zero_distance_no_infinite_density_and_stable_tie():
     assert result.recommended_route_id=="a"
     assert a.risk_density_per_km is None
 
-def test_repair_is_not_resolved():
+def test_repaired_patch_is_listed_but_adds_no_risk():
     a=route("a",100,[hazard(category="Repair")])
     compare([a])
-    assert a.risk.score==2
+    assert a.risk.score==0 and a.risk.hazards_count==1
+
+def test_repaired_patch_never_outranks_real_potholes():
+    patched=route("patched",100,[hazard(category="Repair")])
+    potholes=route("potholes",100,[hazard(id=str(i),severity="MEDIUM",lat=10+i) for i in range(3)])
+    result=compare([patched,potholes])
+    assert patched.verified_high_count==0
+    assert result.recommended_route_id=="patched"
 
 def test_single_route_no_fake_alternatives():
     result=compare([route("a",100,[])])

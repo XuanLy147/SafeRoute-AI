@@ -19,7 +19,7 @@ jobs:
       - name: Install approved runtime
         run: |
           pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r backend/requirements.txt -r backend/requirements-ai.txt
+          pip install -r backend/requirements-dev.txt -r backend/requirements-ai.txt
       - name: Ruff
         run: ruff check backend
       - name: Real PostGIS, migrations, regression and HTTP E2E
@@ -37,6 +37,8 @@ jobs:
         run: docker build -f backend/Dockerfile -t saferoute-tv345:integration .
       - name: Container HTTP and restart persistence
         run: python scripts/qa/verify_container.py > container-evidence.txt 2>&1
+      - name: Bad input, races and privacy
+        run: python scripts/qa/verify_edge_cases.py > edge-evidence.txt 2>&1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

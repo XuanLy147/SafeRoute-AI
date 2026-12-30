@@ -51,7 +51,7 @@ public class RegressionSafetyTest {
         server.start();
         SafeRouteApp app=(SafeRouteApp)RuntimeEnvironment.getApplication();
         new SessionManager(app).clearSession();
-        api=new ApiClient(app,server.url("/").toString());
+        api=new ApiClient(app,LocalServer.url(server));
         java.lang.reflect.Field field=SafeRouteApp.class.getDeclaredField("api");
         field.setAccessible(true);field.set(app,api);
         controller=Robolectric.buildActivity(MainActivity.class).setup();

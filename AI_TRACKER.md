@@ -242,3 +242,82 @@ Kết quả sửa các phát hiện ở mục 10: triển khai trên `local/main
 - Đổi android → frontend, ai → model ai; đổi tên class/file TV1/TV2 theo chức năng như chủ dự án xác nhận.
 - Chỉ đổi identifier và đường dẫn; đã đối chiếu nội dung source với commit trước. Giữ API/package, logic, dữ liệu, checksum model và cấu hình local riêng tư.
 - Cập nhật CI, Docker, QA scripts và tài liệu. Kết quả kiểm chứng: [báo cáo chuẩn hóa tên](docs/integration/NAMING_STANDARDIZATION_2026-11-08.md).
+
+
+## 23. MapLibre / OpenFreeMap / OSRM — 19/11/2026
+
+- Build, JVM, lint, 244 backend tests + 12 subtests, Ruff, OpenAPI PASS.
+- APK installed via USB; backend health/ready 200; live OSRM comparison 200 (2 routes).
+- Device visual/E2E verification pending; see [migration report](docs/qa/FREE_MAP_MIGRATION_2026-11-18.md).
+
+## 24. Hoàn thiện sản phẩm (giai đoạn H) — 29/12/2026
+
+Kế hoạch: [2026-12-29-product-completion](docs/superpowers/plans/2026-12-29-product-completion.md). Nhánh
+`feature/h-product-completion`, chưa push.
+
+- Một bộ chấm điểm cho mọi môi trường, gộp báo cáo trùng trong 15 m. Bỏ cổng phê duyệt risk policy riêng của
+  production; thay bằng nhãn EXPERIMENTAL trong mọi phản hồi.
+- Vòng đời báo cáo (RESOLVED, quá hạn, xác nhận lại), thông báo trong app, gửi lặp an toàn, hàng chờ khi mất mạng.
+- Đổi, đặt lại mật khẩu, xóa tài khoản, sao lưu và khôi phục, cấu hình ký bản phát hành.
+- Đã chạy trên điện thoại thật tối 29/12/2026; lỗi toạ độ 0,0 (mất ghim trên bản đồ từ giai đoạn F) và các lỗi khác
+  tìm thấy khi đó đã sửa.
+- Kết quả kiểm thử và phần chưa kiểm: xem cuối kế hoạch.
+
+## 25. Giao diện "Biển chỉ đường" — 29/12/2026
+
+Chủ dự án chọn một trong ba hướng vẽ và áp dụng cho toàn bộ ứng dụng. Thiết kế:
+`docs/superpowers/specs/2026-12-29-road-sign-ui-design.md`; ảnh trước/sau: `docs/design/road-sign/`.
+
+| Hạng mục | Trạng thái | Bằng chứng |
+|---|---|---|
+| Màu, chữ, thành phần chung (sáng và tối) | DONE_VERIFIED | `ColorContrastTest` đạt ở cả hai bản |
+| Ghim tam giác, ảnh nhỏ trong danh sách, dải đường của tuyến | DONE_VERIFIED | `RoadSignUiTest`, `RouteProgressTest` |
+| Mọi màn, cỡ chữ 1,5 và xoay ngang | DONE_VERIFIED | `ScreenshotGalleryTest`, `AccessibilityAuditTest` |
+| Bản đồ thật, ảnh thật trên điện thoại | DONE_VERIFIED | Xem mục 28 |
+
+Sau khi xem bản dựng, chủ dự án yêu cầu bỏ các khối xanh đặc; đã thay bằng thẻ trắng (xem đầu tài liệu thiết kế).
+
+Không đổi API, luồng hay quy tắc nghiệp vụ.
+
+## 26. Đổi tên hiển thị thành Saro — 29/12/2026
+
+Chủ dự án chọn tên **Saro** (viết gọn từ SafeRoute) và slogan "Cùng bạn đi đường an toàn".
+Đổi tên dưới icon, màn chào và mọi câu chữ người dùng thấy; `BrandNameTest` chặn tên cũ quay lại.
+Giữ nguyên `applicationId`, package, API và tên mô hình để bản mới cài đè được. Câu miễn trừ về tuyến đường
+không còn nhắc tên app.
+
+## 27. Tranh màn chào mới — 30/12/2026
+
+Chủ dự án thấy hình cũ chưa đẹp. Thay bằng tranh tự vẽ: đường làng qua ruộng lúa, núi đá vôi, người đi xe máy;
+có bản ban đêm cho chế độ tối. Tranh nhường chỗ cho nút "Bắt đầu" trên màn thấp: `WelcomeScreenTest` kiểm ở 360×640 và màn ngang.
+Đã xem trên điện thoại thật.
+
+## 28. Kiểm thử toàn diện — 30/12/2026
+
+Test tự động đạt hết (Android 151, backend 195). Chạy hệ thống thật tìm ra 11 nhóm lỗi, 4 nặng.
+Bằng chứng và kế hoạch sửa: `docs/superpowers/plans/2026-12-30-full-test-fixes.md`.
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Sửa 11 nhóm lỗi | DONE_VERIFIED trên máy tính, 30/12/2026 |
+| Kiểm trên điện thoại thật (Redmi Note 11) | DONE_VERIFIED, trừ "Gần bạn" bằng GPS thật |
+
+Bằng chứng sau khi sửa: Android 170 test, backend 230 test, `verify_container.py`, `verify_contract.py`, `verify_zero_cost.py` đạt;
+`verify_edge_cases.py` (mới, chạy cả trên CI) đạt 92/92. OSRM thật: 3 người hỏi cùng lúc đều được; Côn Đảo và ngoài khơi trả 404;
+tuyến tới rừng Cần Giờ báo dừng cách điểm đến 1.268 m.
+
+Tự tìm thêm khi đọc lại: JSON hỏng, JSON lồng sâu và nửa ký tự emoji từng gây lỗi 500, nay trả 422.
+
+Trên điện thoại đã xem: màn chào, tên dưới icon, bản đồ tải theo vùng khi dời sang Cần Thơ, ghim, ảnh nhỏ, tuyến dừng sớm và không có đường,
+gửi báo cáo, gửi khi máy chủ tắt rồi tự gửi lại, bản nháp sau khi hết phiên (cùng người thì còn, người khác thì trống), hàng chờ duyệt,
+chế độ tối, xoay ngang. Máy thật lộ thêm một lỗi: "giữa bản đồ" tính cả phần bị danh sách che (lệch khoảng 1,5 km), đã sửa.
+
+## 29. Sửa sau khi dùng thật và quay video demo — 30/12/2026
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Khu vực trống nói rõ là chưa ai báo, không đổ cho bộ lọc; chấm xanh ở "Vị trí của tôi" | DONE_VERIFIED bằng test; chấm xanh chưa xem trên máy thật |
+| Thẻ xem nhanh của ghim tải ảnh cả khi danh sách đang thu gọn | DONE_VERIFIED bằng test và trên máy thật |
+
+Android 172 test đạt, lint và build đạt. Đã chạy trọn trên Redmi Note 11: gửi báo cáo có ảnh và AI, duyệt, thông báo, so sánh hai tuyến.
+Dữ liệu demo lấy ảnh từ KartaView (CC BY-SA 4.0), không nằm trong repo.

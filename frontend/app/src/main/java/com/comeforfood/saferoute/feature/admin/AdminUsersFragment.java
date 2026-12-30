@@ -82,7 +82,7 @@ public class AdminUsersFragment extends Fragment {
     private void failure(int code,String message) {
         finish(0);b.flowBody.setText(message);
         if(code==403){deny();((MainActivity)requireActivity()).refreshSession();}
-        else { MaterialButton retry=new MaterialButton(requireContext());retry.setText("Thử lại");rows.addView(retry);retry.setOnClickListener(v->load()); }
+        else { MaterialButton retry=(MaterialButton)getLayoutInflater().inflate(R.layout.item_primary_button,rows,false);retry.setText("Thử lại");rows.addView(retry);retry.setOnClickListener(v->load()); }
     }
     private void edit(AdminDto.User user) {
         if(!allowed()){deny();return;}
@@ -101,6 +101,7 @@ public class AdminUsersFragment extends Fragment {
         TextView error=new TextView(requireContext());error.setTextColor(requireContext().getColor(R.color.error));error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);form.addView(error);
         dialog=new MaterialAlertDialogBuilder(requireContext()).setTitle("Đổi quyền: "+user.email)
             .setSingleChoiceItems(labels,selected[0],(d,index)->selected[0]=index).setView(form)
+            .setNeutralButton(R.string.admin_reset_code,(d,w)->confirmResetCode(user))
             .setNegativeButton("Hủy",null).setPositiveButton("Lưu thay đổi",null).create();
         dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{
             String text=reason.getText().toString().trim();
@@ -118,8 +119,17 @@ public class AdminUsersFragment extends Fragment {
         }));
         dialog.show();
     }
+    private void confirmResetCode(AdminDto.User user) {
+        new MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.admin_reset_code)
+            .setMessage(getString(R.string.admin_reset_confirm,user.email)).setNegativeButton("Hủy",null)
+            .setPositiveButton(R.string.admin_reset_issue,(d,w)->ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api.resetCode(user.id),
+                code->new MaterialAlertDialogBuilder(requireContext()).setTitle(code.code)
+                    .setMessage(getString(R.string.admin_reset_result,user.email,com.comeforfood.saferoute.feature.shared.DisplayText.time(code.expiresAt)))
+                    .setCancelable(false).setPositiveButton(R.string.admin_reset_done,null).show(),
+                (status,message)->new MaterialAlertDialogBuilder(requireContext()).setMessage(message).setPositiveButton("Đã hiểu",null).show())).show();
+    }
     private MaterialButton button(String text,Runnable action){
-        MaterialButton button=new MaterialButton(requireContext());button.setAllCaps(false);button.setText(text);button.setMinHeight(dp(48));
+        MaterialButton button=(MaterialButton)getLayoutInflater().inflate(R.layout.item_navigation_action,b.flowActions,false);button.setText(text);
         b.flowActions.addView(button);button.setOnClickListener(v->{if(!loading)action.run();});return button;
     }
     private int dp(int value){return (int)(getResources().getDisplayMetrics().density*value);}

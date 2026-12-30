@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 import androidx.annotation.NonNull;
-import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.comeforfood.saferoute.MainActivity;
 import com.comeforfood.saferoute.R;
@@ -16,7 +15,8 @@ import com.comeforfood.saferoute.feature.community.CommunityFeedbackFragment;
 import com.google.android.material.button.MaterialButton;
 import java.util.List;
 
-public class MapFlowFragment extends Fragment {
+public class MapFlowFragment extends LocationAwareFragment {
+    private static final int LISTED=50;
     private FragmentFlowPageBinding binding;
     private MapRoutingViewModel model;
     private MapRoutingDataSource.Request search;
@@ -37,20 +37,59 @@ public class MapFlowFragment extends Fragment {
             binding.flowTitle.setText(R.string.flow_gallery);binding.flowBody.setText(R.string.flow_gallery_empty);
         } else {
             binding.flowTitle.setText("detail".equals(page)?R.string.flow_alert_detail:R.string.flow_nearby);
-            model.reports().observe(getViewLifecycleOwner(),state-> {
+            thumbs=new com.comeforfood.saferoute.feature.reports.ReportThumbs(this);
+            if("detail".equals(page)) {
+                model.reports().observe(getViewLifecycleOwner(),state->{binding.flowActions.removeAllViews();detail(state);});
+                model.refreshReports();return;
+            }
+            if(origin!=null) {showNearby();return;} // Back from a report: same place, fresh list.
+            binding.flowBody.setText(R.string.locating);
+            useLocation(here->near(new Point(here.getLatitude(),here.getLongitude()),true));
+        }
+    }
+    @Override protected void onNoLocation() {if("nearby".equals(requireArguments().getString("page","nearby")))near(model.mapCentre(),false);}
+    private void near(Point point,boolean mine) {origin=point;aroundMe=mine;showNearby();}
+    private void showNearby() {
+            model.loadNearby(origin,radiusKm);
+            model.nearby().observe(getViewLifecycleOwner(),state-> {
                 binding.flowActions.removeAllViews();
-                if("detail".equals(page)) {detail(state);return;}
                 if(state==null||state.loading) {binding.flowBody.setText(R.string.reports_loading);return;}
                 if(state.error!=null) {
                     binding.flowBody.setText(state.error==MapRoutingDataSource.Failure.NOT_CONNECTED?R.string.reports_disconnected:R.string.reports_error);
-                    action(R.string.refresh,"refresh",()->model.refreshReports());return;
+                    action(R.string.refresh,"refresh",()->model.loadNearby(origin,radiusKm));return;
                 }
-                List<Hazard> reports=HazardFilter.apply(state.data==null?java.util.Collections.emptyList():state.data,model.category(),model.verifiedOnly());
-                binding.flowBody.setText(reports.isEmpty()?getString(R.string.reports_empty):getString(R.string.reports_count,reports.size()));
-                for(Hazard h:reports) action(h.title.isEmpty()?h.type.label:h.title,h.id,()->host().openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(h.id)));
+                if(state.data==null)return;
+                // A full answer holds the newest, not the nearest: look closer until it holds them all.
+                if(state.data.size()>=MapRoutingDataSource.REPORT_LIMIT&&radiusKm>0.2) {radiusKm/=2;model.loadNearby(origin,radiusKm);return;}
+                List<Hazard> reports=new java.util.ArrayList<>(HazardFilter.apply(state.data,model.category(),model.verifiedOnly()));
+                reports.removeIf(h->origin.metersTo(h.point)>radiusKm*1000);
+                reports.sort(java.util.Comparator.comparingDouble(h->origin.metersTo(h.point)));
+                String within=DisplayText.distance(requireContext(),radiusKm*1000);
+                String text=reports.isEmpty()?getString(model.filtered()?R.string.nearby_empty:R.string.nearby_empty_area,within):getString(R.string.nearby_count,reports.size(),within);
+                if(reports.size()>LISTED)text+=" "+getString(R.string.nearby_listed,LISTED);
+                if(!aroundMe)text+="\n"+getString(R.string.nearby_from_map);
+                binding.flowBody.setText(text);
+                thumbs.clear();
+                for(Hazard h:reports.subList(0,Math.min(LISTED,reports.size()))) row(h);
             });
-            model.refreshReports();
-        }
+    }
+    private Point origin;
+    private boolean aroundMe;
+    private double radiusKm=5;
+    private com.comeforfood.saferoute.feature.reports.ReportThumbs thumbs;
+    private void row(Hazard h) {
+        com.comeforfood.saferoute.databinding.ItemHazardBinding item=com.comeforfood.saferoute.databinding.ItemHazardBinding.inflate(getLayoutInflater(),binding.flowActions,false);
+        item.title.setText(h.title.isEmpty()?h.type.label:h.title);
+        String description=h.description.trim();
+        item.type.setText(getString(HazardStyle.severityLabel(h.severity))+" · "+getString(R.string.nearby_distance,DisplayText.distance(requireContext(),origin.metersTo(h.point)))+(description.isEmpty()?"":"\n"+description));
+        thumbs.show(item.thumb,h.imageUrl,h.severity,HazardStyle.verified(h));
+        item.status.setText(HazardStyle.verified(h)?R.string.verified:R.string.pending);
+        item.status.setTextColor(HazardStyle.statusText(requireContext(),h));
+        item.status.setBackgroundTintList(android.content.res.ColorStateList.valueOf(HazardStyle.statusContainer(requireContext(),h)));
+        item.getRoot().setTag(h.id);item.getRoot().setBackgroundResource(R.drawable.bg_card_rounded);
+        item.getRoot().setPadding(dp(12),dp(12),dp(12),dp(12));
+        item.getRoot().setOnClickListener(v->host().openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(h.id)));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(10);binding.flowActions.addView(item.getRoot(),p);
     }
     private void searchPage() {
         binding.flowTitle.setText(R.string.flow_search_area);
@@ -108,16 +147,18 @@ public class MapFlowFragment extends Fragment {
         binding.flowActions.addView(results);
     }
     private void filterPage() {
-        binding.flowTitle.setText(R.string.filter_label);binding.flowBody.setText(R.string.pending_note);
+        binding.flowTitle.setText(R.string.filter_label);binding.flowBody.setText(R.string.filter_body);
         RadioGroup group=new RadioGroup(requireContext());HazardFilter.Category[] values=HazardFilter.Category.values();
         int[] labels={R.string.filter_all,R.string.filter_pothole,R.string.filter_cracks};
         for(int i=0;i<values.length;i++) {
-            RadioButton b=new RadioButton(requireContext());b.setId(View.generateViewId());b.setText(labels[i]);group.addView(b);
+            RadioButton b=new RadioButton(requireContext());b.setId(View.generateViewId());b.setText(labels[i]);
+            b.setBackgroundResource(R.drawable.bg_option);b.setButtonDrawable(null);b.setMinHeight(dp(54));b.setPadding(dp(18),dp(6),dp(18),dp(6));b.setTextColor(requireContext().getColor(R.color.ink));
+            RadioGroup.LayoutParams params=new RadioGroup.LayoutParams(-1,-2);params.bottomMargin=dp(8);group.addView(b,params);
             if(model.category()==values[i])b.setChecked(true);
         }
         binding.flowActions.addView(group);
-        CheckBox verified=new CheckBox(requireContext());verified.setText(R.string.filter_verified);verified.setChecked(model.verifiedOnly());binding.flowActions.addView(verified);
-        action(R.string.flow_continue,"apply",()->{
+        CheckBox verified=new CheckBox(requireContext());verified.setText(R.string.filter_verified);verified.setMinHeight(dp(48));verified.setChecked(model.verifiedOnly());binding.flowActions.addView(verified);
+        action(R.string.filter_apply,"apply",()->{
             int index=group.indexOfChild(group.findViewById(group.getCheckedRadioButtonId()));
             model.filters(values[Math.max(0,index)],verified.isChecked());host().navigateBack();
         });
@@ -134,10 +175,11 @@ public class MapFlowFragment extends Fragment {
         });
         action(R.string.go_here,"route",()->host().openRoutes(h.point));
     }
+    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private MainActivity host(){return(MainActivity)requireActivity();}
     private MaterialButton action(int text,String tag,Runnable run){return action(getString(text),tag,run);}
     private MaterialButton action(String text,String tag,Runnable run) {
-        MaterialButton b=(MaterialButton)getLayoutInflater().inflate(R.layout.item_navigation_action,binding.flowActions,false);b.setText(text);b.setTag(tag);b.setAllCaps(false);
+        MaterialButton b=(MaterialButton)getLayoutInflater().inflate("apply".equals(tag)?R.layout.item_primary_button:R.layout.item_navigation_action,binding.flowActions,false);b.setText(text);b.setTag(tag);b.setAllCaps(false);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=(int)(12*getResources().getDisplayMetrics().density);
         binding.flowActions.addView(b,p);b.setOnClickListener(v->run.run());return b;
     }

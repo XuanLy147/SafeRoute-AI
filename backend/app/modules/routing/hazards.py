@@ -5,6 +5,7 @@ from geoalchemy2 import Geography, Geometry
 from sqlalchemy import cast, func, or_, select
 
 from app.models.entities import Report
+from app.modules.reports.lifecycle import active_filter, last_seen_column
 from app.modules.routing.polyline import decode_polyline
 from app.modules.routing.schemas import RouteHazard
 
@@ -20,10 +21,11 @@ def attach_route_hazards(routes, db):
         predicates.append(func.ST_DWithin(Report.location, geography, HAZARD_RADIUS_METERS))
     location = cast(Report.location, Geometry)
     statement = select(
-        Report.id, Report.category_user, Report.status, Report.severity, Report.observed_at,
+        Report.id, Report.category_user, Report.status, Report.severity,
+        last_seen_column().label("observed_at"),
         func.ST_Y(location).label("latitude"), func.ST_X(location).label("longitude"),
         *[p.label(f"route_{i}") for i, p in enumerate(predicates)],
-    ).where(Report.status.in_(["VERIFIED", "PENDING_VERIFICATION"]), or_(*predicates)).order_by(Report.id)
+    ).where(active_filter(), or_(*predicates)).order_by(Report.id)
     results = [[] for _ in routes]
     for row in db.execute(statement):
         hazard = RouteHazard(

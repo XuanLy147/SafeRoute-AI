@@ -1,3 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Route planning: one card holds both endpoints, the map picks points, one action compares. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -8,272 +10,212 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/route_title"
-            android:textAppearance="@style/Text.SafeRoute.Title" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/route_subtitle"
-            android:textAppearance="@style/Text.SafeRoute.Note" />
-
-        <!-- Điểm xuất phát -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/origin_layout"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:hintEnabled="false"
-                app:boxBackgroundMode="outline"
-                app:boxBackgroundColor="@color/input_surface"
-                app:placeholderText="@string/address_hint"
-                app:boxCornerRadiusTopStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusBottomEnd="16dp">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/origin"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textPostalAddress"
-                    android:imeOptions="actionNext"
-                    android:maxLines="1"
-                    android:importantForAutofill="no" />
-            </com.google.android.material.textfield.TextInputLayout>
+            <ImageButton android:id="@+id/routeBack" style="@style/Widget.SafeRoute.Back" />
 
             <TextView
-                android:id="@+id/origin_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_gravity="top|start"
-                android:background="@color/surface"
-                android:paddingHorizontal="6dp"
-                android:text="@string/origin"
-                android:textColor="@color/muted"
-                android:textSize="12sp"
-                android:fontFamily="sans-serif-medium"
-                android:elevation="4dp" />
-        </FrameLayout>
+                style="@style/Widget.SafeRoute.ScreenTitle"
+                android:text="@string/route_search_title" />
+        </LinearLayout>
 
-        <!-- Dropdown thả xuống của Điểm xuất phát -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/origin_dropdown_card"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="-2dp"
-            android:layout_marginHorizontal="2dp"
-            android:visibility="visible"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="6dp"
-            android:elevation="6dp"
+            android:layout_marginTop="12dp"
+            android:text="@string/route_search_subtitle"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+            android:textColor="@color/muted" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
             app:cardBackgroundColor="@color/surface"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/soft_line">
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
             <LinearLayout
-                android:id="@+id/location"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
                 android:gravity="center_vertical"
-                                android:paddingVertical="13dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
+                android:orientation="horizontal"
+                android:paddingVertical="6dp"
+                android:paddingEnd="4dp">
 
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_location"
-                    app:tint="@color/primary"
-                    android:importantForAccessibility="no" />
-
-                <TextView
-                    android:id="@+id/origin_location_text"
+                <LinearLayout
                     android:layout_width="0dp"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="@string/my_location"
-                    android:textColor="@color/ink"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif" />
+                    android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="GPS"
-                    android:textColor="@color/primary"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="2dp"
-                    android:background="@drawable/bg_info_soft" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    <TextView
+                        android:id="@+id/origin_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="52dp"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/origin"
+                        android:textAppearance="@style/TextAppearance.SafeRoute.LabelMedium"
+                        android:textColor="@color/primary" />
 
-        <!-- Điểm đến + Nút đổi vị trí A và B đơn giản bên phải -->
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp">
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="64dp">
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/destination_layout"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:hintEnabled="false"
-                    app:boxBackgroundMode="outline"
-                    app:boxBackgroundColor="@color/input_surface"
-                    app:placeholderText="@string/address_hint"
-                    app:boxCornerRadiusTopStart="16dp"
-                    app:boxCornerRadiusTopEnd="16dp"
-                    app:boxCornerRadiusBottomStart="16dp"
-                    app:boxCornerRadiusBottomEnd="16dp">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/destination"
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/origin_layout"
+                        style="@style/Widget.SafeRoute.EndpointField"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="textPostalAddress"
-                        android:imeOptions="actionDone"
-                        android:maxLines="1"
-                        android:importantForAutofill="no" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        app:startIconDrawable="@drawable/ic_point_a">
 
-                <TextView
-                    android:id="@+id/destination_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_gravity="top|start"
-                    android:background="@color/surface"
-                    android:paddingHorizontal="6dp"
-                    android:text="@string/destination"
-                    android:textColor="@color/primary"
-                    android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:elevation="4dp" />
-            </FrameLayout>
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/origin"
+                            style="@style/Widget.SafeRoute.EndpointInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/route_field_hint"
+                            android:imeOptions="actionNext"
+                            android:importantForAutofill="no"
+                            android:inputType="textPostalAddress"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/swap"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
-                android:minWidth="54dp"
-                android:minHeight="54dp"
-                android:padding="0dp"
-                app:cornerRadius="27dp"
-                app:strokeWidth="1.5dp"
-                app:strokeColor="@color/soft_line"
-                android:backgroundTint="@color/surface"
-                android:elevation="2dp"
-                app:elevation="2dp"
-                app:icon="@drawable/ic_swap"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:iconSize="22dp"
-                app:iconTint="@color/primary"
-                android:contentDescription="@string/swap"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true" />
-        </RelativeLayout>
+                    <FrameLayout
+                        android:id="@+id/origin_dropdown_card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
 
-        <!-- Dropdown thả xuống của Điểm đến: dính sát rìa dưới của khung điểm đến -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/destination_dropdown_card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="-2dp"
-            android:layout_marginEnd="64dp"
-            android:layout_marginStart="2dp"
-            android:visibility="gone"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="6dp"
-            android:elevation="6dp"
-            app:cardBackgroundColor="@color/surface"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/soft_line">
+                        <LinearLayout
+                            android:id="@+id/location"
+                            style="@style/Widget.SafeRoute.EndpointAction">
 
-            <LinearLayout
-                android:id="@+id/destination_location"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="13dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_location"
+                                app:tint="@color/primary" />
 
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_location"
-                    app:tint="@color/primary"
-                    android:importantForAccessibility="no" />
+                            <TextView
+                                android:id="@+id/origin_location_text"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:text="@string/my_location"
+                                android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+                                android:textColor="@color/primary" />
+                        </LinearLayout>
+                    </FrameLayout>
 
-                <TextView
-                    android:id="@+id/destination_location_text"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="@string/my_location"
-                    android:textColor="@color/ink"
-                    android:textSize="14sp"
-                    android:fontFamily="sans-serif" />
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="52dp"
+                        android:background="@color/soft_line" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="GPS"
-                    android:textColor="@color/primary"
-                    android:textSize="11sp"
-                    android:fontFamily="sans-serif"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="2dp"
-                    android:background="@drawable/bg_info_soft" />
+                    <TextView
+                        android:id="@+id/destination_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="52dp"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/destination"
+                        android:textAppearance="@style/TextAppearance.SafeRoute.LabelMedium"
+                        android:textColor="@color/muted" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/destination_layout"
+                        style="@style/Widget.SafeRoute.EndpointField"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:startIconDrawable="@drawable/ic_point_b"
+                        app:startIconTint="@color/sign_red">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/destination"
+                            style="@style/Widget.SafeRoute.EndpointInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/route_field_hint"
+                            android:imeOptions="actionDone"
+                            android:importantForAutofill="no"
+                            android:inputType="textPostalAddress"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <FrameLayout
+                        android:id="@+id/destination_dropdown_card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:id="@+id/destination_location"
+                            style="@style/Widget.SafeRoute.EndpointAction">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_location"
+                                app:tint="@color/primary" />
+
+                            <TextView
+                                android:id="@+id/destination_location_text"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:text="@string/my_location"
+                                android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+                                android:textColor="@color/primary" />
+                        </LinearLayout>
+                    </FrameLayout>
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/swap"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/swap"
+                    app:icon="@drawable/ic_swap"
+                    app:iconSize="22dp"
+                    app:iconTint="@color/muted" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- map_status ẩn đi theo yêu cầu "bỏ chạm bản đồ để đặt điểm A" -->
         <TextView
             android:id="@+id/map_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/map_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/route_pick_hint"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
+            android:textColor="@color/muted"
+            android:visibility="gone" />
+
         <com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout
             android:id="@+id/map_container"
-            android:background="@drawable/bg_soft_panel"
-            android:clipToOutline="true"
             android:layout_width="match_parent"
-            android:layout_height="350dp"
-            android:layout_marginTop="16dp"
+            android:layout_height="300dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card_rounded"
+            android:clipToOutline="true"
             android:visibility="gone">
 
             <androidx.fragment.app.FragmentContainerView
@@ -282,39 +224,56 @@
                 android:layout_height="match_parent" />
         </com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout>
 
-        <ProgressBar
+        <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/address_progress"
-            style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="4dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:indeterminate="true"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:indicatorColor="@color/primary"
+            app:trackColor="@color/primary_container"
+            app:trackCornerRadius="2dp" />
 
         <TextView
             android:id="@+id/address_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/Text.SafeRoute.Note"
+            android:layout_marginTop="8dp"
             android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+            android:textColor="@color/muted"
             android:visibility="gone" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="20dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/compare"
             style="@style/Widget.SafeRoute.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:minHeight="56dp"
-            android:text="@string/compare"
-            android:textAllCaps="false"
-            android:letterSpacing="0" />
+            android:text="@string/compare" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
+            android:lineSpacingExtra="2dp"
             android:text="@string/route_caution"
-            android:textAppearance="@style/Text.SafeRoute.Note" />
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
+            android:textColor="@color/muted" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/routing_provider_note"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
+            android:textColor="@color/muted" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

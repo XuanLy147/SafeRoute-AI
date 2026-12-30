@@ -13,6 +13,8 @@ public interface MapRoutingDataSource {
     enum Failure { NOT_CONNECTED, NETWORK, UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, INVALID_DATA, SERVER }
     interface Callback<T> { void success(T value); void failure(Failure error); }
     interface Request { void cancel(); }
-    Request loadReports(Callback<List<Hazard>> callback);
+    /** Most reports one answer carries, newest first. This many means there may be more. */
+    int REPORT_LIMIT = 500;
+    Request loadReports(Area area, Callback<List<Hazard>> callback);
     Request compare(Point origin, Point destination, Callback<RouteComparison> callback);
 }

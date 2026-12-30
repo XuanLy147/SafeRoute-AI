@@ -101,7 +101,7 @@ def bearer(user_id, role="ADMIN"):
 
 def test_registration_never_grants_privileged_role():
     for role in ("ADMIN", "REVIEWER"):
-        r = client.post("/api/v1/auth/register", json={"email": "new@example.com", "password": "abcdef", "role": role})
+        r = client.post("/api/v1/auth/register", json={"email": "new@example.com", "password": "abcdefgh", "role": role})
         assert r.status_code == 403
 
 
@@ -184,3 +184,20 @@ def test_admin_can_grant_admin_and_database_is_role_authority():
         == 200
     )
     assert client.get("/api/v1/admin/users", headers=bearer(1, "USER")).status_code == 200
+
+
+def test_email_is_the_same_account_in_any_letter_case():
+    first = client.post("/api/v1/auth/register", json={"email": "An.Nguyen@Example.com", "password": "matkhau-123"})
+    assert first.status_code == 200 and first.json()["email"] == "an.nguyen@example.com"
+    for email in ("an.nguyen@example.com", "AN.NGUYEN@example.com"):
+        assert client.post("/api/v1/auth/login", json={"email": email, "password": "matkhau-123"}).status_code == 200
+        assert client.post("/api/v1/auth/register", json={"email": email, "password": "matkhau-123"}).status_code == 409
+
+
+def test_reset_code_accepts_the_email_in_any_letter_case():
+    admin = client.post("/api/v1/auth/login", json={"email": "admin@saferoute.ai", "password": "123456"}).json()
+    code = client.post("/api/v1/admin/users/1/reset-code",
+                       headers={"Authorization": f"Bearer {admin['access_token']}"}).json()["code"]
+    done = client.post("/api/v1/auth/reset-password",
+                       json={"email": "User@SafeRoute.ai", "code": code, "new_password": "mat-khau-moi"})
+    assert done.status_code == 200, done.text

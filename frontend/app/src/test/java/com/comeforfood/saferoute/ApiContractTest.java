@@ -21,7 +21,7 @@ public class ApiContractTest {
     @Before public void start() throws Exception {
         server=new MockWebServer();server.start();
         session=new SessionManager(RuntimeEnvironment.getApplication());session.clearSession();
-        client=new ApiClient(RuntimeEnvironment.getApplication(),server.url("/").toString());
+        client=new ApiClient(RuntimeEnvironment.getApplication(),LocalServer.url(server));
     }
     @After public void stop() throws Exception { session.clearSession();server.shutdown(); }
     private void json(int code,String body){server.enqueue(new MockResponse().setResponseCode(code).setHeader("Content-Type","application/json").setBody(body));}
@@ -38,10 +38,10 @@ public class ApiContractTest {
         json(401,"{\"detail\":\"Expired\"}");client.service.me().execute();assertFalse(session.isLoggedIn());
     }
     @Test public void privateImagesNeverSendTokensToOtherOrigins() {
-        assertEquals(server.url("/api/v1/images/abc").toString(),client.imageUrl("/api/v1/images/abc"));
+        assertEquals(LocalServer.url(server,"/api/v1/images/abc"),client.imageUrl("/api/v1/images/abc"));
         assertThrows(IllegalArgumentException.class,()->client.imageUrl("https://example.com/api/v1/images/abc"));
         assertThrows(IllegalArgumentException.class,()->client.imageUrl("/api/v1/images/abc?token=secret"));
-        assertThrows(IllegalArgumentException.class,()->new ApiClient(RuntimeEnvironment.getApplication(),server.url("/api/v1/").toString()));
+        assertThrows(IllegalArgumentException.class,()->new ApiClient(RuntimeEnvironment.getApplication(),LocalServer.url(server,"/api/v1/")));
     }
     @Test public void numericReportIdsAndNullableMetadataAreNotInvented() {
         ReportDto.ReportResponse r=new Gson().fromJson("{\"id\":123,\"status\":\"PENDING_VERIFICATION\",\"image_url\":null}",ReportDto.ReportResponse.class);
@@ -65,6 +65,13 @@ public class ApiContractTest {
         assertTrue(NetworkDataSource.mapRoutes(payload).routes.get(0).nearbyHazards.isEmpty());
         r.remove("nearby_hazards");
         assertNull(NetworkDataSource.mapRoutes(payload).routes.get(0).nearbyHazards);
+    }
+    @Test public void routeGapsComeFromTheServerAndDefaultToNone() {
+        JsonObject payload=route("UNAVAILABLE","null");JsonObject r=payload.getAsJsonArray("routes").get(0).getAsJsonObject();
+        assertEquals(0,NetworkDataSource.mapRoutes(payload).routes.get(0).destinationGapMeters);
+        r.addProperty("origin_gap_meters",12);r.addProperty("destination_gap_meters",1240);
+        assertEquals(12,NetworkDataSource.mapRoutes(payload).routes.get(0).originGapMeters);
+        assertEquals(1240,NetworkDataSource.mapRoutes(payload).routes.get(0).destinationGapMeters);
     }
     @Test public void preservesSingleRouteAndZeroScoreWithPendingHazard() {
         RouteComparison c=NetworkDataSource.mapRoutes(route("AVAILABLE",risk));assertEquals(1,c.routes.size());assertEquals("route_1",c.recommendedId);
@@ -125,13 +132,13 @@ public class ApiContractTest {
     @Test public void closedReadConnectionRecoversOnce() throws Exception {
         server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
         json(200,"[]");
-        assertTrue(client.service.reports().execute().isSuccessful());
+        assertTrue(client.service.reports(106,10,107,11,500).execute().isSuccessful());
         assertEquals(2,server.getRequestCount());
     }
     @Test public void closedReadConnectionHasBoundedRetry() throws Exception {
         server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
         server.enqueue(new MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST));
-        assertThrows(java.io.IOException.class,()->client.service.reports().execute());
+        assertThrows(java.io.IOException.class,()->client.service.reports(106,10,107,11,500).execute());
         assertEquals(2,server.getRequestCount());
     }
     @Test public void uncertainWriteIsNeverRetried() throws Exception {
@@ -141,10 +148,10 @@ public class ApiContractTest {
     }
     @Test public void deniedImageKeepsVerifiedRoleButExplicitRoleDenialInvalidatesIt() throws Exception {
         session.saveSession("token","a@example.com","USER","A");
-        json(403,"{}");client.service.image(server.url("/api/v1/images/test").toString()).execute();
+        json(403,"{}");client.service.image(LocalServer.url(server,"/api/v1/images/test")).execute();
         assertTrue(session.isVerified());
         server.enqueue(new MockResponse().setResponseCode(403).setHeader("X-SafeRoute-Role-Refresh","required").setBody("{}"));
-        client.service.queue().execute();
+        client.service.queue(0,30).execute();
         assertTrue(session.isLoggedIn());assertFalse(session.isVerified());
     }
     @Test public void routeExplanationDoesNotExposeInternalEnums() {
@@ -157,7 +164,7 @@ public class ApiContractTest {
 
     @Test public void scoredEvidenceMustAgreeWithDisplayedCountsAndSum() {
         JsonObject payload=route("AVAILABLE",risk);
-        payload.addProperty("risk_policy_revision","recorded-hazards-v1-2026-11-08");
+        payload.addProperty("risk_policy_revision","recorded-hazards-v2-2026-12-29");
         JsonObject r=payload.getAsJsonArray("routes").get(0).getAsJsonObject();
         r.addProperty("hazard_radius_meters",30);
         JsonObject h=new JsonObject();

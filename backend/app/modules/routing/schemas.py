@@ -1,8 +1,4 @@
-"""Pydantic schemas for the Routing module (TV5).
-
-Defines standard request/response models for Google Routes candidate normalization,
-route comparison, and risk score integration with TV4/TV3/TV1.
-"""
+"""Request and response models for route comparison."""
 
 from datetime import datetime
 from enum import Enum
@@ -12,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class TravelMode(str, Enum):
-    """Supported travel modes for Google Routes API."""
+    """Travel modes; available profiles depend on the configured routing provider."""
 
     TWO_WHEELER = "TWO_WHEELER"
     DRIVE = "DRIVE"
@@ -26,30 +22,19 @@ class LatLng(BaseModel):
     latitude: float = Field(..., ge=-90.0, le=90.0, description="Latitude in degrees [-90, 90]")
     longitude: float = Field(..., ge=-180.0, le=180.0, description="Longitude in degrees [-180, 180]")
 
-    def to_google_location(self) -> dict:
-        """Format as Google Routes API v2 location payload."""
-        return {
-            "location": {
-                "latLng": {
-                    "latitude": self.latitude,
-                    "longitude": self.longitude,
-                }
-            }
-        }
-
 
 class RouteCandidate(BaseModel):
-    """Normalized route candidate returned by Google Routes API adapter."""
+    """One real route returned by the routing provider."""
 
     id: str = Field(..., description="Unique identifier for the route within comparison session (e.g. route_1)")
-    summary: str = Field("", description="Route name / description from Google Routes (e.g. 'Via Võ Văn Kiệt')")
+    summary: str = Field("", description="Route name from the provider (e.g. 'Via Võ Văn Kiệt')")
     distance_meters: int = Field(..., ge=0, description="Total route distance in meters")
     duration_seconds: int = Field(..., ge=0, description="Estimated travel duration in seconds")
-    polyline: str = Field(..., description="Google encoded polyline string")
+    polyline: str = Field(..., description="Encoded polyline, precision 5")
     coordinates: list[tuple[float, float]] = Field(
         default_factory=list, description="Decoded list of (latitude, longitude) coordinate pairs"
     )
-    warnings: list[str] = Field(default_factory=list, description="Navigation warnings from Google Routes")
+    warnings: list[str] = Field(default_factory=list, description="Navigation warnings from the provider")
 
     def to_geojson(self) -> dict:
         """Export coordinates as GeoJSON LineString [longitude, latitude] for PostGIS / TV4."""
@@ -57,7 +42,7 @@ class RouteCandidate(BaseModel):
 
 
 class RouteRiskScore(BaseModel):
-    """Risk assessment contract provided by TV4 (PostGIS risk scorer)."""
+    """Points from the recorded hazards near one route."""
 
     score: float = Field(..., ge=0.0, allow_inf_nan=False, description="Calculated hazard risk score")
     level: Literal["LOW", "MEDIUM", "HIGH"] | None = Field(None, description="Risk level: 'LOW', 'MEDIUM', 'HIGH'")
@@ -87,6 +72,9 @@ class EvaluatedRoute(BaseModel):
     distance_meters: int
     duration_seconds: int
     polyline: str
+    # The provider snaps to the nearest road, which may be far from the chosen point.
+    origin_gap_meters: int = Field(0, ge=0, description="Distance from the chosen origin to the start of the route")
+    destination_gap_meters: int = Field(0, ge=0, description="Distance from the end of the route to the chosen destination")
     nearby_hazards: list[RouteHazard] | None = Field(
         default=None, description="Nearby recorded hazards; null means unavailable, [] means none found"
     )
@@ -106,8 +94,8 @@ class RouteCompareRequest(BaseModel):
     origin: LatLng
     destination: LatLng
     travel_mode: TravelMode = Field(
-        default=TravelMode.TWO_WHEELER,
-        description="Travel mode: TWO_WHEELER (default for Vietnam), DRIVE, BICYCLE, or WALK",
+        default=TravelMode.DRIVE,
+        description="Travel mode: DRIVE (default), BICYCLE, WALK; TWO_WHEELER requires a compatible provider",
     )
 
 
@@ -125,7 +113,7 @@ class RouteCompareResponse(BaseModel):
     risk_policy_revision: str | None = None
     risk_policy_status: str | None = None
     routes: list[EvaluatedRoute] = Field(
-        ..., description="List of real candidate routes. Exactly 1 if Google returns 1 route; 0 if unreachable."
+        ..., description="List of real candidate routes. Exactly 1 if the provider returns 1 route; 0 if unreachable."
     )
     recommended_route_id: str | None = Field(
         None, description="ID of the recommended route (lowest recorded risk). None if no routes exist."
@@ -134,7 +122,7 @@ class RouteCompareResponse(BaseModel):
         None, description="Explanation why this route is recommended based on recorded hazards."
     )
     disclaimer: str = Field(
-        default="SafeRoute AI không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế.",
+        default="Ứng dụng không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế.",
         description="Legal and safety disclaimer required by SafeRoute AI business rules.",
     )
     risk_assessment_status: Literal["AVAILABLE", "UNAVAILABLE", "PARTIAL", "INVALID"] | None = Field(
@@ -146,7 +134,7 @@ class RouteCompareResponse(BaseModel):
 
     @model_validator(mode="after")
     def consistent_evidence_assessment(self):
-        if self.risk_policy_revision != "recorded-hazards-v1-2026-11-08":
+        if self.risk_policy_revision is None:  # Not assessed yet.
             return self
         from math import isclose
         ids = [r.id for r in self.routes]
@@ -164,7 +152,9 @@ class RouteCompareResponse(BaseModel):
             sources = [id for h in hs for id in h.source_report_ids]
             if len(sources) != len(set(sources)) or any(h.id not in h.source_report_ids for h in hs):
                 raise ValueError("Duplicate/missing source reports")
-            if r.severity_counts != levels or r.verified_high_count != sum(h.status == "VERIFIED" and h.severity == "HIGH" for h in hs):
+            if r.severity_counts != levels or r.verified_high_count != sum(
+                h.status == "VERIFIED" and h.severity == "HIGH" and h.score_contribution != 0 for h in hs
+            ):
                 raise ValueError("Severity/evidence mismatch")
             if r.unscored_hazards_count != sum(h.score_contribution is None for h in hs):
                 raise ValueError("Incomplete count mismatch")

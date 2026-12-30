@@ -29,6 +29,7 @@ public class MainActivity extends AppCompatActivity {
     private SessionManager session;
 
     @Override protected void onCreate(Bundle saved) {
+        androidx.core.splashscreen.SplashScreen.installSplashScreen(this);
         super.onCreate(saved);
         if(saved!=null)pendingDestination=saved.getInt("auth.destination",0);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -72,10 +73,12 @@ public class MainActivity extends AppCompatActivity {
         session.changes().observe(this, ignored -> {
             if(getSupportFragmentManager().isStateSaved())return;
             if(hadSession && !session.isLoggedIn()) {
-                new ViewModelProvider(this).get(com.comeforfood.saferoute.feature.report.ReportDraft.class).clear();
+                com.comeforfood.saferoute.feature.auth.AccountDeletion.settle(this,false);
+                if(getSupportFragmentManager().findFragmentById(R.id.content) instanceof ReportWizardFragment)draft().resumeLater();
                 LoginFragment login=new LoginFragment();Bundle args=new Bundle();args.putBoolean("expired",true);login.setArguments(args);
                 openRoot(login,R.id.nav_profile);
             } else if(session.isLoggedIn()) {
+                claimDraft();
                 Fragment current=getSupportFragmentManager().findFragmentById(R.id.content);
                 if(session.isLoggedIn()&&!session.isVerified() && !(current instanceof SessionGateFragment)) {
                     openRoot(new SessionGateFragment(),R.id.nav_profile);
@@ -107,13 +110,18 @@ public class MainActivity extends AppCompatActivity {
         checkingSession=true;
         String token=session.getToken();long generation=session.generation();
         com.comeforfood.saferoute.core.network.ApiCalls.enqueueDetailed(this,((SafeRouteApp)getApplication()).api().service.me(),p->{
-            checkingSession=false;
+            checkingSession=false;com.comeforfood.saferoute.feature.auth.AccountDeletion.settle(this,true);
             if(SessionManager.knownRole(p.getRole()))session.saveIfUnchanged(generation,token,p.getEmail(),p.getRole(),p.getFullName());
         },(code,error)->{ checkingSession=false; /* 401 is handled centrally; offline keeps credentials. */ });
     }
     public void requireSignIn() {
         openRoot(new LoginFragment(),R.id.nav_profile);
     }
+
+    private com.comeforfood.saferoute.feature.report.ReportDraft draft() {
+        return new ViewModelProvider(this).get(com.comeforfood.saferoute.feature.report.ReportDraft.class);
+    }
+    private void claimDraft() { if(session.isVerified())draft().claim(session.getEmail()); }
 
     private void openRoot(Fragment fragment, int tab) {
         SessionManager currentSession=new SessionManager(this);
@@ -122,13 +130,17 @@ public class MainActivity extends AppCompatActivity {
             pendingDestination=tab;
             fragment=currentSession.isLoggedIn()?new SessionGateFragment():new LoginFragment();tab=R.id.nav_profile;
         }
+        if(fragment instanceof ReportWizardFragment)claimDraft();
         getSupportFragmentManager().popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, fragment, TAB_TAG + tab).commit();
+        com.comeforfood.saferoute.feature.shared.Motion.fade(getSupportFragmentManager().beginTransaction()).replace(R.id.content, fragment, TAB_TAG + tab).commit();
     }
     private boolean isAdmin() { return new SessionManager(this).isReviewerOrAdmin() && "ADMIN".equalsIgnoreCase(new SessionManager(this).getRole()); }
     public void openSessionHome() {
         SessionManager session = new SessionManager(this);
         if(session.isLoggedIn()&&!session.isVerified()){openRoot(new SessionGateFragment(),R.id.nav_profile);return;}
+        if(session.isVerified())com.comeforfood.saferoute.feature.report.ReportQueue.schedule(this);
+        claimDraft();
+        if(session.isVerified() && draft().takeResume())pendingDestination=R.id.nav_report;
         if(session.isVerified() && pendingDestination!=0) {
             int destination=pendingDestination;pendingDestination=0;
             if(destination==R.id.nav_report){openRoot(ReportWizardFragment.forNavigation(),destination);return;}
@@ -138,13 +150,14 @@ public class MainActivity extends AppCompatActivity {
         else openMap();
     }
     private Fragment rolePage(FlowPageFragment.Page page) {
+        if(page==FlowPageFragment.Page.NOTIFICATIONS)return new com.comeforfood.saferoute.feature.profile.NotificationsFragment();
         if(com.comeforfood.saferoute.feature.review.ModerationFragment.supports(page))return com.comeforfood.saferoute.feature.review.ModerationFragment.at(page);
         return page==FlowPageFragment.Page.ADMIN_USERS||page==FlowPageFragment.Page.ADMIN_ROLES
             ?new com.comeforfood.saferoute.feature.admin.AdminUsersFragment():FlowPageFragment.at(page);
     }
     private void openRoleRoot(FlowPageFragment.Page page,int tab) { openRoot(rolePage(page),tab); }
     public void openFlow(FlowPageFragment.Page page) { openFeatureFragment(rolePage(page)); }
-    public void logout() { pendingDestination=0; new ViewModelProvider(this).get(com.comeforfood.saferoute.feature.report.ReportDraft.class).clear();hadSession=false;new SessionManager(this).clearSession();openRoot(new LoginFragment(),R.id.nav_profile); }
+    public void logout() { pendingDestination=0; draft().clear();hadSession=false;new SessionManager(this).clearSession();openRoot(new LoginFragment(),R.id.nav_profile); }
     public void openMapAt(Point point) {
         MapFragment fragment=new MapFragment();Bundle b=new Bundle();b.putDouble("center.lat",point.latitude);b.putDouble("center.lon",point.longitude);fragment.setArguments(b);openRoot(fragment,R.id.nav_map);
     }
@@ -155,11 +168,11 @@ public class MainActivity extends AppCompatActivity {
     }
     public void openRoutes(Point destination) {
         if (destination != null) new ViewModelProvider(this).get(MapRoutingViewModel.class).selectEndpoint(false, destination.format(), destination);
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, new RouteSearchFragment(), TAB_TAG + R.id.nav_map)
+        com.comeforfood.saferoute.feature.shared.Motion.push(getSupportFragmentManager().beginTransaction()).replace(R.id.content, new RouteSearchFragment(), TAB_TAG + R.id.nav_map)
                 .addToBackStack("route-search").commit();
     }
     public void openResults() {
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, new RouteResultFragment(), TAB_TAG + R.id.nav_map)
+        com.comeforfood.saferoute.feature.shared.Motion.push(getSupportFragmentManager().beginTransaction()).replace(R.id.content, new RouteResultFragment(), TAB_TAG + R.id.nav_map)
                 .addToBackStack("route-results").commit();
     }
     public void openFeatureFragment(Fragment fragment) {
@@ -171,7 +184,7 @@ public class MainActivity extends AppCompatActivity {
             fragment.setArguments(args);openRoot(fragment, R.id.nav_my_reports);return;
         }
         int tab = binding.navigation.getSelectedItemId();
-        getSupportFragmentManager().beginTransaction().replace(R.id.content, fragment, TAB_TAG + tab)
+        com.comeforfood.saferoute.feature.shared.Motion.push(getSupportFragmentManager().beginTransaction()).replace(R.id.content, fragment, TAB_TAG + tab)
                 .addToBackStack("detail").commit();
     }
     public void navigateBack() {
@@ -200,7 +213,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         boolean fullScreen = current instanceof WelcomeFragment || current instanceof OnboardingFragment
-                || current instanceof LoginFragment || current instanceof RegisterFragment || current instanceof SessionGateFragment || current instanceof ReportWizardFragment
+                || current instanceof LoginFragment || current instanceof RegisterFragment || current instanceof SessionGateFragment || current instanceof ReportWizardFragment || current instanceof PasswordFragment
                 || (current instanceof FlowPageFragment && ((FlowPageFragment)current).isDecision());
         binding.navigation.setVisibility(keyboardVisible || fullScreen ? View.GONE : View.VISIBLE);
         if (current == null) return;

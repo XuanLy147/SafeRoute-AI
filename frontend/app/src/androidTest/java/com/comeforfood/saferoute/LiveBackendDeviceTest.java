@@ -104,23 +104,25 @@ public class LiveBackendDeviceTest {
             ui(a->{((RadioButton)((RadioGroup)a.findViewById(R.id.categoryOptions)).getChildAt(1)).performClick();((EditText)a.findViewById(R.id.etDescription)).setText("Synthetic Android device integration input");a.findViewById(R.id.btnReview).performClick();});
             ui(a->{((CheckBox)a.findViewById(R.id.confirmReport)).setChecked(true);a.findViewById(R.id.btnSubmitReport).performClick();});
             waitFor(a->a.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ReportDetailFragment);
-            List<ReportDto.ReportResponse> mine=api.mine().execute().body();assertNotNull(mine);assertEquals(1,mine.size());String id=mine.get(0).getId();assertEquals("PENDING_VERIFICATION",mine.get(0).getStatus());assertNotNull(mine.get(0).getImageUrl());
-            waitFor(a->text(a.findViewById(R.id.flowActions),"Đồng tình")!=null);
-            ui(a->{View vote=text(a.findViewById(R.id.flowActions),"Đồng tình");assertNotNull(vote);vote.performClick();});
-            waitFor(a->{TextView body=a.findViewById(R.id.flowBody);return body!=null&&body.getText().toString().contains("Đồng tình: 1");});
-            scenario.recreate();ui(a->a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));assertEquals(id,api.mine().execute().body().get(0).getId());
+            List<ReportDto.ReportResponse> mine=api.mine(0,30).execute().body();assertNotNull(mine);assertEquals(1,mine.size());String id=mine.get(0).getId();assertEquals("PENDING_VERIFICATION",mine.get(0).getStatus());assertNotNull(mine.get(0).getImageUrl());
+            waitFor(a->a.findViewById(R.id.voteArea)!=null&&text(a.findViewById(R.id.voteArea),a.getString(R.string.detail_vote_own))!=null);
+            ui(a->assertNull(a.findViewById(R.id.voteSupport))); // own report: no self-vote
+            scenario.recreate();ui(a->a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));assertEquals(id,api.mine(0,30).execute().body().get(0).getId());
             ui(MainActivity::logout);
             ui(a->{((EditText)a.findViewById(R.id.etEmail)).setText("android-review@example.com");((EditText)a.findViewById(R.id.etPassword)).setText("local-device-test-password");a.findViewById(R.id.btnLogin).performClick();});
             waitFor(a->session.isReviewerOrAdmin());assertEquals("REVIEWER",api.me().execute().body().getRole());
-            assertTrue(api.queue().execute().body().stream().anyMatch(r->id.equals(r.getId())));
+            assertTrue(api.queue(0,100).execute().body().stream().anyMatch(r->id.equals(r.getId())));
             ui(a->a.openFeatureFragment(ReportDetailFragment.at(id)));
-            waitFor(a->text(a.findViewById(R.id.content),"Xác minh")!=null);
-            ui(a->{edit(a.findViewById(R.id.flowActions)).setText("Reviewed synthetic device test image");text(a.findViewById(R.id.flowActions),"Xác minh").performClick();});
-            waitFor(a->{TextView body=a.findViewById(R.id.flowBody);return body!=null&&body.getText().toString().startsWith("Đã xác minh");});
+            waitFor(a->a.findViewById(R.id.voteSupport)!=null);
+            ui(a->{View vote=a.findViewById(R.id.voteSupport);assertNotNull(vote);vote.performClick();});
+            waitFor(a->{TextView body=a.findViewById(R.id.voteSummary);return body!=null&&body.getText().toString().startsWith("1 đồng tình");});
+            waitFor(a->{View area=a.findViewById(R.id.reviewArea);return area!=null&&area.getVisibility()==View.VISIBLE;});
+            ui(a->{((EditText)a.findViewById(R.id.reviewReason)).setText("Reviewed synthetic device test image");a.findViewById(R.id.reviewApprove).performClick();});
+            waitFor(a->{TextView status=a.findViewById(R.id.detailStatus);return status!=null&&status.getText().toString().equals("Đã xác minh");});
             ReportDto.ReportResponse detail=api.detail(id).execute().body();assertEquals("VERIFIED",detail.getStatus());assertEquals(1,detail.getAuditLogs().size());
             ui(MainActivity::openMap);
             waitFor(a->{MapRoutingViewModel.State<List<com.comeforfood.saferoute.feature.map.Hazard>> state=new ViewModelProvider(a).get(MapRoutingViewModel.class).reports().getValue();return state!=null&&state.data!=null&&state.data.stream().anyMatch(h->id.equals(h.id)&&h.status==com.comeforfood.saferoute.feature.map.Hazard.Status.VERIFIED);});
-            assertFalse(api.queue().execute().body().stream().anyMatch(r->id.equals(r.getId())));
+            assertFalse(api.queue(0,100).execute().body().stream().anyMatch(r->id.equals(r.getId())));
             if("true".equals(args.getString("liveMaps"))) {
                 waitFor(a->{TextView status=a.findViewById(R.id.map_status);return status!=null&&a.getString(R.string.map_ready).contentEquals(status.getText());});
                 File screenshots=new File(app.getExternalFilesDir(null),"release-evidence");assertTrue(screenshots.isDirectory()||screenshots.mkdirs());
@@ -132,7 +134,7 @@ public class LiveBackendDeviceTest {
                 ui(a->a.openRoutes(null));
                 ui(a->{((EditText)a.findViewById(R.id.origin)).setText("10.755, 106.678");((EditText)a.findViewById(R.id.destination)).setText("10.77, 106.69");a.findViewById(R.id.compare).performClick();});
                 waitFor(a->{MapRoutingViewModel.State<com.comeforfood.saferoute.feature.routing.RouteComparison> routes=new ViewModelProvider(a).get(MapRoutingViewModel.class).routes().getValue();return routes!=null&&!routes.loading&&routes.data!=null&&!routes.data.routes.isEmpty();});
-                ui(a->{com.comeforfood.saferoute.feature.routing.RouteComparison routes=new ViewModelProvider(a).get(MapRoutingViewModel.class).routes().getValue().data;assertFalse(routes.scoreDescription.isEmpty());assertFalse(routes.scoreDescription.contains("UNAVAILABLE"));for(com.comeforfood.saferoute.feature.routing.Route route:routes.routes){assertTrue(route.points.size()>=2);if("true".equals(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("experimentalScoring")))assertNotNull(route.riskScore);else assertNull(route.riskScore);assertNotNull(route.nearbyHazards);assertEquals(30.0,route.hazardRadiusMeters,0.001);}});
+                ui(a->{com.comeforfood.saferoute.feature.routing.RouteComparison routes=new ViewModelProvider(a).get(MapRoutingViewModel.class).routes().getValue().data;assertFalse(routes.scoreDescription.isEmpty());assertFalse(routes.scoreDescription.contains("UNAVAILABLE"));for(com.comeforfood.saferoute.feature.routing.Route route:routes.routes){assertTrue(route.points.size()>=2);assertNotNull(route.riskScore);assertNotNull(route.nearbyHazards);assertEquals(30.0,route.hazardRadiusMeters,0.001);}});
             }
 
             if("true".equals(args.getString("adminE2E"))) {

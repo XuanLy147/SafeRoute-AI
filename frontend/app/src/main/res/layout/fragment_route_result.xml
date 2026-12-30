@@ -1,30 +1,161 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
-android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
-<com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="?attr/actionBarSize" app:title="@string/results_title" app:navigationIcon="@drawable/ic_back" app:navigationContentDescription="@string/back"/>
-<androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-<TextView android:id="@+id/endpoints" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.SafeRoute.Note"/>
-<ProgressBar android:id="@+id/loading" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:visibility="gone"/>
-<TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textAppearance="@style/Text.SafeRoute.Body" android:accessibilityLiveRegion="polite"/>
-<com.google.android.material.button.MaterialButton android:textAllCaps="false" android:id="@+id/retry" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="48dp" android:text="@string/retry" android:letterSpacing="0"/>
-<TextView android:id="@+id/map_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:padding="12dp" android:background="@drawable/bg_info_soft" android:textColor="@color/on_info" android:text="@string/map_unavailable_detail" android:textSize="14sp" android:visibility="gone"/>
-<com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout
-    android:id="@+id/map_container"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Route comparison: where from and to, the returned routes as cards, the map for the one in view. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="380dp"
-    android:layout_marginTop="12dp"
-    android:background="@drawable/bg_soft_panel"
-    android:clipToOutline="true"
-    android:visibility="gone">
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/map"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"/>
-</com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout>
-<TextView android:id="@+id/score_description" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textAppearance="@style/Text.SafeRoute.Note" android:visibility="gone"/>
-<LinearLayout android:id="@+id/route_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp"/>
-<TextView android:id="@+id/caution" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/route_caution" android:textAppearance="@style/Text.SafeRoute.Note"/>
-<com.google.android.material.button.MaterialButton android:textAllCaps="false" android:id="@+id/edit" style="@style/Widget.SafeRoute.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:minHeight="48dp" android:text="@string/edit_points" android:letterSpacing="0"/>
-</LinearLayout>
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+    <!-- The map leads; the back control floats on it and stays when there is no map. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout
+            android:id="@+id/map_container"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/map_height"
+            android:background="@color/input_surface"
+            android:visibility="gone">
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/map"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </com.comeforfood.saferoute.feature.shared.MapContainerFrameLayout>
+
+        <ImageButton
+            android:id="@+id/resultsBack"
+            style="@style/Widget.SafeRoute.Back"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="@string/route_results_title"
+            android:textAppearance="@style/TextAppearance.SafeRoute.Title" />
+
+        <TextView
+            android:id="@+id/endpoints"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:drawablePadding="10dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="2"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
+            app:drawableStartCompat="@drawable/ic_point_a"
+            app:drawableTint="@color/primary" />
+
+        <TextView
+            android:id="@+id/endpointsTo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:drawablePadding="10dp"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="2"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
+            app:drawableStartCompat="@drawable/ic_point_b"
+            app:drawableTint="@color/sign_red" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+            android:textColor="@color/muted" />
+
+        <LinearLayout
+            android:id="@+id/loading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/retry"
+            style="@style/Widget.SafeRoute.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/retry" />
+
+        <TextView
+            android:id="@+id/map_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_info_soft"
+            android:padding="12dp"
+            android:text="@string/map_unavailable_detail"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+            android:textColor="@color/on_info"
+            android:visibility="gone" />
+
+
+        <LinearLayout
+            android:id="@+id/route_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/score_description"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:autoLink="web"
+            android:lineSpacingExtra="2dp"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
+            android:textColor="@color/muted"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/caution"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/route_caution"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodySmall"
+            android:textColor="@color/muted" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="16dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/edit"
+            style="@style/Widget.SafeRoute.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/edit_points" />
+    </LinearLayout>
+    </LinearLayout>
 </androidx.core.widget.NestedScrollView>
-</LinearLayout>

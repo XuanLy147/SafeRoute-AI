@@ -6,55 +6,92 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
-import com.comeforfood.saferoute.feature.shared.AppNavigation;
+import com.comeforfood.saferoute.MainActivity;
 import com.comeforfood.saferoute.R;
+import com.comeforfood.saferoute.SafeRouteApp;
+import com.comeforfood.saferoute.core.model.ReportDto;
+import com.comeforfood.saferoute.core.network.ApiCalls;
 import com.comeforfood.saferoute.core.session.SessionManager;
 import com.comeforfood.saferoute.databinding.FragmentProfileBinding;
+import com.comeforfood.saferoute.feature.shared.AppNavigation;
+import com.comeforfood.saferoute.feature.shared.FlowPageFragment;
+import java.util.Locale;
 
+/** Account home. Contribution counts come from the user's own reports; nothing is estimated. */
 public class ProfileFragment extends Fragment {
-
     private FragmentProfileBinding binding;
 
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
-                             @Nullable Bundle savedInstanceState) {
+    @Nullable @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle saved) {
         binding = FragmentProfileBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        binding.btnBack.setOnClickListener(v -> AppNavigation.back(this));
+    @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
         SessionManager session = new SessionManager(requireContext());
-        binding.btnAccount.setOnClickListener(v -> {
-            if (session.isLoggedIn()) { ((com.comeforfood.saferoute.MainActivity)requireActivity()).logout(); return; }
-            ((com.comeforfood.saferoute.MainActivity) requireActivity()).openFeatureFragment(new com.comeforfood.saferoute.feature.auth.LoginFragment());
-        });
-        binding.btnAccount.setText(session.isLoggedIn() ? R.string.flow_logout : R.string.profile_sign_in);
-        binding.btnSaved.setOnClickListener(v -> ((com.comeforfood.saferoute.MainActivity)requireActivity()).openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.SAVED));
-        binding.btnNotifications.setOnClickListener(v -> ((com.comeforfood.saferoute.MainActivity)requireActivity()).openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.NOTIFICATIONS));
-        binding.tvRole.setVisibility(session.isLoggedIn() ? View.VISIBLE : View.GONE);
-        String name = session.getFullName();
+        boolean signedIn = session.isLoggedIn();
+        binding.btnBack.setOnClickListener(v -> AppNavigation.back(this));
+
+        String name = session.getFullName().trim();
         String email = session.getEmail();
-        binding.tvFullName.setText(name.isEmpty() ? "Người dùng SafeRoute" : name);
-        binding.tvEmail.setText(email.isEmpty() ? "Chưa đăng nhập" : email);
-        binding.tvRole.setText(session.isLoggedIn() ? session.getRole() : getString(R.string.account_guest));
-        binding.btnMyReports.setOnClickListener(v ->
-                AppNavigation.navigate(this, R.id.action_profile_to_myReports));
-        binding.btnFeedback.setOnClickListener(v ->
-                AppNavigation.navigate(this, R.id.action_profile_to_feedback));
+        binding.tvFullName.setText(signedIn ? (name.isEmpty() ? email : name) : getString(R.string.profile_guest_name));
+        binding.tvEmail.setText(signedIn ? email : getString(R.string.profile_guest_note));
+        binding.tvEmail.setVisibility(signedIn && name.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.avatarInitials.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        if (!signedIn) ((ViewGroup.MarginLayoutParams) ((View) binding.tvFullName.getParent()).getLayoutParams()).setMarginStart(0);
+        binding.avatarInitials.setText(initials(name.isEmpty() ? email : name));
+        binding.tvRole.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        binding.tvRole.setText(roleLabel(session.getRole()));
+
+        binding.btnAccount.setVisibility(signedIn ? View.GONE : View.VISIBLE);
+        binding.btnAccount.setOnClickListener(v -> host().openFeatureFragment(new com.comeforfood.saferoute.feature.auth.LoginFragment()));
+        binding.btnLogout.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        binding.btnLogout.setOnClickListener(v -> host().logout());
+
+        binding.btnMyReports.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_myReports));
+        binding.btnNotifications.setOnClickListener(v -> host().openFlow(FlowPageFragment.Page.NOTIFICATIONS));
         binding.btnReviewer.setVisibility(session.isReviewerOrAdmin() ? View.VISIBLE : View.GONE);
-        binding.btnReviewer.setOnClickListener(v ->
-                AppNavigation.navigate(this, R.id.action_profile_to_reviewer));
-        binding.btnSettings.setOnClickListener(v -> ((com.comeforfood.saferoute.MainActivity)requireActivity()).openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.SETTINGS));
-        binding.btnPrivacy.setOnClickListener(v -> ((com.comeforfood.saferoute.MainActivity)requireActivity()).openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.PRIVACY));
+        binding.btnReviewer.setOnClickListener(v -> AppNavigation.navigate(this, R.id.action_profile_to_reviewer));
+        binding.btnSettings.setOnClickListener(v -> host().openFlow(FlowPageFragment.Page.SETTINGS));
+        binding.btnPrivacy.setOnClickListener(v -> host().openFlow(FlowPageFragment.Page.PRIVACY));
+
+        if (signedIn) loadStats();
     }
 
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+    private static final int COUNTED = 500;
+    /** Counts from GET /reports/mine. On failure the row simply stays hidden. */
+    private void loadStats() {
+        ApiCalls.enqueue(getViewLifecycleOwner(), ((SafeRouteApp) requireActivity().getApplication()).api().service.mine(0, COUNTED), reports -> {
+            if (binding == null) return;
+            int verified = 0, pending = 0;
+            for (ReportDto.ReportResponse r : reports) {
+                if (ReportDto.STATUS_VERIFIED.equals(r.getStatus())) verified++;
+                else if (ReportDto.STATUS_PENDING.equals(r.getStatus())) pending++;
+            }
+            binding.statSent.setText(reports.size() < COUNTED ? String.valueOf(reports.size()) : COUNTED + "+");
+            binding.statVerified.setText(String.valueOf(verified));
+            binding.statPending.setText(String.valueOf(pending));
+            binding.statsRow.setVisibility(View.VISIBLE);
+        }, error -> { if (binding != null) binding.statsRow.setVisibility(View.GONE); });
     }
+
+    static String initials(String value) {
+        String[] parts = value.trim().split("[\\s@._-]+");
+        StringBuilder out = new StringBuilder();
+        if (parts.length > 0 && !parts[0].isEmpty()) out.appendCodePoint(parts[0].codePointAt(0));
+        if (parts.length > 1 && !parts[parts.length - 1].isEmpty()) out.appendCodePoint(parts[parts.length - 1].codePointAt(0));
+        return out.length() == 0 ? "?" : out.toString().toUpperCase(Locale.forLanguageTag("vi-VN"));
+    }
+
+    @StringRes private static int roleLabel(String role) {
+        if ("ADMIN".equals(role)) return R.string.role_admin_label;
+        if ("REVIEWER".equals(role)) return R.string.role_reviewer_label;
+        return R.string.role_user_label;
+    }
+
+    private MainActivity host() { return (MainActivity) requireActivity(); }
+
+    @Override public void onDestroyView() { super.onDestroyView(); binding = null; }
 }

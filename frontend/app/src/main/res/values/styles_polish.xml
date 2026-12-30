@@ -1,16 +1,218 @@
-<resources>
-<style name="Widget.SafeRoute.Primary" parent="Widget.MaterialComponents.Button">
-<item name="cornerRadius">28dp</item><item name="android:minHeight">56dp</item><item name="android:textAllCaps">false</item><item name="android:fontFamily">sans-serif</item><item name="android:textSize">14sp</item><item name="android:letterSpacing">0.01</item><item name="android:insetTop">4dp</item><item name="android:insetBottom">4dp</item><item name="elevation">3dp</item>
-</style>
-<style name="Widget.SafeRoute.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
-<item name="cornerRadius">28dp</item><item name="android:minHeight">52dp</item><item name="android:textAllCaps">false</item><item name="android:letterSpacing">0</item><item name="android:textSize">14sp</item><item name="strokeColor">@color/soft_line</item><item name="backgroundTint">@color/surface</item><item name="android:stateListAnimator">@null</item><item name="android:elevation">0dp</item>
-</style>
-<style name="Widget.SafeRoute.Row" parent="Widget.MaterialComponents.Button.TextButton">
-<item name="cornerRadius">14dp</item><item name="android:minHeight">58dp</item><item name="android:textAllCaps">false</item><item name="android:letterSpacing">0</item><item name="android:gravity">start|center_vertical</item><item name="android:textColor">@color/ink</item><item name="android:textSize">15sp</item><item name="android:paddingStart">18dp</item><item name="android:paddingEnd">14dp</item><item name="backgroundTint">@color/input_surface</item><item name="icon">@drawable/ic_chevron</item><item name="iconGravity">end</item><item name="iconTint">@color/muted</item><item name="android:stateListAnimator">@null</item><item name="android:elevation">0dp</item>
-</style>
-<style name="Widget.SafeRoute.Input" parent="android:Widget.EditText">
-<item name="android:background">@drawable/bg_soft_input</item><item name="android:minHeight">56dp</item><item name="android:paddingHorizontal">20dp</item><item name="android:paddingVertical">14dp</item><item name="android:textSize">15sp</item><item name="android:textColor">@color/ink</item><item name="android:textColorHint">@color/muted</item><item name="android:importantForAutofill">no</item>
-</style>
-<style name="Text.SafeRoute.Label" parent="TextAppearance.MaterialComponents.Body2"><item name="android:textColor">@color/muted</item><item name="android:textSize">12sp</item><item name="android:fontFamily">sans-serif</item></style>
-<style name="Text.SafeRoute.Nav" parent="TextAppearance.MaterialComponents.Caption"><item name="android:textSize">11sp</item><item name="android:fontFamily">sans-serif</item><item name="android:letterSpacing">0</item></style>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Component styles. Cards 16dp, controls 12dp, thumbnails 10dp, tags 7dp. The primary button is the only filled blue. -->
+    <style name="Widget.SafeRoute.Primary" parent="Widget.Material3.Button">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingHorizontal">20dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.LabelLarge</item>
+        <item name="backgroundTint">@color/action_button</item>
+        <item name="android:textColor">@color/action_button_text</item>
+        <item name="iconTint">@color/action_button_text</item>
+        <item name="elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="Widget.SafeRoute.Secondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">14dp</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.LabelLarge</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="iconTint">@color/ink</item>
+        <item name="strokeColor">@color/outline</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="backgroundTint">@color/surface</item>
+        <item name="rippleColor">@color/soft_line</item>
+    </style>
+    <style name="Widget.SafeRoute.TextButton" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.LabelLarge</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <!-- Navigation row: white card on the page, label left, chevron right. -->
+    <style name="Widget.SafeRoute.Row" parent="Widget.Material3.Button.TextButton">
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">58dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodyLarge</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="backgroundTint">@color/surface</item>
+        <item name="icon">@drawable/ic_chevron</item>
+        <item name="iconGravity">end</item>
+        <item name="iconTint">@color/subtle</item>
+        <item name="iconSize">18dp</item>
+        <item name="rippleColor">@color/soft_line</item>
+    </style>
+    <style name="Widget.SafeRoute.Input" parent="android:Widget.EditText">
+        <item name="android:background">@drawable/bg_soft_input</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:paddingVertical">14dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodyLarge</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textColorHint">@color/subtle</item>
+        <item name="android:importantForAutofill">no</item>
+    </style>
+    <style name="Widget.SafeRoute.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
+        <item name="backgroundTint">@null</item>
+        <item name="android:background">@drawable/bg_navigation_bar</item>
+        <item name="itemIconTint">@color/navigation_tint</item>
+        <item name="itemTextColor">@color/navigation_tint</item>
+        <item name="itemIconSize">24dp</item>
+        <item name="itemActiveIndicatorStyle">@null</item>
+        <item name="activeIndicatorLabelPadding">0dp</item>
+        <item name="itemPaddingTop">6dp</item>
+        <item name="itemPaddingBottom">10dp</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="itemTextAppearanceActive">@style/Text.SafeRoute.Nav.Active</item>
+        <item name="itemTextAppearanceInactive">@style/Text.SafeRoute.Nav</item>
+        <item name="labelVisibilityMode">labeled</item>
+        <item name="elevation">0dp</item>
+    </style>
+    <!-- The one back control: a white tile, readable on the page, on a photo and on the map. -->
+    <style name="Widget.SafeRoute.Back" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/bg_back</item>
+        <item name="android:contentDescription">@string/flow_back</item>
+        <item name="android:src">@drawable/ic_back</item>
+        <item name="android:scaleType">center</item>
+        <item name="tint">@color/ink</item>
+    </style>
+    <!-- Screen heading next to the back control. -->
+    <style name="Widget.SafeRoute.ScreenTitle" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">14dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.Title</item>
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
+    </style>
+    <style name="Widget.SafeRoute.SeveritySegment" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_severity_segment</item>
+    </style>
+    <style name="Widget.SafeRoute.Tag" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_badge_soft</item>
+        <item name="android:paddingHorizontal">9dp</item>
+        <item name="android:paddingVertical">4dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAppearance">@style/Text.SafeRoute.Badge</item>
+    </style>
+    <style name="Widget.SafeRoute.Snackbar" parent="Widget.Material3.Snackbar">
+        <item name="shapeAppearance">@style/ShapeAppearance.SafeRoute.Medium</item>
+    </style>
+
+    <style name="Widget.SafeRoute.TextView" parent="Widget.AppCompat.TextView">
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodyLarge</item>
+    </style>
+    <style name="Widget.SafeRoute.EditText" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/bg_soft_input</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">13dp</item>
+        <item name="android:textColorHint">@color/muted</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodyLarge</item>
+    </style>
+    <style name="Widget.SafeRoute.RadioButton" parent="Widget.Material3.CompoundButton.RadioButton">
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodyLarge</item>
+    </style>
+    <style name="Widget.SafeRoute.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodyLarge</item>
+    </style>
+
+    <!-- Map overlay chip: compact, white, soft lift over tiles. -->
+    <style name="Widget.SafeRoute.MapChip" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">10dp</item>
+        <!-- 38dp chip drawn inside a 48dp touch target. -->
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:insetTop">5dp</item>
+        <item name="android:insetBottom">5dp</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.LabelMedium</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="backgroundTint">@color/surface</item>
+        <item name="strokeColor">@color/soft_line</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="elevation">2dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="Widget.SafeRoute.FilterChip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.LabelMedium</item>
+        <item name="chipBackgroundColor">@color/chip_filter_background</item>
+        <item name="chipStrokeColor">@color/chip_filter_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipCornerRadius">10dp</item>
+        <item name="checkedIconVisible">false</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="android:textColor">@color/chip_filter_text</item>
+    </style>
+    <style name="Widget.SafeRoute.Stat" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="Widget.SafeRoute.StatValue" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.Headline</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="Widget.SafeRoute.StatLabel" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.BodySmall</item>
+        <item name="android:textColor">@color/muted</item>
+    </style>
+    <style name="Widget.SafeRoute.SectionLabel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">28dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.SafeRoute.TitleMedium</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="ShapeAppearance.SafeRoute.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">22dp</item>
+        <item name="cornerSizeTopRight">22dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+    <style name="Text.SafeRoute.Badge" parent="TextAppearance.SafeRoute.LabelSmall">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+    </style>
+
+    <style name="Text.SafeRoute.Label" parent="TextAppearance.SafeRoute.LabelMedium">
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <style name="Text.SafeRoute.Nav" parent="TextAppearance.SafeRoute.LabelSmall" />
+    <style name="Text.SafeRoute.Nav.Active">
+        <item name="android:fontFamily">@font/be_vietnam_pro_semibold</item>
+        <item name="fontFamily">@font/be_vietnam_pro_semibold</item>
+    </style>
 </resources>

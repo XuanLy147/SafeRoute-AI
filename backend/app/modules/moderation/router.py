@@ -1,19 +1,18 @@
 """Read-only moderation views. Decisions remain in the audited review endpoint."""
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session, aliased, selectinload
+from sqlalchemy.orm import Session, aliased
 
 from app.core.config import settings
 from app.core.errors import error_responses
 from app.core.security import require_role
-from app.db.geo import point_to_coords
+from app.core.validation import Offset
 from app.db.session import get_db
 from app.models.entities import Report, ReportStatus, ReviewLog, User, UserRole
-from app.modules.images.service import image_url
-from app.modules.reports.router import _get_votes_summary
+from app.modules.reports.router import LIST_LOADS, report_item
 from app.modules.reports.schemas import ReportItemResponse
 
 router = APIRouter(responses=error_responses(401, 403, 422, 503))
@@ -52,20 +51,13 @@ class Overview(BaseModel):
     duplicate_window_days: int = 7
 
 
-def summary(report):
-    lat, lon = point_to_coords(report.location)
-    return ReportItemResponse(
-        id=report.id, user_id=report.user_id, category_user=report.category_user,
-        status=report.status, severity=report.severity, latitude=lat, longitude=lon,
-        observed_at=report.observed_at, description=report.description,
-        image_url=image_url(report.images[0].object_key) if report.images else None,
-        votes=_get_votes_summary(report),
-    )
+def summary(report, viewer=None):
+    return report_item(report, viewer)
 
 
 @router.get("/review/history", response_model=list[HistoryEntry])
 def history(
-    offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100),
+    offset: Offset = 0, limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(reviewer), db: Session = Depends(get_db),
 ):
     return db.scalars(select(ReviewLog).order_by(ReviewLog.id.desc()).offset(offset).limit(limit)).all()
@@ -75,10 +67,10 @@ def history(
 def all_reports(
     status_filter: ReportStatus | None = Query(None, alias="status"),
     q: str = Query("", max_length=200),
-    offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100),
+    offset: Offset = 0, limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(admin), db: Session = Depends(get_db),
 ):
-    stmt = select(Report).options(selectinload(Report.images), selectinload(Report.votes))
+    stmt = select(Report).options(*LIST_LOADS)
     if status_filter:
         stmt = stmt.where(Report.status == status_filter)
     if q.strip():
@@ -88,7 +80,7 @@ def all_reports(
             match = or_(match, Report.id == int(value))
         stmt = stmt.where(match)
     return [
-        summary(r) for r in db.scalars(
+        summary(r, actor) for r in db.scalars(
             stmt.order_by(Report.observed_at.desc(), Report.id.desc()).offset(offset).limit(limit)
         ).all()
     ]
@@ -97,7 +89,7 @@ def all_reports(
 @router.get("/review/duplicates", response_model=list[DuplicatePair])
 def duplicates(
     q: str = Query("", max_length=200),
-    offset: int = Query(0, ge=0), limit: int = Query(30, ge=1, le=100),
+    offset: Offset = 0, limit: int = Query(30, ge=1, le=100),
     actor: User = Depends(reviewer), db: Session = Depends(get_db),
 ):
     # Geography uses metres. Suggestions only: no status changes or automatic merging.
@@ -110,7 +102,8 @@ def duplicates(
         & (Report.category_user == other.category_user)
         & func.ST_DWithin(Report.location, other.location, 30),
     ).where(
-        Report.status != ReportStatus.REJECTED, other.status != ReportStatus.REJECTED,
+        Report.status.not_in([ReportStatus.REJECTED, ReportStatus.RESOLVED]),
+        other.status.not_in([ReportStatus.REJECTED, ReportStatus.RESOLVED]),
         or_(Report.status == ReportStatus.PENDING_VERIFICATION, other.status == ReportStatus.PENDING_VERIFICATION),
         Report.observed_at >= cutoff, other.observed_at >= cutoff,
     )
@@ -131,20 +124,16 @@ def duplicates(
 @router.get("/admin/overview", response_model=Overview)
 def overview(actor: User = Depends(admin), db: Session = Depends(get_db)):
     from app.modules.ai.service import ai_service
-    from app.modules.risk.policy import load_policy
+    from app.modules.routing.evidence_scoring import REVISION
 
-    try:
-        policy = load_policy()
-    except ValueError as exc:
-        raise HTTPException(503, "Risk configuration unavailable") from exc
     reports = {s.value: 0 for s in ReportStatus}
     reports.update({s.value: n for s, n in db.execute(select(Report.status, func.count()).group_by(Report.status))})
     users = {r.value: 0 for r in UserRole}
-    users.update({r.value: n for r, n in db.execute(select(User.role, func.count()).group_by(User.role))})
+    users.update({r.value: n for r, n in db.execute(select(User.role, func.count()).where(User.deleted_at.is_(None)).group_by(User.role))})
     return Overview(
         report_counts=reports, user_counts=users,
         review_count=db.scalar(select(func.count()).select_from(ReviewLog)),
         model_version=ai_service.model_version, ai_ready=ai_service.is_model_ready(),
-        risk_ready=bool(policy and policy.approved), risk_policy_revision=policy.revision if policy else None,
+        risk_ready=True, risk_policy_revision=REVISION,
         max_image_size_mb=settings.MAX_IMAGE_SIZE_MB,
     )

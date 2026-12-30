@@ -16,11 +16,18 @@ public final class PrivateImage {
         load(owner,client,url,image,loaded->{});
     }
     public static void load(LifecycleOwner owner,ApiClient client,String url,ImageView image,java.util.function.Consumer<Boolean> completion) {
+        bitmap(owner,client,url,1024,decoded->{
+            completion.accept(decoded!=null);
+            if(decoded!=null)image.setImageBitmap(decoded);else image.setContentDescription("Ảnh không khả dụng hoặc không có quyền truy cập");
+        });
+    }
+    /** Decoded to about {@code maxSide} pixels; null when it cannot be shown. Silent once the owner is gone. */
+    public static void bitmap(LifecycleOwner owner,ApiClient client,String url,int maxSide,java.util.function.Consumer<Bitmap> completion) {
         final Call<ResponseBody> call;
-        try {call=client.service.image(client.imageUrl(url));}catch(IllegalArgumentException e){completion.accept(false);return;}
+        try {call=client.service.image(client.imageUrl(url));}catch(IllegalArgumentException e){completion.accept(null);return;}
         Lifecycle lifecycle=owner.getLifecycle();
-        java.lang.ref.WeakReference<ImageView> target=new java.lang.ref.WeakReference<>(image);
-        DefaultLifecycleObserver observer=new DefaultLifecycleObserver(){@Override public void onDestroy(LifecycleOwner o){call.cancel();target.clear();}};
+        java.util.concurrent.atomic.AtomicReference<java.util.function.Consumer<Bitmap>> target=new java.util.concurrent.atomic.AtomicReference<>(completion);
+        DefaultLifecycleObserver observer=new DefaultLifecycleObserver(){@Override public void onDestroy(LifecycleOwner o){call.cancel();target.set(null);}};
         lifecycle.addObserver(observer);
         WORKER.execute(()->{
             Bitmap bitmap=null;
@@ -32,17 +39,14 @@ public final class PrivateImage {
                     while((count=in.read(bytes))!=-1){total+=count;if(total>5*1024*1024)throw new IOException("Image limit");out.write(bytes,0,count);}
                     byte[] data=out.toByteArray();BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
                     BitmapFactory.decodeByteArray(data,0,data.length,options);
-                    options.inSampleSize=Math.max(1,Math.max(options.outWidth,options.outHeight)/1024);options.inJustDecodeBounds=false;
+                    options.inSampleSize=Math.max(1,Math.max(options.outWidth,options.outHeight)/maxSide);options.inJustDecodeBounds=false;
                     bitmap=BitmapFactory.decodeByteArray(data,0,data.length,options);
                 }
             }catch(IOException|RuntimeException ignored){}
             Bitmap decoded=bitmap;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
-                lifecycle.removeObserver(observer);ImageView view=target.get();
-                if(view!=null&&!call.isCanceled()&&lifecycle.getCurrentState()!=Lifecycle.State.DESTROYED){
-                    completion.accept(decoded!=null);
-                    if(decoded!=null)view.setImageBitmap(decoded);else view.setContentDescription("Ảnh không khả dụng hoặc không có quyền truy cập");
-                }
+                lifecycle.removeObserver(observer);java.util.function.Consumer<Bitmap> done=target.get();
+                if(done!=null&&!call.isCanceled()&&lifecycle.getCurrentState()!=Lifecycle.State.DESTROYED)done.accept(decoded);
             });
         });
     }

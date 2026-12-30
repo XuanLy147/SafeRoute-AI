@@ -50,8 +50,8 @@ public class RegisterFragment extends Fragment {
         if(email.length()>254 || !Patterns.EMAIL_ADDRESS.matcher(email).matches()){
             binding.etEmail.setError(getString(R.string.err_invalid_email));binding.etEmail.requestFocus();return;
         }
-        if(password.codePointCount(0,password.length())<6 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72){
-            binding.etPassword.setError("Dùng ít nhất 6 ký tự và không quá 72 byte. Chữ có dấu chiếm nhiều byte hơn.");
+        if(password.codePointCount(0,password.length())<PasswordFragment.MIN_LENGTH || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72){
+            binding.etPassword.setError(getString(R.string.password_rule));
             binding.etPassword.requestFocus();return;
         }
         if(!password.equals(binding.etConfirmPassword.getText().toString())){

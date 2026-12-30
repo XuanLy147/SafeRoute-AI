@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SafeRoute AI Backend",
-    "description": "SafeRoute AI Backend API — Hackathon 24H COME FOR FOOD.\nHỗ trợ báo cáo nguy cơ đường bộ (YOLOv12s RDD2022) và tìm kiếm tuyến đường an toàn ít nguy cơ (Google Routes + PostGIS).",
+    "description": "SafeRoute AI Backend API — Hackathon 24H COME FOR FOOD.\nHỗ trợ báo cáo nguy cơ đường bộ (YOLOv12s RDD2022) và tìm kiếm tuyến đường an toàn ít nguy cơ (OSRM + PostGIS).",
     "version": "1.0.0"
   },
   "paths": {
@@ -308,6 +308,292 @@
         ]
       }
     },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Đổi mật khẩu",
+        "description": "Trả về phiên mới. Mọi phiên đăng nhập trước đó (kể cả máy khác) hết hiệu lực.",
+        "operationId": "change_password_api_v1_auth_change_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Đặt lại mật khẩu bằng mã",
+        "description": "Mã một lần do quản trị viên cấp, hiệu lực 30 phút. Sai mã hay sai email đều nhận cùng một lỗi.",
+        "operationId": "reset_password_api_v1_auth_reset_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/delete-account": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Xóa tài khoản",
+        "description": "Xóa email, tên, bình chọn, thông báo, các báo cáo chưa duyệt hoặc bị từ chối và ảnh của chúng. Báo cáo đã xác minh ở lại bản đồ, không còn mô tả và không gắn với người gửi.",
+        "operationId": "remove_account_api_v1_auth_delete_account_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/images": {
       "post": {
         "tags": [
@@ -386,6 +672,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "503": {
             "description": "Service Unavailable",
             "content": {
@@ -420,6 +716,7 @@
           "Images"
         ],
         "summary": "Get Image",
+        "description": "Signed-in users see the photo of any report they can open, so that they vote on evidence.\nPhotos of rejected reports, and photos not attached to a report, stay with sender and reviewers.",
         "operationId": "get_image_api_v1_images__image_id__get",
         "security": [
           {
@@ -495,6 +792,16 @@
               }
             },
             "description": "Request Entity Too Large"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "503": {
             "content": {
@@ -630,8 +937,13 @@
           "Reports"
         ],
         "summary": "Lấy danh sách báo cáo công khai trên bản đồ",
-        "description": "Mặc định LOẠI BỎ hoàn toàn các báo cáo bị REJECTED khỏi bản đồ chung. Có hỗ trợ lọc theo trạng thái và khu vực.",
+        "description": "Báo cáo còn hiệu lực: đã xác minh trong 180 ngày hoặc đang chờ trong 30 ngày, tính từ lần ghi nhận hoặc xác nhận gần nhất. status=RESOLVED xem các chỗ đã sửa. REJECTED không bao giờ công khai.",
         "operationId": "get_reports_api_v1_reports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -759,6 +1071,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -859,89 +1172,125 @@
           "Reports"
         ],
         "summary": "Lấy danh sách báo cáo của tôi",
-        "description": "Xem lịch sử các báo cáo do chính người dùng hiện tại đã gửi lên.",
+        "description": "Lịch sử báo cáo do chính người dùng hiện tại gửi, mới nhất trước. Có phân trang.",
         "operationId": "get_my_reports_api_v1_reports_mine_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ReportItemResponse"
                   },
-                  "type": "array",
                   "title": "Response Get My Reports Api V1 Reports Mine Get"
                 }
               }
             }
           },
           "400": {
-            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Bad Request"
           },
           "401": {
-            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Forbidden"
           },
           "404": {
-            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Not Found"
           },
           "409": {
-            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Conflict"
           },
           "503": {
-            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/reports/{report_id}": {
@@ -950,8 +1299,13 @@
           "Reports"
         ],
         "summary": "Chi tiết một báo cáo nguy cơ",
-        "description": "Lấy chi tiết báo cáo, bao gồm ảnh, nhãn người dùng, số lượng vote và lịch sử kiểm duyệt.",
+        "description": "Chi tiết báo cáo, nhãn, bình chọn và lịch sử kiểm duyệt. Báo cáo REJECTED chỉ người gửi và REVIEWER/ADMIN xem được. Danh tính người gửi và người duyệt chỉ hiện cho REVIEWER/ADMIN.",
         "operationId": "get_report_detail_api_v1_reports__report_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "report_id",
@@ -970,6 +1324,229 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReportDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}/condition": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Tình trạng hiện tại do người dùng ghi nhận",
+        "operationId": "get_condition_api_v1_reports__report_id__condition_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Cho biết chỗ hư hỏng vẫn còn hay đã sửa",
+        "description": "Chỉ cho báo cáo VERIFIED. STILL_THERE giữ báo cáo trên bản đồ thêm 180 ngày; người gửi không tự xác nhận STILL_THERE cho báo cáo của mình. FIXED chỉ là ý kiến: REVIEWER/ADMIN mới chuyển sang RESOLVED.",
+        "operationId": "set_condition_api_v1_reports__report_id__condition_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConditionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionResponse"
                 }
               }
             }
@@ -1102,6 +1679,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1189,6 +1776,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1240,87 +1837,250 @@
         "summary": "Hàng đợi kiểm duyệt báo cáo",
         "description": "Chỉ dành cho vai trò REVIEWER hoặc ADMIN (USER gọi sẽ nhận mã lỗi 403 Forbidden). Trả về danh sách báo cáo đang ở trạng thái PENDING_VERIFICATION.",
         "operationId": "get_review_queue_api_v1_review_queue_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ReportItemResponse"
                   },
-                  "type": "array",
                   "title": "Response Get Review Queue Api V1 Review Queue Get"
                 }
               }
             }
           },
           "400": {
-            "description": "Bad Request",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Bad Request"
           },
           "401": {
-            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Unauthorized"
           },
           "403": {
-            "description": "Forbidden",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Forbidden"
           },
           "404": {
-            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Not Found"
           },
           "409": {
-            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
                 }
               }
-            }
+            },
+            "description": "Conflict"
           },
           "503": {
-            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        },
+        }
+      }
+    },
+    "/api/v1/review/fixed-claims": {
+      "get": {
+        "tags": [
+          "Review & Audit"
+        ],
+        "summary": "Báo cáo được người dùng cho là đã sửa",
+        "description": "Báo cáo VERIFIED có ít nhất một ý kiến FIXED, nhiều ý kiến nhất trước. Dành cho REVIEWER/ADMIN.",
+        "operationId": "get_fixed_claims_api_v1_review_fixed_claims_get",
         "security": [
           {
             "HTTPBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportItemResponse"
+                  },
+                  "title": "Response Get Fixed Claims Api V1 Review Fixed Claims Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/review/reports/{report_id}/status": {
@@ -1329,7 +2089,7 @@
           "Review & Audit"
         ],
         "summary": "Xét duyệt báo cáo nguy cơ (Xác minh hoặc Từ chối)",
-        "description": "Chỉ dành cho REVIEWER/ADMIN (USER gọi sẽ bị 403). BẮT BUỘC cung cấp lý do và tự động ghi vết Audit Log (review_logs).",
+        "description": "Chỉ dành cho REVIEWER/ADMIN. PENDING_VERIFICATION → VERIFIED hoặc REJECTED; VERIFIED → RESOLVED (đã sửa). Bắt buộc có lý do, ghi vào nhật ký và báo cho người gửi.",
         "operationId": "review_report_status_api_v1_review_reports__report_id__status_patch",
         "security": [
           {
@@ -1498,6 +2258,159 @@
         }
       }
     },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Thông báo về báo cáo của tôi",
+        "operationId": "list_notifications_api_v1_notifications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Đánh dấu đã đọc",
+        "operationId": "mark_read_api_v1_notifications_read_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "up_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "description": "Highest notification id the user has seen",
+              "title": "Up To"
+            },
+            "description": "Highest notification id the user has seen"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai/detect": {
       "post": {
         "tags": [
@@ -1546,6 +2459,16 @@
               }
             }
           },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal Server Error",
             "content": {
@@ -1585,7 +2508,7 @@
           "Routing"
         ],
         "summary": "So sánh các tuyến đường và tích hợp rủi ro mặt đường",
-        "description": "Nhận tọa độ điểm đi (origin) và điểm đến (destination), gọi Google Routes API v2 (TV5), giải mã polyline, đối soát không gian với các nguy cơ mặt đường đã ghi nhận trong PostGIS (TV4) và đề xuất tuyến có ít nguy cơ đã ghi nhận hơn.",
+        "description": "Nhận tọa độ điểm đi (origin) và điểm đến (destination), gọi nhà cung cấp tuyến (mặc định OSRM), giải mã polyline, đối soát không gian với các nguy cơ mặt đường đã ghi nhận trong PostGIS và đề xuất tuyến có ít nguy cơ đã ghi nhận hơn.",
         "operationId": "compare_routes_api_v1_routes_compare_post",
         "requestBody": {
           "content": {
@@ -1711,6 +2634,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -1914,6 +2838,104 @@
         }
       }
     },
+    "/api/v1/admin/users/{user_id}/reset-code": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Cấp mã đặt lại mật khẩu",
+        "description": "Dùng khi người dùng quên mật khẩu (hệ thống không gửi email). Mã chỉ hiện một lần, dùng một lần, hiệu lực 30 phút; mã mới thay mã cũ. Quản trị viên phải tự xác nhận đúng người trước khi đưa mã.",
+        "operationId": "create_reset_code_api_v1_admin_users__user_id__reset_code_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetCodeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/role-audit": {
       "get": {
         "tags": [
@@ -1949,6 +2971,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2064,6 +3087,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2186,6 +3210,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2292,6 +3317,7 @@
             "required": false,
             "schema": {
               "type": "integer",
+              "maximum": 1000000,
               "minimum": 0,
               "default": 0,
               "title": "Offset"
@@ -2456,6 +3482,17 @@
   },
   "components": {
     "schemas": {
+      "AccountDeleted": {
+        "properties": {
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AccountDeleted"
+      },
       "AiDetectResponse": {
         "properties": {
           "model_version": {
@@ -2530,6 +3567,106 @@
           "file"
         ],
         "title": "Body_upload_image_api_v1_images_post"
+      },
+      "ChangePasswordRequest": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password",
+            "description": "Mật khẩu mới, tối thiểu 8 ký tự"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordRequest"
+      },
+      "ConditionRequest": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "STILL_THERE",
+              "FIXED"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "ConditionRequest"
+      },
+      "ConditionResponse": {
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "STILL_THERE",
+                  "FIXED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "still_there_count": {
+            "type": "integer",
+            "title": "Still There Count"
+          },
+          "fixed_count": {
+            "type": "integer",
+            "title": "Fixed Count"
+          },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "still_there_count",
+          "fixed_count",
+          "last_confirmed_at"
+        ],
+        "title": "ConditionResponse"
+      },
+      "DeleteAccountRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "DeleteAccountRequest"
       },
       "DetectionItem": {
         "properties": {
@@ -2632,6 +3769,20 @@
           "polyline": {
             "type": "string",
             "title": "Polyline"
+          },
+          "origin_gap_meters": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Origin Gap Meters",
+            "description": "Distance from the chosen origin to the start of the route",
+            "default": 0
+          },
+          "destination_gap_meters": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Destination Gap Meters",
+            "description": "Distance from the end of the route to the chosen destination",
+            "default": 0
           },
           "nearby_hazards": {
             "anyOf": [
@@ -2841,9 +3992,9 @@
           },
           "password": {
             "type": "string",
+            "maxLength": 128,
             "minLength": 6,
-            "title": "Password",
-            "description": "Mật khẩu tối thiểu 6 ký tự"
+            "title": "Password"
           }
         },
         "type": "object",
@@ -2868,6 +4019,71 @@
         },
         "type": "object",
         "title": "MyVoteResponse"
+      },
+      "NotificationItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "report_id": {
+            "type": "integer",
+            "title": "Report Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "REJECTED",
+              "RESOLVED"
+            ],
+            "title": "Kind"
+          },
+          "category_user": {
+            "type": "string",
+            "title": "Category User"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "read": {
+            "type": "boolean",
+            "title": "Read"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "report_id",
+          "kind",
+          "category_user",
+          "created_at",
+          "read"
+        ],
+        "title": "NotificationItem"
+      },
+      "NotificationList": {
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unread",
+          "items"
+        ],
+        "title": "NotificationList"
       },
       "Overview": {
         "properties": {
@@ -2951,6 +4167,19 @@
         "type": "object",
         "title": "PingResponse"
       },
+      "ReadResponse": {
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unread"
+        ],
+        "title": "ReadResponse"
+      },
       "RegisterRequest": {
         "properties": {
           "full_name": {
@@ -2972,9 +4201,10 @@
           },
           "password": {
             "type": "string",
-            "minLength": 6,
+            "maxLength": 128,
+            "minLength": 8,
             "title": "Password",
-            "description": "Mật khẩu tối thiểu 6 ký tự"
+            "description": "Mật khẩu mới, tối thiểu 8 ký tự"
           },
           "role": {
             "anyOf": [
@@ -2997,13 +4227,40 @@
       },
       "ReportCreateRequest": {
         "properties": {
+          "client_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Request Id",
+            "description": "Mã do client tạo. Gửi lại cùng mã sẽ nhận lại đúng báo cáo đã lưu, không tạo bản trùng."
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At",
+            "description": "Thời điểm ghi nhận khi báo cáo được gửi muộn (mất mạng), tối đa 7 ngày trước."
+          },
           "ai_detections": {
             "anyOf": [
               {
                 "items": {
                   "$ref": "#/components/schemas/DetectionItem"
                 },
-                "type": "array"
+                "type": "array",
+                "maxItems": 100
               },
               {
                 "type": "null"
@@ -3051,8 +4308,9 @@
           },
           "category_user": {
             "type": "string",
+            "maxLength": 50,
             "title": "Category User",
-            "description": "Loại hư hỏng do người dùng xác nhận (D00, D10, D20, D40, Repair, hoặc thủ công)"
+            "description": "Loại hư hỏng do người dùng xác nhận: D00, D10, D20, D40, Repair, Nứt đường, Ngập nước, Vật cản, Đường gồ ghề"
           },
           "severity": {
             "type": "string",
@@ -3068,7 +4326,8 @@
           "description": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 2000
               },
               {
                 "type": "null"
@@ -3093,8 +4352,20 @@
             "title": "Id"
           },
           "user_id": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "User Id"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine",
+            "default": false
           },
           "category_user": {
             "type": "string",
@@ -3153,6 +4424,33 @@
               }
             ],
             "title": "Image Url"
+          },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          },
+          "still_there_count": {
+            "type": "integer",
+            "title": "Still There Count",
+            "default": 0
+          },
+          "fixed_count": {
+            "type": "integer",
+            "title": "Fixed Count",
+            "default": 0
+          },
+          "is_expired": {
+            "type": "boolean",
+            "title": "Is Expired",
+            "default": false
           },
           "votes": {
             "$ref": "#/components/schemas/VotesSummary",
@@ -3224,6 +4522,31 @@
             "title": "Ai Predictions",
             "default": []
           },
+          "server_detections": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Detections"
+          },
+          "server_model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Model Version"
+          },
           "review_logs": {
             "items": {
               "type": "object"
@@ -3236,7 +4559,6 @@
         "type": "object",
         "required": [
           "id",
-          "user_id",
           "category_user",
           "status",
           "severity",
@@ -3253,8 +4575,20 @@
             "title": "Id"
           },
           "user_id": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "User Id"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine",
+            "default": false
           },
           "category_user": {
             "type": "string",
@@ -3314,6 +4648,33 @@
             ],
             "title": "Image Url"
           },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          },
+          "still_there_count": {
+            "type": "integer",
+            "title": "Still There Count",
+            "default": 0
+          },
+          "fixed_count": {
+            "type": "integer",
+            "title": "Fixed Count",
+            "default": 0
+          },
+          "is_expired": {
+            "type": "boolean",
+            "title": "Is Expired",
+            "default": false
+          },
           "votes": {
             "$ref": "#/components/schemas/VotesSummary",
             "default": {
@@ -3342,7 +4703,6 @@
         "type": "object",
         "required": [
           "id",
-          "user_id",
           "category_user",
           "status",
           "severity",
@@ -3357,9 +4717,59 @@
         "enum": [
           "PENDING_VERIFICATION",
           "VERIFIED",
-          "REJECTED"
+          "REJECTED",
+          "RESOLVED"
         ],
         "title": "ReportStatus"
+      },
+      "ResetCodeResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "ResetCodeResponse"
+      },
+      "ResetPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 10,
+            "title": "Code",
+            "description": "Mã một lần do quản trị viên cấp"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "New Password",
+            "description": "Mật khẩu mới, tối thiểu 8 ký tự"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code",
+          "new_password"
+        ],
+        "title": "ResetPasswordRequest"
       },
       "ReviewResponse": {
         "properties": {
@@ -3398,7 +4808,7 @@
         "properties": {
           "status": {
             "$ref": "#/components/schemas/ReportStatus",
-            "description": "Trạng thái phê duyệt mới: VERIFIED hoặc REJECTED"
+            "description": "Trạng thái mới: VERIFIED, REJECTED, hoặc RESOLVED (đã sửa)"
           },
           "reason": {
             "type": "string",
@@ -3506,8 +4916,8 @@
           },
           "travel_mode": {
             "$ref": "#/components/schemas/TravelMode",
-            "description": "Travel mode: TWO_WHEELER (default for Vietnam), DRIVE, BICYCLE, or WALK",
-            "default": "TWO_WHEELER"
+            "description": "Travel mode: DRIVE (default), BICYCLE, WALK; TWO_WHEELER requires a compatible provider",
+            "default": "DRIVE"
           }
         },
         "type": "object",
@@ -3580,7 +4990,7 @@
             },
             "type": "array",
             "title": "Routes",
-            "description": "List of real candidate routes. Exactly 1 if Google returns 1 route; 0 if unreachable."
+            "description": "List of real candidate routes. Exactly 1 if the provider returns 1 route; 0 if unreachable."
           },
           "recommended_route_id": {
             "anyOf": [
@@ -3610,7 +5020,7 @@
             "type": "string",
             "title": "Disclaimer",
             "description": "Legal and safety disclaimer required by SafeRoute AI business rules.",
-            "default": "SafeRoute AI không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế."
+            "default": "Ứng dụng không cam kết tuyến đường an toàn tuyệt đối. Luôn quan sát điều kiện giao thông thực tế."
           },
           "risk_assessment_status": {
             "anyOf": [
@@ -3795,7 +5205,7 @@
           "reason"
         ],
         "title": "RouteRiskScore",
-        "description": "Risk assessment contract provided by TV4 (PostGIS risk scorer)."
+        "description": "Points from the recorded hazards near one route."
       },
       "TokenResponse": {
         "properties": {
@@ -3849,7 +5259,7 @@
           "WALK"
         ],
         "title": "TravelMode",
-        "description": "Supported travel modes for Google Routes API."
+        "description": "Travel modes; available profiles depend on the configured routing provider."
       },
       "UserProfileResponse": {
         "properties": {
@@ -3976,8 +5386,7 @@
         "properties": {
           "vote": {
             "$ref": "#/components/schemas/VoteType",
-            "description": "Ý kiến cộng đồng: SUPPORT, OPPOSE, UNSURE (chuẩn hợp đồng TV2/TV3/TV4)",
-            "default": "SUPPORT"
+            "description": "Ý kiến cộng đồng: SUPPORT, OPPOSE, UNSURE (chuẩn hợp đồng TV2/TV3/TV4)"
           },
           "vote_type": {
             "anyOf": [
@@ -4005,6 +5414,9 @@
           }
         },
         "type": "object",
+        "required": [
+          "vote"
+        ],
         "title": "VoteCreateRequest"
       },
       "VoteResponse": {

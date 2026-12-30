@@ -35,7 +35,11 @@ public class AccountReportIntegrationTest {
         });server.start();
         SafeRouteApp app=(SafeRouteApp)RuntimeEnvironment.getApplication();
         java.lang.reflect.Field field=SafeRouteApp.class.getDeclaredField("api");field.setAccessible(true);
-        field.set(app,new com.comeforfood.saferoute.core.network.ApiClient(app,server.url("/").toString()));
+        field.set(app,new com.comeforfood.saferoute.core.network.ApiClient(app,LocalServer.url(server)));
+        // A change posted while an earlier test closed is never delivered, and blocks every later one.
+        java.lang.reflect.Field pending=androidx.lifecycle.LiveData.class.getDeclaredField("mPendingData"),none=androidx.lifecycle.LiveData.class.getDeclaredField("NOT_SET");
+        pending.setAccessible(true);none.setAccessible(true);
+        pending.set(new SessionManager(app).changes(),none.get(null));
         controller = Robolectric.buildActivity(MainActivity.class).setup();
         activity = controller.get(); settle(); activity.openMap(); settle();
     }
@@ -62,7 +66,8 @@ public class AccountReportIntegrationTest {
         assertEquals(View.GONE, activity.findViewById(R.id.mapHint).getVisibility());
         tab(R.id.nav_profile);
         assertTrue(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ProfileFragment);
-        assertEquals("USER",
+        // Role comes from the server profile and is shown in plain Vietnamese.
+        assertEquals(activity.getString(R.string.role_user_label),
                 ((TextView)activity.findViewById(R.id.tvRole)).getText().toString());
     }
     @Test public void authDoesNotCreateFakeTokensOrReviewerRole() {
@@ -88,15 +93,16 @@ public class AccountReportIntegrationTest {
         tab(R.id.nav_report);
         activity.openFeatureFragment(new com.comeforfood.saferoute.feature.reports.MyReportsFragment()); settle();
         assertEquals(View.VISIBLE, activity.findViewById(R.id.reportsUnavailable).getVisibility());
-        assertEquals(View.GONE, activity.findViewById(R.id.reportPending).getVisibility());
-        assertEquals(View.GONE, activity.findViewById(R.id.reportVerified).getVisibility());
-        activity.findViewById(R.id.btnOpenProfile).performClick(); settle();
+        // Only server data is ever listed: no sample cards while disconnected.
+        assertEquals(0, ((android.view.ViewGroup)activity.findViewById(R.id.reportRows)).getChildCount());
+        assertEquals(View.GONE, activity.findViewById(R.id.emptyState).getVisibility());
+        tab(R.id.nav_profile);
         assertEquals(R.id.nav_profile, ((BottomNavigationView)activity.findViewById(R.id.navigation)).getSelectedItemId());
     }
     @Test public void tv2RootSurvivesRecreationAndNestedBackReturnsToIt() {
         tab(R.id.nav_profile); controller.recreate(); activity=controller.get(); settle();
         assertTrue(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ProfileFragment);
-        activity.findViewById(R.id.btnFeedback).performClick(); settle();
+        activity.openFeatureFragment(new com.comeforfood.saferoute.feature.community.CommunityFeedbackFragment()); settle();
         assertNotNull(activity.findViewById(R.id.btnSendFeedback));
         activity.findViewById(R.id.btnBack).performClick(); settle();
         assertTrue(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ProfileFragment);
@@ -122,10 +128,10 @@ public class AccountReportIntegrationTest {
         tab(R.id.nav_profile);activity.findViewById(R.id.btnMyReports).performClick();settle();
         activity.findViewById(R.id.btnBack).performClick();settle();
         assertTrue(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ProfileFragment);
-        assertNotNull(activity.findViewById(R.id.btnFeedback));
+        assertNotNull(activity.findViewById(R.id.btnMyReports));
     }
     @Test public void reselectingProfileReturnsFromNestedScreenToRoot() {
-        tab(R.id.nav_profile); activity.findViewById(R.id.btnFeedback).performClick(); settle();
+        tab(R.id.nav_profile); activity.openFeatureFragment(new com.comeforfood.saferoute.feature.community.CommunityFeedbackFragment()); settle();
         assertNotNull(activity.findViewById(R.id.btnSendFeedback));
         tab(R.id.nav_profile);
         assertTrue(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ProfileFragment);
@@ -200,5 +206,98 @@ public class AccountReportIntegrationTest {
         assertNotSame("Do not display the previous photo after replacement fails",old,preview.getDrawable());
         assertSame(preview.getDrawable(),((android.widget.ImageView)activity.findViewById(R.id.reviewImage)).getDrawable());
         assertFalse(d.confirmed());
+    }
+
+    private interface Check { boolean ok(); }
+    private void await(String what, Check check) throws Exception {
+        long end=System.currentTimeMillis()+8000;
+        while(!check.ok()&&System.currentTimeMillis()<end){Thread.sleep(10);settle();}
+        assertTrue(what,check.ok());
+    }
+    private com.comeforfood.saferoute.feature.report.ReportDraft draft() {
+        return new ViewModelProvider(activity).get(com.comeforfood.saferoute.feature.report.ReportDraft.class);
+    }
+    private void signIn(String email) {
+        new SessionManager(activity).saveSession("test-only-again",email,"USER","Test user");settle();
+        activity.openSessionHome();settle();
+    }
+    @Test public void sameAccountFindsItsDraftAfterTheSessionEnds() {
+        preparedDraft();String uri=draft().image();
+        new SessionManager(activity).clearSession();settle();
+        assertTrue(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof LoginFragment);
+        signIn("user@example.invalid");
+        assertTrue("Back on the report",activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ReportWizardFragment);
+        assertEquals(uri,draft().image());assertEquals("Old draft",draft().description());
+        assertEquals(3,draft().category());assertEquals(2,draft().severity());assertEquals(7,draft().step());
+        assertNotNull(draft().point());
+    }
+    @Test public void anotherAccountNeverSeesTheDraftOfTheFirst() {
+        preparedDraft();
+        new SessionManager(activity).clearSession();settle();
+        signIn("other@example.invalid");
+        assertNull(draft().image());assertEquals("",draft().description());assertNull(draft().point());
+        assertFalse(activity.getSupportFragmentManager().findFragmentById(R.id.content) instanceof ReportWizardFragment);
+    }
+    @Test public void secondDraftAfterDiscardingStillBelongsToItsWriter() {
+        preparedDraft();discardDraft();draft().description("Second draft");
+        new SessionManager(activity).clearSession();settle();
+        signIn("other@example.invalid");
+        assertEquals("",draft().description());
+    }
+    @Test public void signingOutOnPurposeEmptiesTheDraft() {
+        preparedDraft();activity.logout();settle();
+        signIn("user@example.invalid");
+        assertNull(draft().image());assertEquals("",draft().description());
+    }
+
+    private final java.util.List<String> asked=java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    /** 45 reports, handed out in pages like the server does. */
+    private void manyReports() {
+        server.setDispatcher(new okhttp3.mockwebserver.Dispatcher() {
+            @Override public okhttp3.mockwebserver.MockResponse dispatch(okhttp3.mockwebserver.RecordedRequest request) {
+                okhttp3.HttpUrl url=request.getRequestUrl();String path=url.encodedPath();
+                if(!path.endsWith("/queue")&&!path.endsWith("/mine"))return new okhttp3.mockwebserver.MockResponse().setResponseCode(503).setBody("{}");
+                asked.add(path+"?"+url.encodedQuery());
+                String o=url.queryParameter("offset"),l=url.queryParameter("limit");
+                int offset=o==null?0:Integer.parseInt(o),limit=l==null?100:Integer.parseInt(l);
+                StringBuilder body=new StringBuilder("[");
+                for(int i=offset;i<Math.min(45,offset+limit);i++)
+                    body.append(i==offset?"":",").append(SampleBackend.report(100+i,"D40","PENDING_VERIFICATION","HIGH",1));
+                return new okhttp3.mockwebserver.MockResponse().setHeader("Content-Type","application/json").setBody(body.append("]").toString());
+            }
+        });
+    }
+    private int count(View v,String part) {
+        int n=v instanceof TextView&&((TextView)v).getText().toString().contains(part)?1:0;
+        if(v instanceof android.view.ViewGroup)for(int i=0;i<((android.view.ViewGroup)v).getChildCount();i++)n+=count(((android.view.ViewGroup)v).getChildAt(i),part);
+        return n;
+    }
+    @Test public void reviewQueueIsPagedAndShowsLocalTime() throws Exception {
+        manyReports();
+        new SessionManager(activity).saveSession("test-only-reviewer","r@example.invalid","REVIEWER","R");settle();
+        activity.openFlow(com.comeforfood.saferoute.feature.shared.FlowPageFragment.Page.REVIEW_QUEUE);settle();
+        View content=activity.findViewById(R.id.content);
+        await("First page of 30",()->count(content,"#1")==30);
+        assertEquals("No raw server time",0,count(content,"T08:"));
+        assertEquals(30,count(content,com.comeforfood.saferoute.feature.shared.DisplayText.time("2026-11-28T08:00:00Z").substring(0,13)));
+        View next=text(content,"Trang sau");assertNotNull(next);next.performClick();settle();
+        await("The other 15",()->count(content,"#1")==15);
+        assertEquals(1,count(content,"#144"));
+    }
+    @Test public void myReportsLoadsOlderOnesOnRequest() throws Exception {
+        manyReports();userFixture();
+        activity.openFeatureFragment(new com.comeforfood.saferoute.feature.reports.MyReportsFragment());settle();
+        android.view.ViewGroup rows=activity.findViewById(R.id.reportRows);
+        await("First 30",()->rows.getChildCount()==30);
+        View more=text(activity.findViewById(R.id.content),"Xem thêm");
+        assertNotNull(more);assertEquals(View.VISIBLE,more.getVisibility());
+        more.performClick();settle();
+        await("All 45",()->rows.getChildCount()==45);
+        assertEquals("Nothing more to load",View.GONE,more.getVisibility());
+        assertTrue(asked.toString(),asked.get(asked.size()-1).contains("offset=30"));
+    }
+    @Test public void accountPageHasNoFeedbackEntryThatLeadsNowhere() {
+        userFixture();tab(R.id.nav_profile);
+        assertNull(text(activity.findViewById(R.id.content),"Góp ý báo cáo"));
     }
 }

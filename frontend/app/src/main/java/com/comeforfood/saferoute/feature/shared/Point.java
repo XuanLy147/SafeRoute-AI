@@ -22,5 +22,12 @@ public final class Point implements Serializable {
         return other != null && Math.abs(latitude - other.latitude) < 0.000001
                 && Math.abs(longitude - other.longitude) < 0.000001;
     }
+    /** Great-circle distance. */
+    public double metersTo(Point other) {
+        double a = Math.toRadians(latitude), b = Math.toRadians(other.latitude);
+        double h = Math.pow(Math.sin((b - a) / 2), 2)
+                + Math.cos(a) * Math.cos(b) * Math.pow(Math.sin(Math.toRadians(other.longitude - longitude) / 2), 2);
+        return 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, h)));
+    }
     public String format() { return String.format(Locale.US, "%.6f, %.6f", latitude, longitude); }
 }

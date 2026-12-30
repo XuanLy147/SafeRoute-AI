@@ -13,7 +13,7 @@ import com.comeforfood.saferoute.databinding.FragmentWelcomeBinding;
 
 /**
  * Screen 1: Splash / Welcome Screen (Owned by TV2)
- * Features SafeRoute Logo, Slogan "Cùng bạn về nhà an toàn", and "Bắt đầu" CTA
+ * Features Saro logo, Slogan "Cùng bạn đi đường an toàn", and "Bắt đầu" CTA
  */
 public class WelcomeFragment extends Fragment {
 

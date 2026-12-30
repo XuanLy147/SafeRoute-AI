@@ -3,25 +3,50 @@ package com.comeforfood.saferoute.feature.map;
 import android.content.Context;
 import com.comeforfood.saferoute.R;
 import com.comeforfood.saferoute.feature.shared.MapsSupport;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
-import java.util.ArrayList;
+import org.maplibre.android.annotations.Icon;
+import org.maplibre.android.annotations.IconFactory;
+import org.maplibre.android.annotations.Marker;
+import org.maplibre.android.annotations.MarkerOptions;
+import org.maplibre.android.maps.MapLibreMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class HazardMarkerRenderer {
-    private final List<Marker> markers = new ArrayList<>();
-    public void render(Context context, GoogleMap map, List<Hazard> reports) {
+    // Annotation IDs are only unique inside one map. Never share this lookup globally.
+    private final Map<Marker, Hazard> hazards = new HashMap<>();
+    private final Map<String, Icon> icons = new HashMap<>();
+
+    public Hazard hazard(Marker marker) {
+        return hazards.get(marker);
+    }
+
+    public void render(Context context, MapLibreMap map, List<Hazard> reports) {
         clear();
         for (Hazard report : reports) {
             if (report.status == Hazard.Status.REJECTED) continue;
-            boolean verified = report.status == Hazard.Status.VERIFIED;
-            Marker marker = map.addMarker(new MarkerOptions().position(MapsSupport.latLng(report.point))
-                    .title(report.title).snippet(report.type.label + " · " + context.getString(verified ? R.string.verified : R.string.pending))
-                    .icon(BitmapDescriptorFactory.defaultMarker(verified ? BitmapDescriptorFactory.HUE_AZURE : BitmapDescriptorFactory.HUE_ORANGE)));
-            if (marker != null) { marker.setTag(report); markers.add(marker); }
+            Marker marker = map.addMarker(new MarkerOptions()
+                    .position(MapsSupport.latLng(report.point))
+                    .icon(icon(context, report))
+                    .title(report.title)
+                    .snippet(context.getString(report.status == Hazard.Status.VERIFIED
+                            ? R.string.verified : R.string.pending)));
+            if (marker != null) hazards.put(marker, report);
         }
     }
-    public void clear() { for (Marker marker : markers) marker.remove(); markers.clear(); }
+
+    private Icon icon(Context context, Hazard report) {
+        String key = report.severity.name() + ":" + HazardStyle.verified(report);
+        Icon cached = icons.get(key);
+        if (cached == null) {
+            cached = IconFactory.getInstance(context).fromBitmap(HazardStyle.marker(context, report));
+            icons.put(key, cached);
+        }
+        return cached;
+    }
+
+    public void clear() {
+        for (Marker marker : hazards.keySet()) marker.remove();
+        hazards.clear();
+    }
 }

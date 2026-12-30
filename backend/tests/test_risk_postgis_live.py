@@ -13,8 +13,6 @@ from sqlalchemy.engine import make_url
 from app.db.geo import make_point
 from app.db.session import SessionLocal
 from app.models.entities import Report, ReportStatus, User, UserRole
-from app.modules.risk.postgis_adapter import KeyedPostgisRiskAdapter, PostgisRiskAdapter
-from app.modules.risk.scoring import RiskPolicy
 from app.modules.routing.schemas import RouteCandidate
 
 
@@ -32,7 +30,7 @@ def db():
         session = SessionLocal(bind=conn, join_transaction_mode="create_savepoint")
         try:
             assert conn.scalar(text("SELECT PostGIS_Version()"))
-            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003_role_audit"
+            assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0006_email_lowercase"
             yield session
         finally:
             session.close()
@@ -58,30 +56,6 @@ def insert_reports(db):
             )
         )
     db.flush()
-
-
-def scorer(db, radius=50):
-    return PostgisRiskAdapter(
-        db, RiskPolicy("MOCK_FOR_DEV-spatial", {"HIGH": 4}, 0), radius_m=radius, medium_min=2, high_min=8
-    )
-
-
-def test_real_near_far_parallel_and_statuses(db):
-    insert_reports(db)
-    result = scorer(db).evaluate_by_id([route("near", 106), route("parallel", 106.01)])
-    assert result["near"].score == 4
-    assert result["near"].hazards_count == 2
-    assert result["near"].pending_hazards_count == 1
-    assert result["parallel"].score == 0
-    assert set(result) == {"near", "parallel"}
-
-
-def test_shared_hazard_counts_once_per_route(db):
-    insert_reports(db)
-    a, b = route("a", 106), route("b", 106.001)
-    a.coordinates = a.coordinates + list(reversed(a.coordinates))
-    result = scorer(db, radius=200).evaluate_routes([a, b])
-    assert [item.score for item in result] == [4, 4]
 
 
 def test_geography_srid_axis_and_index(db):
@@ -110,42 +84,7 @@ def test_meter_distance_with_projected_point(db):
     assert tuple(result) == (True, False)
 
 
-def test_keyed_draft_policy_25m_with_boundary_reports(db):
-    insert_reports(db)
-    user_id = db.scalar(text("SELECT id FROM users WHERE email='tv4-spatial-fixture@example.invalid'"))
-    for meters in (24, 26):
-        lon, lat = db.execute(
-            text("""
-            SELECT ST_X(p::geometry), ST_Y(p::geometry)
-            FROM (SELECT ST_Project(ST_SetSRID(ST_MakePoint(106,10.005),4326)::geography,
-                                   :meters, pi()/2) p) s
-        """),
-            {"meters": meters},
-        ).one()
-        db.add(
-            Report(
-                user_id=user_id,
-                category_user="D40",
-                severity="HIGH",
-                status=ReportStatus.VERIFIED,
-                location=make_point(lon, lat),
-            )
-        )
-    db.flush()
-    # These are test policy values, not an approved production configuration.
-    keyed = KeyedPostgisRiskAdapter(
-        db, RiskPolicy("DRAFT-25m-0.5-2-6", {"HIGH": 4}, 0.5), radius_m=25, medium_min=2, high_min=6
-    )
-    result = keyed.evaluate_routes([route("far", 106.01), route("near", 106)])
-    assert list(result) == ["far", "near"]
-    assert result["far"].score == 0
-    # Base verified 4 + pending 2 + report 24m away 4; 26m/rejected excluded.
-    assert (result["near"].score, result["near"].level) == (10, "HIGH")
-    assert result["near"].hazards_count == 3
-    assert result["near"].pending_hazards_count == 1
-
-
-def test_route_evidence_without_scoring_policy(db):
+def test_route_evidence_near_and_far(db):
     from app.modules.routing.hazards import attach_route_hazards
     from app.modules.routing.polyline import encode_polyline
     from app.modules.routing.schemas import EvaluatedRoute

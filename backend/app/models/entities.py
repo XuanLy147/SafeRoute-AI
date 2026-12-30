@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from geoalchemy2 import Geography
 from sqlalchemy import (
+    CheckConstraint,
     Column,
     DateTime,
     Enum,
@@ -33,6 +34,8 @@ class ReportStatus(str, enum.Enum):
     PENDING_VERIFICATION = "PENDING_VERIFICATION"
     VERIFIED = "VERIFIED"
     REJECTED = "REJECTED"
+    # A verified hazard that has since been repaired. Not the AI class `Repair`.
+    RESOLVED = "RESOLVED"
 
 
 class VoteType(str, enum.Enum):
@@ -50,6 +53,13 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     role = Column(Enum(UserRole, name="user_role_enum"), nullable=False, default=UserRole.USER)
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    # Raised by a password change or deletion: tokens issued before stop working.
+    token_version = Column(Integer, nullable=False, default=0, server_default="0")
+    reset_code_hash = Column(String(64), nullable=True)
+    reset_code_expires_at = Column(DateTime(timezone=True), nullable=True)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (CheckConstraint("email = lower(email)", name="ck_users_email_lowercase"),)
 
 
 # 2. Bảng reports (Có PostGIS Geography Point 4326 + GiST Index)
@@ -69,11 +79,18 @@ class Report(Base):
     location = Column(Geography(geometry_type="POINT", srid=4326, spatial_index=True), nullable=False)
     observed_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
     description = Column(Text, nullable=True)
+    # Last time another user said the hazard is still there.
+    last_confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    # Chosen by the client: sending the same report again returns the first one.
+    client_request_id = Column(String(36), nullable=True)
 
+    __table_args__ = (UniqueConstraint("user_id", "client_request_id", name="uq_report_user_request"),)
     images = relationship("ReportImage", back_populates="report", cascade="all, delete-orphan")
     predictions = relationship("AiPrediction", back_populates="report", cascade="all, delete-orphan")
     votes = relationship("CommunityVote", back_populates="report", cascade="all, delete-orphan")
     review_logs = relationship("ReviewLog", back_populates="report", cascade="all, delete-orphan")
+    condition_checks = relationship("ReportConditionCheck", cascade="all, delete-orphan")
+    notifications = relationship("Notification", cascade="all, delete-orphan")
 
 
 # 3. Bảng report_images (Lưu metadata + object_key, không lưu blob)
@@ -96,8 +113,11 @@ class AiPrediction(Base):
     id = Column(Integer, primary_key=True, index=True)
     report_id = Column(Integer, ForeignKey("reports.id", ondelete="CASCADE"), nullable=True)
     model_version = Column(String(100), nullable=False)
+    # CLIENT: detections the user confirmed in the app. SERVER: the backend's own check.
+    source = Column(String(20), nullable=False, default="CLIENT", server_default="CLIENT")
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
+    __table_args__ = (CheckConstraint("source IN ('CLIENT', 'SERVER')", name="ck_ai_predictions_source"),)
     report = relationship("Report", back_populates="predictions")
     detections = relationship("AiDetection", back_populates="prediction", cascade="all, delete-orphan")
 
@@ -140,6 +160,38 @@ class ReviewLog(Base):
     created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     report = relationship("Report", back_populates="review_logs")
+
+
+class ReportConditionCheck(Base):
+    """What a user last saw at a verified hazard. One answer per person, replaceable."""
+
+    __tablename__ = "report_condition_checks"
+    id = Column(Integer, primary_key=True)
+    report_id = Column(Integer, ForeignKey("reports.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    state = Column(String(20), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("report_id", "user_id", name="uq_condition_report_user"),
+        CheckConstraint("state IN ('STILL_THERE', 'FIXED')", name="ck_condition_state"),
+    )
+
+
+class Notification(Base):
+    """A decision about a report, for the person who sent it."""
+
+    __tablename__ = "notifications"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    report_id = Column(Integer, ForeignKey("reports.id", ondelete="CASCADE"), nullable=False)
+    kind = Column(String(20), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    read_at = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("kind IN ('VERIFIED', 'REJECTED', 'RESOLVED')", name="ck_notification_kind"),
+    )
 
 
 # 8. Bảng risk_weights (Cấu hình trọng số cho TV5 tính Risk Score)

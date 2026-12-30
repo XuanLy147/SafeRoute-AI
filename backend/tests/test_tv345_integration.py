@@ -1,7 +1,6 @@
 """Real PostgreSQL/PostGIS HTTP integration, with explicit upstream fault injection."""
 
 import io
-import json
 from unittest.mock import Mock
 
 import pytest
@@ -15,22 +14,13 @@ from app.core.security import create_access_token
 from app.db.session import get_db
 from app.main import app
 from app.models.entities import AiDetection, Report, ReportImage, ReviewLog, User, UserRole
-from app.modules.routing.adapter import GoogleRoutesAdapter
+from app.modules.routing.osrm_adapter import OsrmRoutesAdapter
 from tests.test_risk_postgis_live import insert_reports, route
-
-DRAFT = dict(
-    revision="DEMO-2026-11-07",
-    approved=False,
-    severity_weights={"LOW": 1, "MEDIUM": 2, "HIGH": 4},
-    pending_multiplier=0.5,
-    radius_meters=25,
-    medium_min=2,
-    high_min=6,
-)
 
 
 @pytest.fixture
 def http(db, monkeypatch, tmp_path):
+    monkeypatch.setenv("ROUTING_PROVIDER", "osrm")
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
     previous = app.dependency_overrides.copy()
 
@@ -74,7 +64,10 @@ def test_private_image_format_ownership_and_content(http, db, fmt, mime, suffix)
     row = db.scalar(select(ReportImage).where(ReportImage.owner_id == user["user_id"]))
     assert row.object_key.endswith(suffix) and row.mime == mime
     got = http.get(data["url"], headers=headers)
-    assert got.status_code == 200 and got.content == content
+    # Stored copy is re-encoded without metadata: same format and size, new bytes.
+    assert got.status_code == 200
+    stored = Image.open(io.BytesIO(got.content))
+    assert stored.format == fmt and stored.size == (24, 24)
     assert got.headers["content-type"] == mime
     assert got.headers["cache-control"] == "private, no-store"
     assert http.get(data["url"]).status_code == 401
@@ -140,73 +133,72 @@ def test_report_confirmed_detections_audit_and_transaction(http, db, monkeypatch
     assert detail["ai_detections"] == [detection]
     assert detail["model_version"] == "USER_CONFIRMED"
     assert detail["created_at"] == detail["observed_at"]
+    own_vote = http.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote_type": "OPPOSE"})
+    assert own_vote.status_code == 403
+    _, voter = account(http, "voter@example.com")
     for vote in ("OPPOSE", "SUPPORT"):
-        response = http.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote_type": vote})
+        response = http.post(f"/api/v1/reports/{id_}/votes", headers=voter, json={"vote_type": vote})
         assert response.status_code == (201 if vote == "OPPOSE" else 409)
     assert db.get(Report, id_).status.value == "PENDING_VERIFICATION"
     db.get(User, user["user_id"]).role = UserRole.REVIEWER
     db.flush()
-    response = http.patch(
-        f"/api/v1/reports/{id_}/status", headers=headers, json={"status": "REJECTED", "reason": "Test rejection"}
-    )
+    rejection = {"status": "REJECTED", "reason": "Test rejection"}
+    assert http.patch(f"/api/v1/reports/{id_}/status", headers=headers, json=rejection).status_code == 403
+    reviewer, review = account(http, "reviewer@example.com")
+    db.get(User, reviewer["user_id"]).role = UserRole.REVIEWER
+    db.flush()
+    response = http.patch(f"/api/v1/reports/{id_}/status", headers=review, json=rejection)
     assert response.status_code == 200
     assert (
         http.patch(
-            f"/api/v1/reports/{id_}/status", headers=headers, json={"status": "VERIFIED", "reason": "Repeat review"}
+            f"/api/v1/reports/{id_}/status", headers=review, json={"status": "VERIFIED", "reason": "Repeat review"}
         ).status_code
         == 409
     )
     assert http.get("/api/v1/reports?status=REJECTED").json() == []
-    detail = http.get(f"/api/v1/reports/{id_}").json()
+    assert http.get(f"/api/v1/reports/{id_}").status_code == 404  # rejected: not public
+    detail = http.get(f"/api/v1/reports/{id_}", headers=headers).json()
     assert detail["audit_logs"][0]["new_status"] == "REJECTED"
     assert db.scalar(select(func.count()).select_from(ReviewLog)) == 1
 
 
-def test_http_real_postgis_keyed_routes(http, db, monkeypatch):
-    insert_reports(db)
-    monkeypatch.setattr(settings, "RISK_POLICY_JSON", json.dumps(DRAFT))
+COMPARE = {"origin": {"latitude": 10, "longitude": 106}, "destination": {"latitude": 10.01, "longitude": 106}}
+
+
+def provide(monkeypatch, *candidates):
     from app.modules.routing.polyline import encode_polyline
-    candidates = [route("far", 106.01), route("near", 106)]
+
     for candidate in candidates:
         candidate.polyline = encode_polyline(candidate.coordinates)
-    monkeypatch.setattr(GoogleRoutesAdapter, "compute_routes", lambda *a, **kw: candidates)
-    result = http.post(
-        "/api/v1/routes/compare",
-        json={"origin": {"latitude": 10, "longitude": 106}, "destination": {"latitude": 10.01, "longitude": 106}},
-    )
-    assert result.status_code == 200, result.text
-    data = result.json()
-    assert [(r["id"], r["risk"]["score"]) for r in data["routes"]] == [("far", 0), ("near", 6)]
+    monkeypatch.setattr(OsrmRoutesAdapter, "compute_routes", lambda *a, **kw: list(candidates))
+
+
+@pytest.mark.parametrize("environment", ["development", "production"])
+def test_every_environment_recommends_by_recorded_hazards(http, db, monkeypatch, environment):
+    monkeypatch.setattr(settings, "ENVIRONMENT", environment)
+    insert_reports(db)
+    far = route("far", 106.01)
+    far.duration_seconds = 70  # Slower, yet within the 20% detour limit.
+    near = route("near", 106)
+    provide(monkeypatch, near, far)
+    data = http.post("/api/v1/routes/compare", json=COMPARE).json()
+    assert [(r["id"], r["risk"]["score"]) for r in data["routes"]] == [("near", 6), ("far", 0)]
     assert data["risk_assessment_status"] == "AVAILABLE"
+    assert data["risk_policy_status"] == "EXPERIMENTAL"
+    assert data["recommendation_basis"] == "SAFETY_LOWEST_RISK"
     assert data["recommended_route_id"] == "far"
-    monkeypatch.setattr(settings, "RISK_POLICY_JSON", None)
-    result = http.post(
-        "/api/v1/routes/compare",
-        json={"origin": {"latitude": 10, "longitude": 106}, "destination": {"latitude": 10.01, "longitude": 106}},
-    )
-    assert result.json()["risk_assessment_status"] == "AVAILABLE"
-    assert result.json()["risk_policy_status"] == "EXPERIMENTAL"
-    near = result.json()["routes"][1]
-    assert len(near["nearby_hazards"]) == near["risk"]["hazards_count"] == 1
-    assert near["nearby_hazards"][0]["source_report_ids"]
-    assert near["severity_counts"]["HIGH"] == near["verified_high_count"] == 1
-    monkeypatch.setattr(settings, "RISK_POLICY_JSON", '{"revision":"invalid"}')
-    assert (
-        http.post(
-            "/api/v1/routes/compare",
-            json={"origin": {"latitude": 10, "longitude": 106}, "destination": {"latitude": 10.01, "longitude": 106}},
-        ).status_code
-        == 503
-    )
+    hazards = data["routes"][0]["nearby_hazards"]
+    # The verified and the pending report are one pothole.
+    assert len(hazards) == 1 and hazards[0]["status"] == "VERIFIED" and len(hazards[0]["source_report_ids"]) == 2
 
 
-def test_draft_policy_cannot_enable_production(monkeypatch):
-    from app.modules.risk.policy import load_policy
-
-    monkeypatch.setattr(settings, "RISK_POLICY_JSON", json.dumps(DRAFT))
-    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
-    with pytest.raises(ValueError):
-        load_policy()
+def test_failed_hazard_lookup_keeps_routes_and_never_claims_low_risk(http, monkeypatch):
+    provide(monkeypatch, route("a", 106), route("b", 106.01))
+    monkeypatch.setattr("app.modules.routing.router.attach_route_hazards", Mock(side_effect=RuntimeError("db")))
+    data = http.post("/api/v1/routes/compare", json=COMPARE).json()
+    assert data["risk_assessment_status"] == "UNAVAILABLE"
+    assert data["recommendation_basis"] == "DURATION_ETA_ONLY"
+    assert all(r["risk"] is None and r["nearby_hazards"] is None for r in data["routes"])
 
 
 def test_truncated_image_and_storage_failure(http, monkeypatch):
@@ -239,11 +231,12 @@ def test_review_audit_is_atomic_on_commit_failure(http, db, monkeypatch):
     )
     assert created.status_code == 201
     id_ = created.json()["id"]
-    db.get(User, user["user_id"]).role = UserRole.REVIEWER
+    reviewer, review = account(http, "atomic-reviewer@example.com")
+    db.get(User, reviewer["user_id"]).role = UserRole.REVIEWER
     db.commit()
     monkeypatch.setattr(db, "commit", Mock(side_effect=OperationalError("write", {}, RuntimeError("fault"))))
     result = http.patch(
-        f"/api/v1/reports/{id_}/status", headers=headers, json={"status": "VERIFIED", "reason": "Synthetic review"}
+        f"/api/v1/reports/{id_}/status", headers=review, json={"status": "VERIFIED", "reason": "Synthetic review"}
     )
     assert result.status_code == 503
     db.expire_all()
@@ -279,17 +272,18 @@ def test_actual_commits_survive_new_http_client_and_db_connection(monkeypatch, t
         )
         assert report.status_code == 201
         id_ = report.json()["id"]
+        reviewer, review = account(client, "restart-reviewer@example.com")
         assert (
-            client.post(f"/api/v1/reports/{id_}/votes", headers=headers, json={"vote_type": "UNSURE"}).status_code
+            client.post(f"/api/v1/reports/{id_}/votes", headers=review, json={"vote_type": "UNSURE"}).status_code
             == 201
         )
     with SessionLocal.begin() as session:
-        session.get(User, user["user_id"]).role = UserRole.REVIEWER
+        session.get(User, reviewer["user_id"]).role = UserRole.REVIEWER
     with TestClient(app) as client:
         assert (
             client.patch(
                 f"/api/v1/reports/{id_}/status",
-                headers=headers,
+                headers=review,
                 json={"status": "VERIFIED", "reason": "Durability fixture"},
             ).status_code
             == 200
@@ -324,51 +318,13 @@ def test_map_bounds_and_rejected_filter(http, db):
     assert len(http.get("/api/v1/reports?limit=1").json()) == 1
 
 
-@pytest.mark.parametrize("value", [float("inf"), float("nan"), -1])
-def test_invalid_score_cannot_become_available(value):
-    from app.modules.routing.schemas import LatLng, RouteRiskScore
-    from app.modules.routing.service import RoutingService
-
-    provider = Mock()
-    provider.compute_routes.return_value = [route("one", 106)]
-    scorer = Mock(spec=["evaluate_by_id"])
-    scorer.evaluate_by_id.return_value = {
-        "one": RouteRiskScore.model_construct(
-            score=value,
-            level="LOW",
-            hazards_count=0,
-            verified_hazards_count=0,
-            pending_hazards_count=0,
-            reason="invalid",
-        )
-    }
-    result = RoutingService(provider, scorer).compare_routes(
-        LatLng(latitude=10, longitude=106), LatLng(latitude=10.01, longitude=106)
-    )
-    assert result.risk_assessment_status == "INVALID"
-    assert result.routes[0].risk is None
-
-def test_http_experimental_scoring_does_not_override_production_gate(http, monkeypatch):
-    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
-    monkeypatch.setattr(settings, "RISK_POLICY_JSON", None)
-    from app.modules.routing.polyline import encode_polyline
-    candidate=route("only",106)
-    candidate.polyline=encode_polyline(candidate.coordinates)
-    monkeypatch.setattr(GoogleRoutesAdapter,"compute_routes",lambda *a,**kw:[candidate])
-    result=http.post("/api/v1/routes/compare",json={
-        "origin":{"latitude":10,"longitude":106},"destination":{"latitude":10.01,"longitude":106}})
-    assert result.status_code==200
-    assert result.json()["risk_assessment_status"]=="UNAVAILABLE"
-    assert result.json()["risk_policy_revision"] is None
-
-
 def test_http_review_changes_next_assessment_consistently(http, db, monkeypatch):
     insert_reports(db)
     from app.models.entities import ReportStatus
     from app.modules.routing.polyline import encode_polyline
     candidate=route("only",106)
     candidate.polyline=encode_polyline(candidate.coordinates)
-    monkeypatch.setattr(GoogleRoutesAdapter,"compute_routes",lambda *a,**kw:[candidate])
+    monkeypatch.setattr(OsrmRoutesAdapter,"compute_routes",lambda *a,**kw:[candidate])
     payload={"origin":{"latitude":10,"longitude":106},"destination":{"latitude":10.01,"longitude":106}}
     first=http.post("/api/v1/routes/compare",json=payload).json()["routes"][0]
     assert first["risk"]["score"]==6

@@ -14,6 +14,11 @@ public class ReportDto implements Serializable {
     public static final String STATUS_PENDING = "PENDING_VERIFICATION";
     public static final String STATUS_VERIFIED = "VERIFIED";
     public static final String STATUS_REJECTED = "REJECTED";
+    /** A verified hazard that has since been repaired. */
+    public static final String STATUS_RESOLVED = "RESOLVED";
+
+    public static final String CONDITION_STILL_THERE = "STILL_THERE";
+    public static final String CONDITION_FIXED = "FIXED";
 
     public static final String VOTE_SUPPORT = "SUPPORT";
     public static final String VOTE_OPPOSE = "OPPOSE";
@@ -22,6 +27,15 @@ public class ReportDto implements Serializable {
     public static class CreateRequest implements Serializable {
         @SerializedName("model_version") private String modelVersion;
         public void setModelVersion(String version){modelVersion=version;}
+        /** Same id = same report: the server returns the saved one instead of a duplicate. */
+        @SerializedName("client_request_id") private String clientRequestId;
+        /** Set only when the report is sent later than it was made. */
+        @SerializedName("observed_at") private String observedAt;
+        public String getClientRequestId() { return clientRequestId; }
+        public void setClientRequestId(String id) { clientRequestId = id; }
+        public String getObservedAt() { return observedAt; }
+        public void setObservedAt(String time) { observedAt = time; }
+        public void setImageId(String id) { imageId = id; }
         @SerializedName("image_id")
         private String imageId;
 
@@ -100,6 +114,17 @@ public class ReportDto implements Serializable {
         public String getReviewerNote() { return reviewerNote; }
     }
 
+    /** What a user sees at a verified hazard now. Also the shape of the answer. */
+    public static class Condition implements Serializable {
+        @SerializedName("state") private final String state;
+        @SerializedName("still_there_count") private int stillThere;
+        @SerializedName("fixed_count") private int fixed;
+        public Condition(String state) { this.state = state; }
+        public String getState() { return state; }
+        public int getStillThere() { return stillThere; }
+        public int getFixed() { return fixed; }
+    }
+
     public static class AuditLogEntry implements Serializable {
         @SerializedName("reviewer_id")
         private String reviewerId;
@@ -136,7 +161,10 @@ public class ReportDto implements Serializable {
         private String id;
 
         @SerializedName("user_id")
-        private String userId;
+        private String userId; // null unless the viewer sent it or reviews
+
+        @SerializedName("is_mine")
+        private boolean mine;
 
         @SerializedName("reporter_name")
         private String reporterName;
@@ -180,8 +208,24 @@ public class ReportDto implements Serializable {
         @SerializedName("unsure_votes")
         private int unsureVotes;
 
+        @SerializedName("last_confirmed_at")
+        private String lastConfirmedAt;
+
+        @SerializedName("still_there_count")
+        private int stillThereCount;
+
+        @SerializedName("fixed_count")
+        private int fixedCount;
+
+        @SerializedName("is_expired")
+        private boolean expired;
+
         @SerializedName("model_version")
         private String modelVersion;
+
+        /** The server's own check of the stored photo: null if not run, empty if nothing found. */
+        @SerializedName("server_detections")
+        private List<DetectionDto> serverDetections;
 
         @SerializedName("audit_logs")
         private List<AuditLogEntry> auditLogs;
@@ -208,6 +252,14 @@ public class ReportDto implements Serializable {
 
         public String getId() { return id; }
         public String getUserId() { return userId; }
+        /** The signed-in viewer sent this report: no self-vote, no self-review. */
+        public boolean isMine() { return mine; }
+        public String getLastConfirmedAt() { return lastConfirmedAt; }
+        public int getStillThereCount() { return stillThereCount; }
+        public int getFixedCount() { return fixedCount; }
+        /** Too old without a new confirmation: no longer on the public map. */
+        public boolean isExpired() { return expired; }
+        public List<DetectionDto> getServerDetections() { return serverDetections; }
         public String getReporterName() { return reporterName != null ? reporterName : "Người dùng cộng đồng"; }
         public String getCategoryUser() { return categoryUser; }
         public String getStatus() { return status; }
@@ -233,6 +285,7 @@ public class ReportDto implements Serializable {
         public String getStatusDisplay() {
             if (STATUS_VERIFIED.equalsIgnoreCase(status)) return "Đã xác minh";
             if (STATUS_REJECTED.equalsIgnoreCase(status)) return "Từ chối";
+            if (STATUS_RESOLVED.equalsIgnoreCase(status)) return "Đã sửa";
             return "Chờ xác minh";
         }
     }

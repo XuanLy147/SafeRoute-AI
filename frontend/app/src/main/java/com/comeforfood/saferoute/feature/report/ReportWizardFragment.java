@@ -15,8 +15,10 @@ import com.comeforfood.saferoute.R;
 import com.comeforfood.saferoute.databinding.FragmentReportWizardBinding;
 import com.comeforfood.saferoute.feature.shared.*;
 import com.comeforfood.saferoute.feature.reports.MyReportsFragment;
-import com.google.android.gms.maps.*;
-import com.google.android.gms.maps.model.*;
+import org.maplibre.android.maps.*;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.*;
+import org.maplibre.android.annotations.*;
 import com.google.android.material.snackbar.Snackbar;
 import java.io.File;
 
@@ -27,7 +29,7 @@ public class ReportWizardFragment extends LocationAwareFragment {
     private boolean busy;
     private String previewUri;
     private retrofit2.Call<com.comeforfood.saferoute.core.model.DetectionDto.DetectionResponse> detectionCall;
-    private GoogleMap map;
+    private MapLibreMap map;
     private Marker pin;
     private String[] categories, severities;
     private com.comeforfood.saferoute.feature.shared.MapRoutingDataSource.Request manualAddressRequest;
@@ -66,13 +68,19 @@ public class ReportWizardFragment extends LocationAwareFragment {
         categories=getResources().getStringArray(R.array.report_categories);
         severities=getResources().getStringArray(R.array.report_severities);
         for(int i=0;i<categories.length;i++) {
-            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(categories[i]); radio.setMinHeight(dp(48));radio.setBackgroundResource(R.drawable.bg_option);radio.setPadding(dp(12),dp(6),dp(12),dp(6));
-            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(-1,-2);optionParams.bottomMargin=dp(4);
+            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(categories[i]); radio.setButtonDrawable(null);radio.setMinHeight(dp(54));radio.setBackgroundResource(R.drawable.bg_option);radio.setPadding(dp(18),dp(6),dp(18),dp(6));radio.setTextColor(requireContext().getColor(R.color.ink));
+            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(-1,-2);optionParams.bottomMargin=dp(8);
             binding.categoryOptions.addView(radio,optionParams); if(i==draft.category()) radio.setChecked(true);
         }
         for(int i=0;i<severities.length;i++) {
-            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(severities[i]); radio.setMinHeight(dp(48));radio.setBackgroundResource(R.drawable.bg_option);radio.setPadding(dp(12),dp(6),dp(12),dp(6));
-            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(-1,-2);optionParams.bottomMargin=dp(4);
+            RadioButton radio=new RadioButton(requireContext()); radio.setId(View.generateViewId()); radio.setText(severities[i]); radio.setBackgroundResource(R.drawable.bg_option);
+            // Three tiles with the sign each level gets on the map.
+            com.comeforfood.saferoute.feature.map.Hazard.Severity level=com.comeforfood.saferoute.feature.map.Hazard.Severity.values()[i];
+            android.graphics.drawable.Drawable sign=new com.comeforfood.saferoute.feature.map.HazardSign(requireContext(),level,true,com.comeforfood.saferoute.feature.map.HazardSign.mapSize(level));
+            sign.setBounds(0,0,sign.getIntrinsicWidth(),sign.getIntrinsicHeight());
+            radio.setButtonDrawable(null);radio.setCompoundDrawables(null,sign,null,null);radio.setGravity(android.view.Gravity.CENTER_HORIZONTAL|android.view.Gravity.BOTTOM);
+            radio.setMinHeight(dp(92));radio.setPadding(dp(4),dp(10),dp(4),dp(10));radio.setTextAppearance(R.style.TextAppearance_SafeRoute_TitleSmall);radio.setTextColor(requireContext().getColor(R.color.ink));
+            android.widget.RadioGroup.LayoutParams optionParams=new android.widget.RadioGroup.LayoutParams(0,-1,1f);if(i>0)optionParams.setMarginStart(dp(8));
             binding.severityOptions.addView(radio,optionParams); if(i==draft.severity()) radio.setChecked(true);
         }
         binding.categoryOptions.setOnCheckedChangeListener((group,id)->draft.category(group.indexOfChild(group.findViewById(id))));
@@ -145,28 +153,15 @@ public class ReportWizardFragment extends LocationAwareFragment {
         binding.btnRetryReport.setOnClickListener(v->submit());
         binding.btnEditReport.setOnClickListener(v->go(5));
         binding.btnEditFailed.setOnClickListener(v->go(6));
-        com.google.android.material.button.MaterialButton inspect=new com.google.android.material.button.MaterialButton(requireContext());inspect.setText("Kiểm tra Báo cáo của tôi");binding.stepFailure.addView(inspect);inspect.setOnClickListener(v->((MainActivity)requireActivity()).openFeatureFragment(new MyReportsFragment()));
-        com.google.android.material.button.MaterialButton login=new com.google.android.material.button.MaterialButton(requireContext());login.setText("Đăng nhập / đổi tài khoản");binding.stepFailure.addView(login);login.setOnClickListener(v->((MainActivity)requireActivity()).openFeatureFragment(new com.comeforfood.saferoute.feature.auth.LoginFragment()));
-        com.google.android.material.button.MaterialButton discard=new com.google.android.material.button.MaterialButton(requireContext());discard.setText("Bỏ bản nháp để tạo báo cáo mới");binding.stepFailure.addView(discard);discard.setOnClickListener(v->new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Bỏ bản nháp?").setMessage("Nếu lần gửi trước chưa rõ kết quả, hãy kiểm tra Báo cáo của tôi để tránh gửi trùng.").setNegativeButton("Giữ bản nháp",null).setPositiveButton("Đã kiểm tra, bỏ bản nháp",(dialog,which)->{cancelManualAddressSearch();cancelLocationAddressLookup();manualPoint.setText("");draft.clear();go(1);}).show());
+        binding.btnQueueReport.setOnClickListener(v->queue());
+        binding.btnInspectReports.setOnClickListener(v->((MainActivity)requireActivity()).openFeatureFragment(new MyReportsFragment()));
+        binding.btnFailureLogin.setOnClickListener(v->((MainActivity)requireActivity()).openFeatureFragment(new com.comeforfood.saferoute.feature.auth.LoginFragment()));
+        binding.btnDiscardDraft.setOnClickListener(v->new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext()).setTitle("Bỏ bản nháp?").setMessage("Nếu lần gửi trước chưa rõ kết quả, hãy kiểm tra Báo cáo của tôi để tránh gửi trùng.").setNegativeButton("Giữ bản nháp",null).setPositiveButton("Đã kiểm tra, bỏ bản nháp",(dialog,which)->{cancelManualAddressSearch();cancelLocationAddressLookup();manualPoint.setText("");draft.clear();go(1);}).show());
         if(MapsSupport.configured(requireContext())) MapsSupport.attach(this,R.id.reportMap,ready->{
             map=ready;
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(10.7554,106.6782),13));
-            map.setOnMapClickListener(p->{draft.point(new Point(p.latitude,p.longitude));renderPoint();});
-            map.setOnPoiClickListener(poi->{
-                Point point=new Point(poi.latLng.latitude,poi.latLng.longitude);
-                draft.point(point);
-                String placeName=poi.name==null?null:poi.name.trim();
-                if(placeName!=null&&placeName.isEmpty())placeName=null;
-                draft.locationLabel(placeName);
-                renderPoint();
-                resolveLocationAddress(point,placeName);
-                map.animateCamera(CameraUpdateFactory.newLatLngZoom(poi.latLng,17));
-            });
-            map.setOnMarkerDragListener(new GoogleMap.OnMarkerDragListener() {
-                public void onMarkerDragStart(Marker m) {}
-                public void onMarkerDrag(Marker m) {}
-                public void onMarkerDragEnd(Marker m) { draft.point(new Point(m.getPosition().latitude,m.getPosition().longitude));renderPoint(); }
-            });
+            map.addOnMapClickListener(p->{draft.point(new Point(p.getLatitude(),p.getLongitude()));renderPoint();return true;});
+            map.addOnMapLongClickListener(p->{draft.point(new Point(p.getLatitude(),p.getLongitude()));renderPoint();return true;});
             renderPoint();
             if(draft.point()!=null) map.moveCamera(CameraUpdateFactory.newLatLngZoom(MapsSupport.latLng(draft.point()),16));
         });
@@ -381,7 +376,7 @@ public class ReportWizardFragment extends LocationAwareFragment {
         }
         if(map!=null&&draft.point()!=null) {
             if(pin!=null)pin.remove();
-            pin=map.addMarker(new MarkerOptions().position(MapsSupport.latLng(draft.point())).draggable(true).title(getString(R.string.report_pin)));
+            pin=map.addMarker(new MarkerOptions().position(MapsSupport.latLng(draft.point())).title(getString(R.string.report_pin)));
         }
     }
     private void render() {
@@ -416,9 +411,10 @@ public class ReportWizardFragment extends LocationAwareFragment {
             });
         } else if(draft.image()==null) {
             previewUri=null;
-            binding.imgPreview.setImageResource(R.drawable.ic_camera);
+            binding.imgPreview.setImageDrawable(null);
             copyPreview();
         }
+        binding.photoEmpty.setVisibility(draft.image()==null?View.VISIBLE:View.GONE);
         binding.aiBoxes.setDetections(draft.detections());
         binding.confirmReport.setChecked(draft.confirmed());
         if(step==6)updateReviewSummary();
@@ -442,31 +438,63 @@ public class ReportWizardFragment extends LocationAwareFragment {
         if(draft.category()<0) {message(R.string.report_missing_category);go(5);return;}
         if(!draft.confirmed()) {message(R.string.report_missing_consent);return;}
         if(busy)return;
-        if(draft.uncertain()) {go(7);notice("Kết quả gửi chưa rõ. Mở Báo cáo của tôi để kiểm tra trước khi gửi bản mới.");return;}
+        // The same content may be sent again safely; edited content could become a second report.
+        if(draft.uncertain()&&!ReportSubmission.fingerprint(draft).equals(draft.attempted())) {go(7);notice(getString(R.string.report_edited_after_send));return;}
         if(!new com.comeforfood.saferoute.core.session.SessionManager(requireContext()).isLoggedIn()) {go(7);notice("Đăng nhập trước khi gửi báo cáo. Bản nháp được giữ lại.");return;}
         busy=true;enable(binding.getRoot(),false);
         if(draft.uploadedId()!=null){createReport();return;}
         try {
-            com.comeforfood.saferoute.core.network.ApiCalls.enqueue(getViewLifecycleOwner(),api().upload(com.comeforfood.saferoute.core.network.ImageUpload.part(requireContext().getContentResolver(),Uri.parse(draft.image()))),response->{
-                if(!response.has("image_id")){failed("Server thiếu mã ảnh");return;}
+            com.comeforfood.saferoute.core.network.ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api().upload(com.comeforfood.saferoute.core.network.ImageUpload.part(requireContext().getContentResolver(),Uri.parse(draft.image()))),response->{
+                if(!response.has("image_id")){failed(502,"Server thiếu mã ảnh");return;}
                 draft.uploadedId(response.get("image_id").getAsString());createReport();
             },this::failed);
-        }catch(RuntimeException error){failed("Không đọc được ảnh JPEG/PNG/WEBP. Hãy chọn lại ảnh.");}
+        }catch(RuntimeException error){failed(400,"Không đọc được ảnh JPEG/PNG/WEBP. Hãy chọn lại ảnh.");}
     }
     private com.comeforfood.saferoute.core.network.ApiService api(){return ((com.comeforfood.saferoute.SafeRouteApp)requireActivity().getApplication()).api().service;}
     private void notice(String message){if(binding!=null)Snackbar.make(binding.getRoot(),message,Snackbar.LENGTH_LONG).show();}
     private void enable(View v,boolean enabled){v.setEnabled(enabled);if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)enable(((ViewGroup)v).getChildAt(i),enabled);}
-    private void failed(String message){busy=false;if(binding!=null){enable(binding.getRoot(),true);go(7);notice(message);}}
+    private void failed(int code,String message){busy=false;if(binding!=null){binding.btnQueueReport.setVisibility(code==0?View.VISIBLE:View.GONE);com.comeforfood.saferoute.feature.shared.Haptics.reject(binding.getRoot());enable(binding.getRoot(),true);go(7);notice(message);}}
     private void createReport(){
-        String[] codes={"Nứt đường","D40","Ngập nước","Vật cản"};String[] levels={"LOW","MEDIUM","HIGH"};
-        com.comeforfood.saferoute.core.model.ReportDto.CreateRequest request=new com.comeforfood.saferoute.core.model.ReportDto.CreateRequest(draft.uploadedId(),draft.point().latitude,draft.point().longitude,codes[draft.category()],levels[draft.severity()],draft.description(),draft.detections());
-        request.setModelVersion(draft.modelVersion());
-        draft.uncertain(true); // Persist before sending: rotation/process death must not blindly repeat a write.
+        com.comeforfood.saferoute.core.model.ReportDto.CreateRequest request=ReportSubmission.from(draft);
+        boolean unknownBefore=draft.uncertain();
+        draft.uncertain(true);draft.attempted(ReportSubmission.fingerprint(draft)); // Persist before sending.
         com.comeforfood.saferoute.core.network.ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api().create(request),response->{
-            if(response.getId()==null){failed("Chưa xác nhận mã báo cáo. Kiểm tra Báo cáo của tôi.");return;}
-            busy=false;draft.clear();getParentFragmentManager().setFragmentResult(MainActivity.REPORTS_CHANGED,new Bundle());
+            if(response.getId()==null){failed(502,"Chưa xác nhận mã báo cáo. Kiểm tra Báo cáo của tôi.");return;}
+            busy=false;com.comeforfood.saferoute.feature.shared.Haptics.confirm(binding.getRoot());draft.clear();getParentFragmentManager().setFragmentResult(MainActivity.REPORTS_CHANGED,new Bundle());
             ((MainActivity)requireActivity()).openFeatureFragment(com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(response.getId()));
-        },(code,error)->{if(code>=400&&code<500)draft.uncertain(false);failed(error);});
+        },(code,error)->{if(code>=400&&code<500&&!unknownBefore)draft.uncertain(false);failed(code,error); /* A refusal now does not prove an earlier try was not saved. */});
+    }
+    /** Hand the finished report to the queue; it is sent when a network is available. */
+    private void queue(){
+        if(busy||draft.image()==null||draft.point()==null||draft.category()<0)return;
+        if(draft.uncertain()&&!ReportSubmission.fingerprint(draft).equals(draft.attempted())){notice(getString(R.string.report_edited_after_send));return;}
+        String owner=new com.comeforfood.saferoute.core.session.SessionManager(requireContext()).getEmail();
+        if(owner.isEmpty()){notice(getString(R.string.report_queue_sign_in));return;}
+        busy=true;enable(binding.getRoot(),false);
+        com.comeforfood.saferoute.core.model.ReportDto.CreateRequest request=ReportSubmission.from(draft);
+        request.setObservedAt(java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString());
+        android.content.Context app=requireContext().getApplicationContext();Uri image=Uri.parse(draft.image());
+        android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());
+        new Thread(()->{
+            boolean saved;
+            try {
+                ReportQueue.add(app,owner,request,com.comeforfood.saferoute.core.network.ImageUpload.encode(()->{
+                    java.io.InputStream in=app.getContentResolver().openInputStream(image);
+                    if(in==null)throw new java.io.IOException("Unreadable photo");
+                    return in;
+                }));
+                saved=true;
+            }catch(java.io.IOException|RuntimeException error){saved=false;}
+            boolean ok=saved;
+            main.post(()->{
+                if(ok){draft.clear();ReportQueue.schedule(app);}
+                busy=false;
+                if(binding==null)return;
+                enable(binding.getRoot(),true);
+                if(ok)((MainActivity)requireActivity()).openFeatureFragment(new MyReportsFragment());
+                else notice(getString(R.string.report_queue_failed));
+            });
+        },"report-queue-save").start();
     }
     private void analyze(){
         if(busy)return;

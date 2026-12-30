@@ -45,6 +45,26 @@ public class AuthDto {
         public String getPassword() { return password; }
     }
 
+    public static class ChangePasswordRequest {
+        @SerializedName("current_password") private final String current;
+        @SerializedName("new_password") private final String replacement;
+        public ChangePasswordRequest(String current, String replacement) { this.current = current; this.replacement = replacement; }
+    }
+
+    public static class ResetPasswordRequest {
+        @SerializedName("email") private final String email;
+        @SerializedName("code") private final String code;
+        @SerializedName("new_password") private final String replacement;
+        public ResetPasswordRequest(String email, String code, String replacement) {
+            this.email = email; this.code = code; this.replacement = replacement;
+        }
+    }
+
+    public static class DeleteAccountRequest {
+        @SerializedName("password") private final String password;
+        public DeleteAccountRequest(String password) { this.password = password; }
+    }
+
     public static class AuthResponse {
         @SerializedName("access_token")
         private String accessToken;

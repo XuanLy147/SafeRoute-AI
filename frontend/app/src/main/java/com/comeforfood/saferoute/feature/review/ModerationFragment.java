@@ -26,7 +26,7 @@ public class ModerationFragment extends Fragment {
     private String query="";
     private boolean loading;
     public static boolean supports(Page page) {
-        return page==Page.REVIEW_HISTORY||page==Page.ADMIN_AUDIT||page==Page.ADMIN_REPORTS
+        return page==Page.REVIEW_QUEUE||page==Page.REVIEW_FIXED||page==Page.REVIEW_HISTORY||page==Page.ADMIN_AUDIT||page==Page.ADMIN_REPORTS
             ||page==Page.DUPLICATES||page==Page.ADMIN_METRICS||page==Page.ADMIN_SETTINGS;
     }
     public static ModerationFragment at(Page page) {
@@ -54,7 +54,7 @@ public class ModerationFragment extends Fragment {
             label(b.flowActions,"Trạng thái báo cáo");
             filter=new Spinner(requireContext());filter.setContentDescription("Trạng thái báo cáo");
             ArrayAdapter<String> adapter=new ArrayAdapter<>(requireContext(),android.R.layout.simple_spinner_item,
-                new String[]{"Tất cả trạng thái","Chờ xác minh","Đã xác minh","Từ chối"});
+                new String[]{"Tất cả trạng thái","Chờ xác minh","Đã xác minh","Từ chối","Đã sửa"});
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             filter.setAdapter(adapter);filter.setSelection(statusIndex);b.flowActions.addView(filter,new LinearLayout.LayoutParams(-1,dp(48)));
         }
@@ -85,8 +85,23 @@ public class ModerationFragment extends Fragment {
                             +" · Người duyệt #"+h.actorId+"\n"+h.reason);
                     if(page()==Page.ADMIN_AUDIT)button(rows,"Lịch sử quyền tài khoản",()->((MainActivity)requireActivity()).openFeatureFragment(com.comeforfood.saferoute.feature.admin.AdminUsersFragment.forHistory()));
                 },this::failure);break;
+            case REVIEW_QUEUE:
+                ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api.queue(offset,30),list->{
+                    finish(list.size(),getString(R.string.review_queue_empty),getString(R.string.role_review_queue));
+                    for(com.comeforfood.saferoute.core.model.ReportDto.ReportResponse r:list)
+                        reportButton(Long.parseLong(r.getId()),"#"+r.getId()+" · "+com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser())
+                            +"\n"+DisplayText.time(r.getCreatedAt()));
+                },this::failure);break;
+            case REVIEW_FIXED:
+                ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api.fixedClaims(offset,30),list->{
+                    finish(list.size(),getString(R.string.review_fixed_empty),getString(R.string.role_review_fixed));
+                    if(!list.isEmpty())b.flowBody.append("\n"+getString(R.string.review_fixed_note));
+                    for(com.comeforfood.saferoute.core.model.ReportDto.ReportResponse r:list)
+                        reportButton(Long.parseLong(r.getId()),"#"+r.getId()+" · "+com.comeforfood.saferoute.core.model.HazardLabel.display(r.getCategoryUser())
+                            +"\n"+getString(R.string.condition_counts,r.getStillThereCount(),r.getFixedCount()));
+                },this::failure);break;
             case ADMIN_REPORTS:
-                String[] statuses={null,"PENDING_VERIFICATION","VERIFIED","REJECTED"};
+                String[] statuses={null,"PENDING_VERIFICATION","VERIFIED","REJECTED","RESOLVED"};
                 ApiCalls.enqueueDetailed(getViewLifecycleOwner(),api.adminReports(query,statuses[statusIndex],offset,30),list->{
                     finish(list.size(),"Không có báo cáo phù hợp.","Báo cáo");
                     for(com.comeforfood.saferoute.core.model.ReportDto.ReportResponse r:list)
@@ -109,17 +124,17 @@ public class ModerationFragment extends Fragment {
                     if(page()==Page.ADMIN_METRICS) {
                         b.flowBody.setText("Số liệu hiện tại từ hệ thống");
                         label(rows,"Báo cáo\nChờ xác minh: "+o.reports.get("PENDING_VERIFICATION")
-                            +"\nĐã xác minh: "+o.reports.get("VERIFIED")+"\nTừ chối: "+o.reports.get("REJECTED")
+                            +"\nĐã xác minh: "+o.reports.get("VERIFIED")+"\nTừ chối: "+o.reports.get("REJECTED")+"\nĐã sửa: "+o.reports.get("RESOLVED")
                             +"\nQuyết định xét duyệt: "+o.reviews);
                         label(rows,"Tài khoản\nUSER: "+o.users.get("USER")+" · REVIEWER: "+o.users.get("REVIEWER")+" · ADMIN: "+o.users.get("ADMIN"));
                         label(rows,"Mô hình: "+o.model+"\nAI: "+(o.aiReady?"Sẵn sàng":"Chưa sẵn sàng")
-                            +"\nĐánh giá nguy cơ: "+(o.riskReady?"Có chính sách được duyệt":"Chưa có chính sách được duyệt")
+                            +"\nĐánh giá nguy cơ: "+(o.riskReady?"Đang chấm điểm, thang điểm thử nghiệm":"Chưa chấm điểm")
                             +"\nChưa có số liệu độ chính xác hoặc benchmark trong màn này.");
                     } else {
                         b.flowBody.setText("Cấu hình đang áp dụng · Chỉ xem\nThay đổi cấu hình dịch vụ cần được thực hiện ở backend.");
                         label(rows,"Ảnh tối đa: "+o.maxImageMb+" MiB\nGợi ý nghi trùng: "+o.duplicateRadius+" m / "+o.duplicateDays+" ngày"
                             +"\nChính sách nguy cơ: "+(o.policy==null?"Chưa cấu hình":o.policy)
-                            +"\nTình trạng: "+(o.riskReady?"Đã được duyệt":"Chưa sẵn sàng để chấm điểm"));
+                            +"\nTình trạng: "+(o.riskReady?"Đang áp dụng (thử nghiệm)":"Chưa sẵn sàng để chấm điểm"));
                         button(rows,"Quản lý quyền tài khoản",()->((MainActivity)requireActivity()).openFlow(Page.ADMIN_USERS));
                     }
                 },this::failure);break;

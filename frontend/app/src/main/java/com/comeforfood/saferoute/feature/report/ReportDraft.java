@@ -6,7 +6,15 @@ import com.comeforfood.saferoute.feature.shared.Point;
 public class ReportDraft extends ViewModel {
     private final SavedStateHandle state;
     public ReportDraft(SavedStateHandle state) { this.state=state; }
-    public void clear() { for(String key:new java.util.HashSet<>(state.keys())) state.remove(key); }
+    /** Empties the draft; whose it is stays known, so the next text is not taken for anyone's. */
+    public void clear() { for(String key:new java.util.HashSet<>(state.keys())) if(!"owner".equals(key))state.remove(key); }
+    public String owner() { return state.get("owner"); }
+    public void owner(String email) { state.set("owner",email); }
+    /** The draft belongs to whoever wrote it. Someone else signing in starts with an empty one. */
+    public void claim(String email) { if(!email.equalsIgnoreCase(owner()))clear();owner(email); }
+    /** The session ended while writing: come back here after signing in again. */
+    public void resumeLater() { state.set("resume",true); }
+    public boolean takeResume() { return Boolean.TRUE.equals(state.remove("resume")); }
     public int step() { Integer v=state.get("step"); return v==null?0:v; }
     public void step(int v) { state.set("step",v); }
     public String image() { return state.get("image"); }
@@ -14,6 +22,11 @@ public class ReportDraft extends ViewModel {
     public void modelVersion(String value){state.set("modelVersion",value);}
     public String uploadedId(){return state.get("uploadedId");}
     public void uploadedId(String id){state.set("uploadedId",id);}
+    /** Identifies this report to the server, so sending it again never creates a second one. */
+    public String requestId(){String v=state.get("requestId");if(v==null){v=java.util.UUID.randomUUID().toString();state.set("requestId",v);}return v;}
+    /** Content of the last attempt whose result is unknown. */
+    public String attempted(){return state.get("attempted");}
+    public void attempted(String fingerprint){state.set("attempted",fingerprint);}
     public boolean uncertain(){return Boolean.TRUE.equals(state.get("uncertain"));}
     public void uncertain(boolean value){state.set("uncertain",value);}
     public void detections(java.util.List<com.comeforfood.saferoute.core.model.DetectionDto> value){state.set("detections",new java.util.ArrayList<>(value));}

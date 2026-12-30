@@ -9,7 +9,6 @@ import androidx.lifecycle.ViewModelProvider;
 import com.comeforfood.saferoute.*;
 import com.comeforfood.saferoute.databinding.FragmentLoginBinding;
 import com.comeforfood.saferoute.feature.shared.AppNavigation;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class LoginFragment extends Fragment {
     private FragmentLoginBinding binding;
@@ -22,9 +21,8 @@ public class LoginFragment extends Fragment {
         binding.btnAuthBack.setOnClickListener(v->AppNavigation.back(this));
         binding.tvGoToRegister.setOnClickListener(v->AppNavigation.navigate(this,R.id.action_login_to_register));
         binding.btnGuest.setOnClickListener(v->((MainActivity)requireActivity()).openMap());
-        binding.tvForgotPassword.setOnClickListener(v->new MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Quên mật khẩu").setMessage("Khôi phục mật khẩu qua email chưa được cấu hình. Liên hệ quản trị viên để được hỗ trợ; không gửi mật khẩu hoặc mã xác thực cho người khác.")
-            .setPositiveButton("Đã hiểu",null).show());
+        binding.tvForgotPassword.setOnClickListener(v->((MainActivity)requireActivity()).openFeatureFragment(
+            PasswordFragment.reset(binding.etEmail.getText().toString().trim())));
         binding.btnLogin.setOnClickListener(v->submit());
         binding.etPassword.setOnEditorActionListener((v,id,event)->{
             if(id==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){submit();return true;}return false;
@@ -55,7 +53,7 @@ public class LoginFragment extends Fragment {
             binding.etEmail.setError(getString(R.string.err_invalid_email));binding.etEmail.requestFocus();return;
         }
         if(password.codePointCount(0,password.length())<6 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72){
-            binding.etPassword.setError("Dùng ít nhất 6 ký tự và không quá 72 byte. Chữ có dấu chiếm nhiều byte hơn.");
+            binding.etPassword.setError(getString(R.string.login_password_rule));
             binding.etPassword.requestFocus();return;
         }
 

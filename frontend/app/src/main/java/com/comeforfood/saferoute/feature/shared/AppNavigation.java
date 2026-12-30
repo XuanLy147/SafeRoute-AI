@@ -34,7 +34,7 @@ public final class AppNavigation {
             else ((MainActivity)from.requireActivity()).openFeatureFragment(new ReviewerFragment());
             return;
         }
-        else if (action == R.id.action_profile_to_feedback || action == R.id.action_report_to_feedback) target = new CommunityFeedbackFragment();
+        else if (action == R.id.action_report_to_feedback) target = new CommunityFeedbackFragment();
         else throw new IllegalArgumentException("Unknown TV2 navigation action");
         ((MainActivity) from.requireActivity()).openFeatureFragment(target);
     }

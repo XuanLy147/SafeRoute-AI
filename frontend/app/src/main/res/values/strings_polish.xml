@@ -1,5 +1,5 @@
 <resources>
-<string name="brand_wordmark">SafeRoute</string>
+<string name="brand_wordmark">@string/app_name</string>
 <string name="polish_report_intro">Chia sẻ ảnh hiện trường để cộng đồng có thêm thông tin về nguy cơ trên đường.</string>
 <string name="polish_report_photo">Ảnh rõ mặt đường</string>
 <string name="polish_report_photo_note">Chụp hoặc chọn ảnh, rồi kiểm tra lại.</string>

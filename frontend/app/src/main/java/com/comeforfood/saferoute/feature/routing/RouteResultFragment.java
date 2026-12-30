@@ -16,12 +16,13 @@ import com.comeforfood.saferoute.feature.shared.MapsSupport;
 import com.comeforfood.saferoute.feature.shared.Point;
 import com.comeforfood.saferoute.feature.shared.MapRoutingDataSource;
 import com.comeforfood.saferoute.feature.shared.MapRoutingViewModel;
-import com.google.android.gms.maps.GoogleMap;
+import org.maplibre.android.maps.MapLibreMap;
 
 public class RouteResultFragment extends Fragment {
+    private static final int GAP_WORTH_SAYING = 300;
     private FragmentRouteResultBinding binding;
     private MapRoutingViewModel model;
-    private GoogleMap map;
+    private MapLibreMap map;
     private final RoutePolylineRenderer renderer = new RoutePolylineRenderer();
     private final com.comeforfood.saferoute.feature.map.HazardMarkerRenderer hazardMarkers = new com.comeforfood.saferoute.feature.map.HazardMarkerRenderer();
     private RouteComparison comparison;
@@ -32,13 +33,14 @@ public class RouteResultFragment extends Fragment {
     }
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle saved) {
         model = new ViewModelProvider(requireActivity()).get(MapRoutingViewModel.class);
-        binding.toolbar.setNavigationOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
+        binding.resultsBack.setOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
         binding.edit.setOnClickListener(v -> requireActivity().getOnBackPressedDispatcher().onBackPressed());
         binding.retry.setOnClickListener(v -> {
             try { model.compare(); }
             catch (IllegalArgumentException error) { requireActivity().getOnBackPressedDispatcher().onBackPressed(); }
         });
-        binding.endpoints.setText(getString(R.string.route_endpoints, model.originText(), model.destinationText()));
+        binding.endpoints.setText(model.originText());
+        binding.endpointsTo.setText(model.destinationText());
         model.routes().observe(getViewLifecycleOwner(), this::render);
     }
     private void render(MapRoutingViewModel.State<RouteComparison> state) {
@@ -47,7 +49,8 @@ public class RouteResultFragment extends Fragment {
         selected = null;
         binding.retry.setText(R.string.retry);
         binding.routeList.removeAllViews();
-        binding.loading.setVisibility(state.loading ? View.VISIBLE : View.GONE);
+        if (state.loading) com.comeforfood.saferoute.feature.shared.Skeleton.show(binding.loading, R.layout.skeleton_route, 2);
+        else com.comeforfood.saferoute.feature.shared.Skeleton.hide(binding.loading);
         binding.retry.setVisibility(state.loading ? View.GONE : View.VISIBLE);
         binding.mapContainer.setVisibility(View.GONE); binding.mapStatus.setVisibility(View.GONE);
         binding.scoreDescription.setVisibility(View.GONE);
@@ -61,11 +64,14 @@ public class RouteResultFragment extends Fragment {
         if (state.error != null) { binding.status.setText(errorText(state.error)); return; }
         if (comparison == null) { binding.status.setText(R.string.route_restore); return; }
         if (comparison.routes.isEmpty()) { binding.status.setText(R.string.route_empty); return; }
-        binding.status.setText(comparison.routes.size() == 1 ? getString(R.string.single_route)
-                : getString(R.string.multiple_routes, comparison.routes.size()));
-        binding.retry.setText(R.string.refresh);
+        binding.retry.setVisibility(View.GONE); // Reports changing marks results stale and brings it back.
         binding.scoreDescription.setVisibility(View.VISIBLE);
         binding.scoreDescription.setText(comparison.scoreDescription.isEmpty() ? getString(R.string.risk_scale_missing) : comparison.scoreDescription);
+        // The same explanation for every card, so it is said once.
+        for (Route route : comparison.routes) if (route.nearbyHazards != null) {
+            binding.scoreDescription.append("\n\n" + getString(R.string.route_nearby_scope, route.hazardRadiusMeters));
+            break;
+        }
         selected = comparison.initialSelection();
         for (Route route : comparison.routes) if (route.id.equals(model.selectedRoute())) selected = route;
         model.selectRoute(selected.id);
@@ -79,19 +85,31 @@ public class RouteResultFragment extends Fragment {
                 MapsSupport.attach(this, R.id.map, ready -> {
                     map = ready;
                     map.setOnInfoWindowClickListener(marker -> {
-                        if (marker.getTag() instanceof com.comeforfood.saferoute.feature.map.Hazard) {
-                            com.comeforfood.saferoute.feature.map.Hazard h = (com.comeforfood.saferoute.feature.map.Hazard) marker.getTag();
+                        if (hazardMarkers.hazard(marker) instanceof com.comeforfood.saferoute.feature.map.Hazard) {
+                            com.comeforfood.saferoute.feature.map.Hazard h = (com.comeforfood.saferoute.feature.map.Hazard) hazardMarkers.hazard(marker);
                             ((com.comeforfood.saferoute.MainActivity)requireActivity()).openFeatureFragment(
                                 com.comeforfood.saferoute.feature.reports.ReportDetailFragment.at(h.id));
                         }
+                        return true;
                     });
-                    map.setOnMapLoadedCallback(() -> { if (binding != null) binding.mapStatus.setVisibility(View.GONE); });
+                    if (binding != null) binding.mapStatus.setVisibility(View.GONE);
                     drawRoute();
                 });
             } else drawRoute();
         }
     }
+    /** A route can only follow roads: say so when it stops well short of a chosen point. */
+    private String statusText() {
+        String text = comparison.routes.size() == 1 ? getString(R.string.single_route)
+                : getString(R.string.multiple_routes, comparison.routes.size());
+        if (selected.originGapMeters > GAP_WORTH_SAYING)
+            text += "\n" + getString(R.string.route_gap_origin, com.comeforfood.saferoute.feature.shared.DisplayText.distance(requireContext(), selected.originGapMeters));
+        if (selected.destinationGapMeters > GAP_WORTH_SAYING)
+            text += "\n" + getString(R.string.route_gap_destination, com.comeforfood.saferoute.feature.shared.DisplayText.distance(requireContext(), selected.destinationGapMeters));
+        return text;
+    }
     private void renderCards() {
+        binding.status.setText(statusText());
         binding.routeList.removeAllViews();
         int index = 0;
         for (Route route : comparison.routes) {
@@ -100,9 +118,11 @@ public class RouteResultFragment extends Fragment {
             item.name.setText(route.name.isEmpty() ? getString(R.string.route_name, index) : route.name);
             item.recommended.setVisibility(route.id.equals(comparison.recommendedId) ? View.VISIBLE : View.GONE);
             item.recommended.setText("DURATION_ETA_ONLY".equals(comparison.recommendationBasis) ? R.string.route_recommended_time
-                : "SAFETY_LOWEST_RISK".equals(comparison.recommendationBasis) ? R.string.route_recommended_risk
+                : "SAFETY_LOWEST_RISK".equals(comparison.recommendationBasis)
+                    ? (strictlyLowestRisk(route) ? R.string.route_recommended_least : R.string.route_recommended_risk)
                 : "SINGLE_ROUTE".equals(comparison.recommendationBasis) ? R.string.route_only_option : R.string.recommended);
-            item.metrics.setText(getString(R.string.route_metrics, (int) Math.ceil(route.durationSeconds / 60.0), route.distanceMeters / 1000.0));
+            item.duration.setText(getString(R.string.route_duration, (int) Math.ceil(route.durationSeconds / 60.0)));
+            item.metrics.setText(getString(R.string.route_distance, route.distanceMeters / 1000.0));
             item.risk.setText(route.riskScore == null ? getString(R.string.route_score_pending) : getString(R.string.risk_value, route.riskScore));
             item.hazards.setText(route.riskScore == null ? getString(R.string.risk_missing) : route.verifiedCount + route.pendingCount == 0 ? getString(R.string.no_hazards)
                     : getString(R.string.hazard_counts, route.verifiedCount, route.pendingCount));
@@ -111,13 +131,22 @@ public class RouteResultFragment extends Fragment {
             item.reason.setVisibility(route.riskScore != null ? View.VISIBLE : View.GONE);
             item.reason.setText(route.reason.isEmpty() ? getString(R.string.no_reason) : route.reason);
             boolean active = route.id.equals(selected.id);
-            item.getRoot().setStrokeColor(ContextCompat.getColor(requireContext(), active ? R.color.primary : R.color.outline));
-            item.getRoot().setStrokeWidth(Math.round((active ? 2 : 1) * getResources().getDisplayMetrics().density));
+            item.getRoot().setSelected(active);
+            if (route.id.equals(comparison.recommendedId)) item.duration.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary));
+            item.strip.show(route);
+            item.strip.setVisibility(route.nearbyHazards == null ? View.GONE : View.VISIBLE);
             item.select.setText(active ? R.string.selected : R.string.view_route);
             item.select.setEnabled(!active);
             item.select.setOnClickListener(v -> select(route.id));
+            item.getRoot().setOnClickListener(v -> { if (!route.id.equals(selected.id)) select(route.id); });
             binding.routeList.addView(item.getRoot());
         }
+    }
+    /** "Fewer recorded hazards" is only said when the score is really below every other route's. */
+    private boolean strictlyLowestRisk(Route route) {
+        for (Route other : comparison.routes)
+            if (other != route && (route.riskScore == null || other.riskScore == null || other.riskScore <= route.riskScore)) return false;
+        return comparison.routes.size() > 1;
     }
     private String nearbyText(Route route) {
         if (route.nearbyHazards == null) return getString(R.string.route_hazards_unavailable);
@@ -127,8 +156,7 @@ public class RouteResultFragment extends Fragment {
             if (h.status == com.comeforfood.saferoute.feature.map.Hazard.Status.VERIFIED) verified++;
             types.put(h.title,types.getOrDefault(h.title,0)+1);
         }
-        StringBuilder text = new StringBuilder(getString(R.string.route_nearby_scope,route.hazardRadiusMeters));
-        text.append("\n").append(route.nearbyHazards.isEmpty() ? getString(R.string.no_hazards)
+        StringBuilder text = new StringBuilder(route.nearbyHazards.isEmpty() ? getString(R.string.no_hazards)
             : getString(R.string.hazard_counts,verified,route.nearbyHazards.size()-verified));
         for (java.util.Map.Entry<String,Integer> entry : types.entrySet())
             text.append("\n").append(entry.getKey()).append(": ").append(entry.getValue());
@@ -149,7 +177,7 @@ public class RouteResultFragment extends Fragment {
         mapView.post(() -> {
             if (binding != null && binding.mapContainer == mapView && map != null && selected != null
                     && mapView.getWidth() > 0 && mapView.getHeight() > 0)
-                renderer.fit(requireContext(), map, selected);
+                renderer.fit(requireContext(), map, comparison);
         });
     }
     private int errorText(MapRoutingDataSource.Failure error) {

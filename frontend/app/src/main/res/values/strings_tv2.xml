@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="slogan_text">Cùng bạn về nhà an toàn</string>
+    <string name="slogan_text">Cùng bạn đi đường an toàn</string>
     <string name="btn_start">Bắt đầu</string>
     <string name="title_login">Đăng nhập</string>
     <string name="label_email">Email</string>

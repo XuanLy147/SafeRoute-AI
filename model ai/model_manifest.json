@@ -1,0 +1,12 @@
+{
+  "model_name": "SafeRoute AI YOLOv12s",
+  "model_version": "SafeRoute-YOLOv12s-v1.1",
+  "classes": ["D00", "D10", "D20", "D40", "Repair"],
+  "weights_path": "model ai/weights/best.pt",
+  "weights_sha256": "ab42e303396857560995dd0fd4d54262015ef77851709220c2f20ca5fc6a4f4c",
+  "likely_upstream": "huggingface.co/rezzzq/yolo12s-road-damage-rdd2022 (hash match not verified)",
+  "runtime": {"python": "3.11", "torch": "2.6.0+cpu", "ultralytics": "8.4.21"},
+  "backend_confidence_threshold": 0.25,
+  "evaluations": ["model ai/evaluation/crddc22-uav-test/metrics.json"],
+  "card": "model ai/MODEL_CARD.md"
+}

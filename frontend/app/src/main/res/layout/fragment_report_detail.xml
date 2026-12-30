@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Report detail. Reading order: photo, what/how serious/verified, description,
+  facts, community opinion, (reviewer) decision, history.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- The photo leads; the back control floats on it and stays when there is no photo. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <FrameLayout
+                android:id="@+id/detailImageCard"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/photo_height"
+                android:background="@color/skeleton"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/detailImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/detail_photo"
+                    android:scaleType="centerCrop" />
+
+                <TextView
+                    android:id="@+id/detailImageStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:padding="24dp"
+                    android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+                    android:textColor="@color/ink" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/detailBack"
+                style="@style/Widget.SafeRoute.Back"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/detailMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="24dp"
+            android:layout_marginTop="24dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge"
+            android:textColor="@color/muted" />
+
+        <LinearLayout
+            android:id="@+id/detailSkeleton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/detailRetry"
+            style="@style/Widget.SafeRoute.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:text="@string/detail_retry"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/detailContent"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_sheet"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="32dp"
+            android:visibility="gone">
+
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/detailTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:accessibilityHeading="true"
+                    android:textAppearance="@style/TextAppearance.SafeRoute.Headline" />
+
+                <TextView
+                    android:id="@+id/detailStatus"
+                    style="@style/Widget.SafeRoute.Tag"
+                    android:layout_marginStart="12dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/detailMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+                android:textColor="@color/muted" />
+
+            <TextView
+                android:id="@+id/detailDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingExtra="4dp"
+                android:textAppearance="@style/TextAppearance.SafeRoute.BodyLarge" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/detailSeverity"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.SafeRoute.TitleSmall"
+                    android:textColor="@color/ink" />
+
+                <LinearLayout
+                    android:id="@+id/severityBar"
+                    android:layout_width="0dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    android:orientation="horizontal">
+
+                    <View style="@style/Widget.SafeRoute.SeveritySegment" />
+                    <View style="@style/Widget.SafeRoute.SeveritySegment" android:layout_marginStart="4dp" />
+                    <View style="@style/Widget.SafeRoute.SeveritySegment" android:layout_marginStart="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/detailFacts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical" />
+
+            <!-- Community -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:text="@string/detail_community"
+                android:textAppearance="@style/TextAppearance.SafeRoute.TitleMedium" />
+
+            <TextView
+                android:id="@+id/voteSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textAppearance="@style/TextAppearance.SafeRoute.BodyMedium"
+                android:textColor="@color/muted" />
+
+            <LinearLayout
+                android:id="@+id/voteBar"
+                android:layout_width="match_parent"
+                android:layout_height="12dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_vote_track"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/voteBarSupport"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_vote_support"
+                    android:importantForAccessibility="no" />
+
+                <View
+                    android:id="@+id/voteBarOppose"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_vote_oppose"
+                    android:importantForAccessibility="no" />
+
+                <View
+                    android:id="@+id/voteBarRest"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/voteArea"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical" />
+
+            <!-- Verified hazards: is it still there? -->
+            <LinearLayout
+                android:id="@+id/conditionArea"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <!-- Reviewer decision -->
+            <LinearLayout
+                android:id="@+id/reviewArea"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/detail_review_title"
+                    android:textAppearance="@style/TextAppearance.SafeRoute.TitleMedium" />
+
+                <EditText
+                    android:id="@+id/reviewReason"
+                    style="@style/Widget.SafeRoute.Input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="top|start"
+                    android:hint="@string/detail_review_hint"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLength="1000"
+                    android:minLines="3" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/reviewResolve"
+                    style="@style/Widget.SafeRoute.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/detail_resolve"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/reviewDecision"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/reviewReject"
+                        style="@style/Widget.SafeRoute.Secondary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/detail_reject" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/reviewApprove"
+                        style="@style/Widget.SafeRoute.Primary"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/detail_approve" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- History -->
+            <LinearLayout
+                android:id="@+id/historyArea"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/detail_history"
+                    android:textAppearance="@style/TextAppearance.SafeRoute.TitleMedium" />
+
+                <LinearLayout
+                    android:id="@+id/historyList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
