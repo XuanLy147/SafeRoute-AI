@@ -311,3 +311,13 @@ Tự tìm thêm khi đọc lại: JSON hỏng, JSON lồng sâu và nửa ký t�
 Trên điện thoại đã xem: màn chào, tên dưới icon, bản đồ tải theo vùng khi dời sang Cần Thơ, ghim, ảnh nhỏ, tuyến dừng sớm và không có đường,
 gửi báo cáo, gửi khi máy chủ tắt rồi tự gửi lại, bản nháp sau khi hết phiên (cùng người thì còn, người khác thì trống), hàng chờ duyệt,
 chế độ tối, xoay ngang. Máy thật lộ thêm một lỗi: "giữa bản đồ" tính cả phần bị danh sách che (lệch khoảng 1,5 km), đã sửa.
+
+## 29. Sửa sau khi dùng thật và quay video demo — 30/12/2026
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Khu vực trống nói rõ là chưa ai báo, không đổ cho bộ lọc; chấm xanh ở "Vị trí của tôi" | DONE_VERIFIED bằng test; chấm xanh chưa xem trên máy thật |
+| Thẻ xem nhanh của ghim tải ảnh cả khi danh sách đang thu gọn | DONE_VERIFIED bằng test và trên máy thật |
+
+Android 172 test đạt, lint và build đạt. Đã chạy trọn trên Redmi Note 11: gửi báo cáo có ảnh và AI, duyệt, thông báo, so sánh hai tuyến.
+Dữ liệu demo lấy ảnh từ KartaView (CC BY-SA 4.0), không nằm trong repo.
