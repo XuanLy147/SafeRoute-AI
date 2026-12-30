@@ -65,7 +65,7 @@ public class MapFlowFragment extends LocationAwareFragment {
                 reports.removeIf(h->origin.metersTo(h.point)>radiusKm*1000);
                 reports.sort(java.util.Comparator.comparingDouble(h->origin.metersTo(h.point)));
                 String within=DisplayText.distance(requireContext(),radiusKm*1000);
-                String text=reports.isEmpty()?getString(R.string.nearby_empty,within):getString(R.string.nearby_count,reports.size(),within);
+                String text=reports.isEmpty()?getString(model.filtered()?R.string.nearby_empty:R.string.nearby_empty_area,within):getString(R.string.nearby_count,reports.size(),within);
                 if(reports.size()>LISTED)text+=" "+getString(R.string.nearby_listed,LISTED);
                 if(!aroundMe)text+="\n"+getString(R.string.nearby_from_map);
                 binding.flowBody.setText(text);

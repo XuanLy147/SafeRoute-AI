@@ -78,6 +78,7 @@ public class MapRoutingViewModel extends AndroidViewModel {
         return value == null ? HazardFilter.Category.ALL : HazardFilter.Category.valueOf(value);
     }
     public boolean verifiedOnly() { return Boolean.TRUE.equals(saved.get("verified")); }
+    public boolean filtered() { return verifiedOnly() || category() != HazardFilter.Category.ALL; }
     public void filters(HazardFilter.Category category, boolean verified) {
         saved.set("category", category.name()); saved.set("verified", verified);
     }

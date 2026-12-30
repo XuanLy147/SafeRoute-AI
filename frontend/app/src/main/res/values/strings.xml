@@ -15,6 +15,8 @@
     <string name="reports_loading">Đang tải cảnh báo…</string>
     <string name="reports_error">Không tải được cảnh báo. Kiểm tra kết nối rồi thử lại.</string>
     <string name="reports_empty">Chưa có cảnh báo phù hợp bộ lọc. Dữ liệu có thể chưa đầy đủ.</string>
+    <string name="reports_empty_area">Chưa ai ghi nhận hư hỏng ở khu vực này. Thu nhỏ bản đồ để xem nơi khác.</string>
+    <string name="nearby_empty_area">Chưa ai ghi nhận hư hỏng trong vòng %1$s. Dữ liệu có thể chưa đầy đủ.</string>
     <string name="reports_zoom_in">Phóng to để xem đủ các điểm trong vùng này</string>
     <string name="reports_listed">Danh sách hiện %1$d điểm mới nhất. Chạm ghim trên bản đồ để xem điểm khác.</string>
     <string name="distance_meters">%1$d m</string>

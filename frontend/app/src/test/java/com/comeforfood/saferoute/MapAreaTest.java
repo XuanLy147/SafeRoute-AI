@@ -170,4 +170,10 @@ public class MapAreaTest {
         assertTrue(text(R.id.flowBody), text(R.id.flowBody).contains(activity.getString(R.string.nearby_from_map)));
         assertEquals(View.VISIBLE, activity.findViewById(R.id.flowBody).getVisibility());
     }
+    @Test public void emptyAreaIsNotBlamedOnAFilterNobodySet() {
+        answers.get(answers.size() - 1).success(Collections.emptyList()); settle();
+        assertEquals("Chưa ai ghi nhận hư hỏng ở khu vực này. Thu nhỏ bản đồ để xem nơi khác.", text(R.id.status));
+        ((android.widget.CompoundButton) activity.findViewById(R.id.verified)).setChecked(true); settle();
+        assertEquals(activity.getString(R.string.reports_empty), text(R.id.status));
+    }
 }

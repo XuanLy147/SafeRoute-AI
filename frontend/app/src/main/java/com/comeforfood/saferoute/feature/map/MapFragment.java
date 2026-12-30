@@ -29,6 +29,7 @@ public class MapFragment extends LocationAwareFragment {
     private MapRoutingViewModel model;
     private com.comeforfood.saferoute.feature.reports.ReportThumbs thumbs;
     private MapLibreMap map;
+    private org.maplibre.android.annotations.Marker me;
     private final HazardMarkerRenderer markers = new HazardMarkerRenderer();
     private List<Hazard> visibleReports = Collections.emptyList();
     private boolean panelExpanded = true, panelInPortrait = true;
@@ -67,6 +68,7 @@ public class MapFragment extends LocationAwareFragment {
             }
             if (map != null) {
                 map.animateCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(location.getLatitude(), location.getLongitude()), 15f));
+                showMe(point);
             }
         }));
         binding.searchArea.setOnClickListener(v -> ((MainActivity)requireActivity()).openFeatureFragment(MapFlowFragment.at("search",null)));
@@ -94,6 +96,21 @@ public class MapFragment extends LocationAwareFragment {
                 markers.render(requireContext(), map, visibleReports);
             });
         }
+    }
+    /** A dot where the phone was found, so an empty area still says where you are. */
+    private void showMe(Point point) {
+        if (me != null) me.remove();
+        float density = getResources().getDisplayMetrics().density;
+        int size = Math.round(26 * density);
+        android.graphics.Bitmap dot = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(dot);
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        float middle = size / 2f;
+        paint.setColor(0x33000000); canvas.drawCircle(middle, middle, middle, paint);
+        paint.setColor(0xFFFFFFFF); canvas.drawCircle(middle, middle, middle - density, paint);
+        paint.setColor(requireContext().getColor(R.color.primary)); canvas.drawCircle(middle, middle, middle - 4 * density, paint);
+        me = map.addMarker(new org.maplibre.android.annotations.MarkerOptions().position(MapsSupport.latLng(point)).title(getString(R.string.my_location))
+                .icon(org.maplibre.android.annotations.IconFactory.getInstance(requireContext()).fromBitmap(dot)));
     }
     private void lookAtMap() {
         if (map == null || binding == null || binding.getRoot().getHeight() == 0) return;
@@ -181,7 +198,7 @@ public class MapFragment extends LocationAwareFragment {
         visibleReports = state.data == null ? Collections.emptyList() : HazardFilter.apply(state.data, model.category(), model.verifiedOnly());
         if (state.loading) binding.status.setText(R.string.reports_loading);
         else if (state.error != null) binding.status.setText(state.error == MapRoutingDataSource.Failure.NOT_CONNECTED ? R.string.reports_disconnected : R.string.reports_error);
-        else binding.status.setText(visibleReports.isEmpty() ? getString(R.string.reports_empty) : getString(R.string.reports_count, visibleReports.size()));
+        else binding.status.setText(visibleReports.isEmpty() ? getString(model.filtered() ? R.string.reports_empty : R.string.reports_empty_area) : getString(R.string.reports_count, visibleReports.size()));
         if (!state.loading && state.data != null && state.data.size() >= MapRoutingDataSource.REPORT_LIMIT)
             binding.status.append("\n" + getString(R.string.reports_zoom_in));
         if (!visibleReports.isEmpty() && visibleReports.equals(before) && binding.reportList.getChildCount() > 0) return; // Same points, still loading.
@@ -243,6 +260,6 @@ public class MapFragment extends LocationAwareFragment {
         if (binding != null) { binding.location.setEnabled(!loading); binding.location.setText(loading ? R.string.locating : R.string.my_location); }
     }
     @Override public void onDestroyView() {
-        markers.clear(); map = null; binding = null; super.onDestroyView();
+        markers.clear(); me = null; map = null; binding = null; super.onDestroyView();
     }
 }
