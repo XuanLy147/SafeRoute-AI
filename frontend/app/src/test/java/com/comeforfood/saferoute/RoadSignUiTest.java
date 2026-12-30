@@ -96,6 +96,21 @@ public class RoadSignUiTest {
         assertTrue(photoRequests() > 0);
     }
 
+    /** The sheet is a window of its own: with the list folded away, nothing fetched its photo. */
+    @Test public void previewShowsThePhotoEvenWhenTheListIsFolded() throws Exception {
+        new SessionManager(activity).saveSession("test-token", "an.nguyen@example.com", "USER", "An");
+        settle();
+        activity.openMap();
+        activity.getSupportFragmentManager().executePendingTransactions();
+        activity.findViewById(R.id.hazardPanelToggle).performClick();
+        settle();
+        assertEquals("Folded rows fetch nothing", 0, photoRequests());
+        ((ViewGroup) activity.findViewById(R.id.report_list)).getChildAt(0).performClick();
+        settle();
+        ImageView photo = org.robolectric.shadows.ShadowDialog.getLatestDialog().findViewById(R.id.previewPhoto);
+        assertFalse(photo.getDrawable() instanceof HazardSign);
+    }
+
     private String tag(double recommendedRisk, double otherRisk) throws Exception {
         List<Point> path = Arrays.asList(new Point(10.76, 106.66), new Point(10.77, 106.70));
         app.setDataSource(RouteFixtures.source(new RouteComparison(Arrays.asList(

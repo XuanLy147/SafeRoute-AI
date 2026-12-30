@@ -62,7 +62,10 @@ public final class ReportThumbs {
         if (url == null || !new SessionManager(owner.requireContext()).isLoggedIn()) return;
         Bitmap cached = CACHE.get(key(url));
         if (cached != null) photo(view, cached);
-        else waiting.add(new Waiting(view, url));
+        else {
+            waiting.add(new Waiting(view, url));
+            view.post(this::loadVisible); // A sheet is another window: the screen's own layout never reports it.
+        }
     }
 
     public static void sign(ImageView view, Hazard.Severity severity, boolean verified) {
